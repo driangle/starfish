@@ -71,11 +71,3 @@ Socket.IO wins when you want a **general, familiar, unopinionated eventing layer
 happy to build presence/state/matchmaking yourself — or your app isn't creative-coding-shaped
 at all. Starfish wins when you want those higher-level primitives **already defined**, plus
 WebRTC and a uniform multi-language protocol, without reinventing them on raw events.
-
-## How we position against this
-
-"Socket.IO is the go-to general-purpose WebSocket eventing library — rooms, events,
-reconnection — and you build everything domain-specific on top. Starfish is opinionated for
-realtime creative coding: presence, pub/sub, shared state, matchmaking, and WebRTC are the
-protocol, not homework. If you want a blank, familiar substrate, Socket.IO; if you want the
-creative-multiplayer batteries included, Starfish."

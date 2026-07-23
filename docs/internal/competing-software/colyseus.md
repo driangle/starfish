@@ -74,11 +74,3 @@ Colyseus is the better tool when you're building an actual **game** with server-
 rules, anti-cheat, and a fixed simulation loop. Starfish is the better tool for
 **creative-coding collaboration** — sketches, performances, installations — where clients are
 trusted peers, latency matters more than authority, and you want WebRTC and non-JS runtimes.
-
-## How we position against this
-
-"Colyseus is an authoritative *game-server* framework — you write server-side room logic and
-clients mirror it. Starfish is a *protocol* for trusted creative-coding peers: presence,
-pub/sub, and shared state are built in, it runs over WebRTC as well as WebSocket, and it
-isn't tied to Node. Reach for Colyseus when you need a referee; reach for Starfish when you
-need a shared canvas."

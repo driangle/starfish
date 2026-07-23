@@ -75,13 +75,3 @@ text, offline-first documents, automatic merge — use Yjs or Automerge (often *
 another transport). If you need a **whole realtime layer** — rooms, presence, pub/sub,
 matchmaking, WebRTC, multi-language — Starfish is the better fit. They're complementary more
 than competitive: you could even run a CRDT payload *over* Starfish transport.
-
-## How we position against this
-
-"Yjs and Automerge are CRDT libraries — the gold standard for conflict-free, offline-capable
-shared data, but they're just the data layer: you still bring transport, rooms, presence,
-and a server. Starfish is the full realtime protocol; its shared state is structured ops with
-optimistic concurrency rather than a CRDT, so for heavy concurrent/offline editing a CRDT
-wins — but for everything around the data (sessions, pub/sub, matchmaking, WebRTC, four SDKs)
-Starfish does the job a library can't. They compose: you can carry CRDT updates over
-Starfish."

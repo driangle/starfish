@@ -1,9 +1,8 @@
 # Comparison Axes
 
-> **Internal reference — not published.** This file defines the axes used on every
-> [Competing Software](./index.md) page so comparisons stay consistent and honest. When
-> you add a new solution page, apply *these* axes in its **At a glance** table — don't
-> invent new ones.
+> This file defines the axes used on every [comparison](./index.md) page so the
+> comparisons stay consistent and honest. When adding a new solution page, apply *these*
+> axes in its **At a glance** table rather than inventing new ones.
 
 Each solution page includes an **At a glance** table scoring the solution against the
 axes below. The same axes describe Starfish itself, so the matrix in the
@@ -14,7 +13,7 @@ axes below. The same axes describe Starfish itself, so the matrix in the
 | # | Axis | What it captures | Typical values |
 |---|------|------------------|----------------|
 | 1 | **Category** | What kind of thing it is — this drives most of the honest comparison, because a protocol, a library, and a hosted service are not really substitutes. | protocol · library · framework · hosted service |
-| 2 | **Transport** | The wire(s) it runs over. | WebSocket · WebRTC · both · other (UDP/HTTP/TCP) |
+| 2 | **Transport** | The wire(s) it runs over. | WebSocket · WebRTC · WebSocket + WebRTC · other (UDP/HTTP/TCP) |
 | 3 | **Deployment** | Where it can run. | self-hostable · hosted-only · both |
 | 4 | **Presence** | Built-in ephemeral "who's here / what are they doing" state. | yes · no · partial |
 | 5 | **Pub/Sub** | Named channels / topics with fan-out to subscribers. | yes · no |
@@ -32,14 +31,14 @@ compares back to this baseline.
 | Axis | Starfish |
 |------|----------|
 | Category | **Protocol** (with reference servers + multi-language SDKs) |
-| Transport | **Both** — WebSocket, with optional WebRTC data channels |
-| Deployment | **Self-hostable** (open source; no hosted offering required) |
+| Transport | **WebSocket + WebRTC** — WebSocket by default, with optional WebRTC data channels |
+| Deployment | **Both** — self-host the open-source server, or use a hosted deployment |
 | Presence | **Yes** — per-client ephemeral state (8 KB/client) |
 | Pub/Sub | **Yes** — topics within a session |
 | Shared-state model | **Structured ops + optimistic-concurrency versioning** — `replace`/`merge`/`set.*`/`list.*`/`counter.*`/`delete` with `expectedVersion` guards. *Not* true CRDT convergence. |
 | Matchmaking | **Yes** — pools with `auto`/`claim`/`mutual`/`propose`/`delegated` modes |
 | Language & runtime | SDKs: **TypeScript, Python, Go, Swift**; servers: **TypeScript, Go, Python**; adapters: **p5.js, Three.js, TouchDesigner** |
-| Licensing / cost | **Open source, self-hostable** — license not yet declared |
+| Licensing / cost | **Open source** — self-host free, or a hosted option; license not yet declared |
 | Creative-coding fit | **Strong** — this is the design target |
 
 > **Honest caveat carried across all pages:** Starfish's shared data is *structured

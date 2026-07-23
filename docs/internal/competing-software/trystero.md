@@ -69,12 +69,3 @@ Trystero wins for **zero-backend, browser-only, P2P sketches** — when you want
 multiplayer artwork with no server and don't need persistence, matchmaking, or non-JS
 clients. Starfish wins when you need **structure and reliability**: presence, pub/sub, shared
 state, matchmaking, graceful WS↔WebRTC fallback, and multi-language SDKs.
-
-## How we position against this
-
-"Trystero is a lovely zero-backend way to get browsers into a P2P WebRTC room using free
-public signaling — perfect for sketches. But it's just a pipe: presence, shared state,
-matchmaking, and reliable fallback are on you, and it's browser-JS only. Starfish gives you
-those as protocol features, runs reliably over WebSocket with WebRTC as an accelerator, and
-speaks four languages. Use Trystero for a quick no-server demo; use Starfish when the piece
-needs to be robust and structured."

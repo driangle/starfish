@@ -68,13 +68,3 @@ Liveblocks wins for **web/React collaborative documents** where you want turnkey
 storage, live cursors, comments, and zero infrastructure — and are fine paying per user on a
 hosted service. Starfish wins when you need **self-hosting, WebRTC, matchmaking, non-JS
 clients**, or your app is a live/creative experience rather than a document editor.
-
-## How we position against this
-
-"Liveblocks is a hosted, React-first collaboration service with excellent CRDT storage and
-presence — but it's SaaS-only, priced per active user, and shaped around documents. Starfish
-is a self-hostable, multi-language realtime protocol with presence, pub/sub, matchmaking, and
-WebRTC. If you're building a Google-Docs-style editor and want it done fast, Liveblocks is
-hard to beat; if you're building live/creative multiplayer you want to own and run, Starfish
-fits. Note honestly: Liveblocks' storage is a real CRDT; Starfish's shared data is structured
-ops with optimistic concurrency, not automatic merge."

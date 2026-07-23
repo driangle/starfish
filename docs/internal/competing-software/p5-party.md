@@ -69,12 +69,3 @@ zero setup matter more than robustness, matchmaking, or non-browser clients. Sta
 when a p5 project needs to **grow up** — reliability, presence, pub/sub, matchmaking, WebRTC,
 or interop with Python/Go/Swift/TouchDesigner — while still offering a p5 adapter for the same
 ergonomics.
-
-## How we position against this
-
-"p5.party is the friendliest way to add shared state to a p5 sketch — mutate an object,
-everyone sees it — and it's perfect for classrooms. It's also just that: last-write-wins
-shared objects over a Deepstream server, browser-p5 only. Starfish covers the same audience
-(and ships a p5 adapter) but scales up to presence, pub/sub, matchmaking, WebRTC, version-safe
-data, and non-browser runtimes. Start on p5.party; move to Starfish when the piece needs to be
-robust or reach beyond the browser."

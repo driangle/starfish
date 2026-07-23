@@ -69,12 +69,3 @@ Supabase Realtime wins when your app is **Postgres/Supabase-centric** and you wa
 that's wired into your database (change streams + auth + storage in one platform). Starfish
 wins when you want a **standalone, database-free realtime protocol** with WebRTC, matchmaking,
 and multi-language clients — where "shared state" is a live session concept, not database rows.
-
-## How we position against this
-
-"Supabase Realtime shines when your data already lives in Postgres — Broadcast and Presence
-plus live database-change streams, all with row-level security. But it's database-shaped,
-JS-first, and has no matchmaking or P2P. Starfish is a standalone realtime protocol: presence
-and pub/sub too, plus shared session state, matchmaking, and WebRTC, with no database to run.
-Pick Supabase if Postgres is your backbone; pick Starfish for database-free, creative realtime
-you self-host."

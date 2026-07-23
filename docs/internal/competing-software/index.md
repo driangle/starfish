@@ -1,17 +1,16 @@
-# Competing Software
+# How Starfish Compares
 
-> **Internal positioning reference — not published to the public site.**
-> This section maps the realtime / multiplayer landscape against Starfish. It is meant to
-> be *factual and two-sided*: every page names where the alternative is the better choice,
-> not just where Starfish wins. Use it for team onboarding, sales/positioning notes, and
-> README framing — but keep it internal.
+> This section maps the realtime / multiplayer landscape and compares each alternative to
+> Starfish. It aims to be *factual and two-sided*: every page names where the alternative is
+> the better choice, not only where Starfish fits better. It is a reference for anyone
+> evaluating Starfish alongside the tools they already know.
 
 ## What Starfish is (the baseline)
 
 Starfish is a **transport-neutral realtime protocol for creative coding**. It provides
 sessions, pools (matchmaking), topics (pub/sub), presence, and shared structured state over
 WebSocket with optional WebRTC data channels, with SDKs in TypeScript, Python, Go, and
-Swift. It is open source and self-hostable. See the full baseline on the
+Swift. It is open source and can be self-hosted or run as a hosted deployment. See the full baseline on the
 [Comparison Axes](./axes.md) page.
 
 The single most important framing for every comparison: **Starfish is a protocol**, not a
@@ -26,23 +25,23 @@ Every page follows the same template:
 2. **How it works** — the mechanics.
 3. **At a glance** — the solution scored against the shared [axes](./axes.md).
 4. **Overlap with Starfish** — where they genuinely compete.
-5. **Where Starfish differs / wins** — our advantages, honestly scoped.
-6. **Where it beats Starfish** — cases where you should reach for the alternative.
+5. **Where Starfish differs / wins** — Starfish's advantages, honestly scoped.
+6. **Where it beats Starfish** — cases where the alternative is the better choice.
 7. **Verdict** — the one-paragraph takeaway.
-8. **How we position against this** — a short blurb for team/sales/README use.
 
 The axes are defined **once** on the [Comparison Axes](./axes.md) page and applied
 uniformly everywhere.
 
 ## Comparison matrix
 
-Rows are solutions; columns are the most differentiating axes. `both` means WS + WebRTC.
+Rows are solutions; columns are the most differentiating axes. Transport lists the actual
+wires (e.g. `WS + WebRTC`).
 "Shared state" uses the vocabulary from [axes.md](./axes.md#the-axes). See each page for
 the full breakdown and the honest tradeoffs.
 
 | Solution | Category | Transport | Deploy | Presence | Pub/Sub | Shared state | Matchmaking | Creative-coding fit |
 |----------|----------|-----------|--------|----------|---------|--------------|-------------|---------------------|
-| **[Starfish](./axes.md#where-starfish-sits-on-these-axes)** | protocol | both | self-host | yes | yes | structured-ops + versioning | yes | strong |
+| **[Starfish](./axes.md#where-starfish-sits-on-these-axes)** | protocol | WS + WebRTC | self-host / hosted | yes | yes | structured-ops + versioning | yes | strong |
 | [Colyseus](./colyseus.md) | framework | WebSocket | self-host / hosted | partial | via schema | server-authoritative | yes | moderate |
 | [Nakama](./nakama.md) | framework/service | WebSocket | self-host / hosted | yes | yes | authoritative / relayed | yes (rich) | moderate |
 | [PartyKit](./partykit.md) | framework/service | WebSocket | hosted (edge) | DIY | yes | server-authoritative (DO) | no | moderate |

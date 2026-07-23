@@ -69,11 +69,3 @@ Nakama wins when you need a **complete game backend** — persistence, accounts,
 realtime — and are willing to run and operate it. Starfish wins when you need only the
 **realtime creative layer**, want it embeddable and low-ops, and value WebRTC and
 browser-native ergonomics over a full platform.
-
-## How we position against this
-
-"Nakama is a full game backend — accounts, storage, leaderboards, chat, and realtime, on top
-of a database you operate. Starfish is just the realtime protocol: sessions, presence,
-pub/sub, shared state, and matchmaking, self-hosted as a light process with optional WebRTC.
-Choose Nakama when you want the whole platform; choose Starfish when you want a focused
-realtime layer inside your own app."

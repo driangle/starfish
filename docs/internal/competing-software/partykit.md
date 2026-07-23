@@ -67,11 +67,3 @@ PartyKit wins when you want **zero-ops, edge-hosted, server-authoritative rooms*
 app and are happy on Cloudflare/JS — especially for Yjs-backed collaboration. Starfish wins
 when you need **self-hosting, WebRTC, matchmaking, and multi-language clients**, or you don't
 want to be tied to a single cloud.
-
-## How we position against this
-
-"PartyKit gives you a stateful server per room, hosted on Cloudflare's edge — brilliant DX,
-but hosted-only, JS-only, and you write the room logic. Starfish is a self-hostable protocol
-with presence, pub/sub, matchmaking, and shared state built in, clients in four languages,
-and optional WebRTC. Pick PartyKit for zero-ops edge web apps; pick Starfish when you need to
-own the deployment or go peer-to-peer."

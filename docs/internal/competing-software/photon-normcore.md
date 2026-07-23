@@ -74,12 +74,3 @@ deterministic netcode, prediction, voice, and turnkey relay at scale. Starfish w
 **browser/creative-coding realtime** — sketches, installations, live visuals, web multiplayer
 — where you want a self-hosted, transport-neutral protocol and are not living inside a game
 engine.
-
-## How we position against this
-
-"Photon and Normcore are Unity-first multiplayer networking with game-grade netcode, voice,
-and hosted relays — the right call for engine-based games and social VR. Starfish is for the
-web/creative-coding world: browser and creative SDKs, self-hosted, transport-neutral with
-WebRTC, no engine or CCU billing required. They barely compete — different runtimes, different
-audiences. If it's a Unity game, use Photon/Normcore; if it's a browser or installation piece,
-use Starfish."

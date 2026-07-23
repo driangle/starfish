@@ -70,11 +70,3 @@ PeerJS/simple-peer win when you need a **thin, controllable WebRTC primitive** �
 data channel, maximum control, minimal opinion. Starfish wins when you need the **whole realtime
 layer** — rooms, presence, pub/sub, shared state, matchmaking, and reliable WS↔WebRTC fallback —
 rather than hand-building it on a raw peer connection.
-
-## How we position against this
-
-"PeerJS and simple-peer are handy thin wrappers over WebRTC — they get you a peer-to-peer data
-channel and stop there; rooms, presence, state, and fallback are all yours to build. Starfish
-treats WebRTC as one transport under a full protocol, with WebSocket fallback so it still works
-when P2P can't connect. Use these wrappers when you want raw control of a peer connection; use
-Starfish when you want a realtime application layer, not just a socket."

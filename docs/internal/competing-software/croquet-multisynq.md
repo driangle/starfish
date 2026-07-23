@@ -72,12 +72,3 @@ deterministic Model/View programming on their hosted reflector — the payoff is
 sync with minimal networking code. Starfish wins when you want an **explicit, self-hostable,
 transport-neutral protocol** with presence/pub-sub/matchmaking, ordinary (non-deterministic)
 code, and multi-language clients.
-
-## How we position against this
-
-"Croquet/Multisynq keeps clients in sync by running identical deterministic logic everywhere,
-sequenced by a hosted reflector — magical for complex shared worlds, but it requires the
-deterministic Model/View paradigm and their hosted network. Starfish is an explicit protocol:
-you send messages and write shared state with normal code, self-host it, and can go
-peer-to-peer. Choose Croquet for a tightly-shared simulation; choose Starfish for a flexible,
-self-owned realtime layer."

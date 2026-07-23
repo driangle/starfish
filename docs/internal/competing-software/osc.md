@@ -76,12 +76,3 @@ Starfish wins when the piece must reach **across the internet, into browsers, or
 distributed participants** with sessions, presence, shared state, and reliability that OSC
 never attempts. They can coexist: bridge OSC on the local rig, Starfish for the networked/web
 layer (e.g. via the TouchDesigner adapter).
-
-## How we position against this
-
-"OSC is the beloved incumbent for LAN performance rigs — every creative tool speaks it, and
-it's perfect for low-latency local wiring. But it's stateless, UDP/LAN-bound, browser-hostile,
-and has no sessions, presence, or reliability. Starfish is an internet- and browser-native
-protocol with those built in, and it bridges into OSC's world via the TouchDesigner adapter.
-Keep OSC for the local rig; reach for Starfish when the work goes online, cross-device, or into
-the browser."

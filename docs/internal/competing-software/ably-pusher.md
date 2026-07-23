@@ -71,12 +71,3 @@ Ably/Pusher win when you want **rock-solid, zero-ops hosted pub/sub with presenc
 channels, global scale, message history, SLAs — and don't need matchmaking, shared state, P2P,
 or self-hosting. Starfish wins when you want a **self-hosted, WebRTC-capable protocol** that
 also brings shared state and matchmaking, without per-message billing.
-
-## How we position against this
-
-"Ably and Pusher are excellent hosted pub/sub-with-presence services — reliable, global,
-zero-ops, but SaaS-only, metered, and messaging-only (no shared state, matchmaking, or P2P).
-Starfish covers pub/sub and presence too, but adds shared state, matchmaking, and optional
-WebRTC, and you self-host it with no per-message bill. Choose Ably/Pusher for managed,
-durable channels at scale; choose Starfish when you want to own the stack and need more than
-messaging."
