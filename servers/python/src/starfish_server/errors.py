@@ -26,7 +26,6 @@ ERR_RESUME_EXPIRED = "resume.expired"
 ERR_POOL_NOT_FOUND = "pool.not_found"
 ERR_POOL_NOT_MEMBER = "pool.not_member"
 ERR_POOL_TARGET_NOT_FOUND = "pool.target_not_found"
-ERR_POOL_ALREADY_MATCHED = "pool.already_matched"
 ERR_POOL_MODE_MISMATCH = "pool.mode_mismatch"
 ERR_POOL_ROLE_REQUIRED = "pool.role_required"
 ERR_POOL_INVALID_GROUP = "pool.invalid_group"
@@ -54,7 +53,6 @@ ERROR_MESSAGES: dict[str, str] = {
     ERR_POOL_NOT_FOUND: "Pool does not exist.",
     ERR_POOL_NOT_MEMBER: "Client is not a member of this pool.",
     ERR_POOL_TARGET_NOT_FOUND: "Target client not found in pool.",
-    ERR_POOL_ALREADY_MATCHED: "Target was already matched.",
     ERR_POOL_MODE_MISMATCH: "Operation not allowed in this pool mode.",
     ERR_POOL_ROLE_REQUIRED: "Operation requires matchmaker role.",
     ERR_POOL_INVALID_GROUP: "Group size does not match pool groupSize.",
@@ -83,7 +81,6 @@ ERROR_RESOURCES: dict[str, str] = {
     ERR_POOL_NOT_FOUND: "pool",
     ERR_POOL_NOT_MEMBER: "pool",
     ERR_POOL_TARGET_NOT_FOUND: "pool",
-    ERR_POOL_ALREADY_MATCHED: "pool",
     ERR_POOL_MODE_MISMATCH: "pool",
     ERR_POOL_ROLE_REQUIRED: "pool",
     ERR_POOL_INVALID_GROUP: "pool",

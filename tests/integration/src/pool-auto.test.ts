@@ -76,6 +76,20 @@ describe("pool auto mode", () => {
     await expect(c.waitForType("pool.matched", SHORT_TIMEOUT)).rejects.toThrow();
   });
 
+  it("pool.entered does not include a members list in auto mode", async () => {
+    const pool = uniquePool();
+    const a = await authed();
+
+    const enter = poolEnterFrame(pool, { create: true, mode: "auto", groupSize: 2 });
+    await a.send(enter);
+    const entered = await a.waitForReply(enter.header.id);
+
+    expect(entered.header.resource).toBe("pool");
+    expect(entered.header.method).toBe("enter");
+    const members = (entered.payload as any)?.members;
+    expect(members === undefined || (Array.isArray(members) && members.length === 0)).toBe(true);
+  });
+
   it("@self filter: clients with same attribute value are matched", async () => {
     const pool = uniquePool();
     const a = await authed();
@@ -254,6 +268,23 @@ describe("pool lifecycle", () => {
     expect((reply.payload as any)?.error?.code).toBe("pool.not_found");
   });
 
+  it("leaving a pool you never entered returns pool.not_member", async () => {
+    const pool = uniquePool();
+    const a = await authed();
+    const b = await authed();
+
+    // a creates the pool so it exists; b is authed but never enters it.
+    const enter = poolEnterFrame(pool, { create: true, mode: "claim", groupSize: 2 });
+    await a.send(enter);
+    await a.waitForReply(enter.header.id);
+
+    const leave = poolLeaveFrame(pool);
+    await b.send(leave);
+
+    const reply = await b.waitForReply(leave.header.id);
+    expect((reply.payload as any)?.error?.code).toBe("pool.not_member");
+  });
+
   it("already-matched member cannot claim again", async () => {
     const pool = uniquePool();
     const a = await authed();
@@ -277,10 +308,9 @@ describe("pool lifecycle", () => {
     const claim2 = poolClaimFrame(pool, c.clientId!);
     await a.send(claim2);
 
+    // Matched members are removed from the pool immediately, so a re-claim
+    // fails with pool.not_member (there is no lingering "matched" state).
     const reply = await a.waitForReply(claim2.header.id);
-    expect((reply.payload as any)?.error).toBeDefined();
-    expect(["pool.already_matched", "pool.not_member"]).toContain(
-      (reply.payload as any)?.error?.code,
-    );
+    expect((reply.payload as any)?.error?.code).toBe("pool.not_member");
   });
 });

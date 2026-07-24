@@ -2287,7 +2287,6 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `pool.not_found`               | `pool`    | false | Pool does not exist.                      |
 | `pool.not_member`              | `pool`    | false | Client is not in this pool.               |
 | `pool.target_not_found`        | `pool`    | false | Claim target is not in the pool.          |
-| `pool.already_matched`         | `pool`    | false | Target was already matched.               |
 | `pool.mode_mismatch`           | `pool`    | false | Operation not allowed in this pool mode.  |
 | `pool.role_required`           | `pool`    | false | Operation requires matchmaker role.       |
 | `pool.invalid_group`           | `pool`    | false | Group does not match pool's group size.   |

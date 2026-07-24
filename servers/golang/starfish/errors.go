@@ -28,7 +28,6 @@ const (
 	ErrPoolNotFound       = "pool.not_found"
 	ErrPoolNotMember      = "pool.not_member"
 	ErrPoolTargetNotFound = "pool.target_not_found"
-	ErrPoolAlreadyMatched = "pool.already_matched"
 	ErrPoolModeMismatch   = "pool.mode_mismatch"
 	ErrPoolRoleRequired   = "pool.role_required"
 	ErrPoolInvalidGroup   = "pool.invalid_group"
@@ -67,7 +66,6 @@ var errorRegistry = map[string]errorInfo{
 	ErrPoolNotFound:       {"Pool does not exist.", "pool", false},
 	ErrPoolNotMember:      {"Client is not in this pool.", "pool", false},
 	ErrPoolTargetNotFound: {"Claim target is not in the pool.", "pool", false},
-	ErrPoolAlreadyMatched: {"Target was already matched.", "pool", false},
 	ErrPoolModeMismatch:   {"Operation not allowed in this pool mode.", "pool", false},
 	ErrPoolRoleRequired:   {"Operation requires matchmaker role.", "pool", false},
 	ErrPoolInvalidGroup:   {"Group does not match pool's group size.", "pool", false},
