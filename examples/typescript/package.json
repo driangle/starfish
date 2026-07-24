@@ -15,6 +15,8 @@
     "shared-data": "node dist/shared-data.js",
     "clock-sync": "node dist/clock-sync.js",
     "pool-matchmaking": "node dist/pool-matchmaking.js",
+    "media-sharing": "node dist/media-sharing.js",
+    "media-feedback": "node dist/media-feedback.js",
     "scenario:constellation": "node dist/scenarios/constellation/constellation.js",
     "scenario:duet": "node dist/scenarios/duet/duet.js",
     "scenario:the-long-mural": "node dist/scenarios/the-long-mural/the-long-mural.js",
@@ -22,6 +24,7 @@
     "scenario:wander": "node dist/scenarios/wander/wander.js"
   },
   "dependencies": {
+    "@roamhq/wrtc": "^0.10.0",
     "@starfish/client": "file:../../sdks/typescript",
     "ws": "^8.18.2"
   },

@@ -1,0 +1,17 @@
+{
+  "name": "@starfish/examples-browser",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Browser example: networked GLSL video-feedback loop over the Starfish media plane",
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "serve": "npm run build && npx serve ."
+  },
+  "dependencies": {
+    "@starfish/client": "file:../../../sdks/typescript"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

@@ -51,6 +51,48 @@ Synchronized timing across clients using round-trip measurement and scheduled ca
 
 **SDK features:** `clock.sync()`, `clock.now()`, `clock.offset`, `at()`
 
+### Realtime Media (`npm run media-sharing`)
+
+Two clients open a WebRTC mesh link; client A shares a generated video track to the
+whole **session** and a second track on a **topic**, then exercises the `Publication`
+handle (`setEnabled` mute, `replaceTrack`, `stop`). Client B logs each received
+`RemoteStream { peerId, topic }` from `media.on("stream")` / `media.remote$`, and sees
+`streamended` when the link is torn down.
+
+**SDK features:** `client.media.share()` (session + topic scope), `Publication`,
+`media.subscribe()`, `media.on("stream" | "streamended")`, `media.remote$`,
+`connectRTC()`, `getPeerConnection()`
+
+> **Browser vs. Node.** The media plane needs a WebRTC runtime with `MediaStream`
+> support. A browser has this built in — you would source the stream from
+> `navigator.mediaDevices.getUserMedia()` or `canvas.captureStream()` and pass the
+> built-in `RTCPeerConnection` as `rtc.factory`. Plain Node has neither, so this example
+> depends on [`@roamhq/wrtc`](https://www.npmjs.com/package/@roamhq/wrtc): a small
+> factory shim (`src/node-webrtc.ts`) and a generated video track (`src/synthetic-video.ts`)
+> let the two in-process clients exchange media headlessly. See the
+> [Realtime Media recipe](../../docs/cookbook/realtime-media.md) for the browser API.
+
+### Video Feedback (`npm run media-feedback`)
+
+Two clients run a closed video-feedback loop: client A seeds a "camera", client B
+filters what it receives and streams the result back, client A filters that and
+streams it back, and so on — the same pixels circulate `A → B → A → B`, re-filtered
+every hop (video feedback, distributed over the mesh). Each client both **receives**
+the peer's stream (`media.on("stream")`) and **publishes** its own (`media.share`) at
+once. Each owns a single output track shared once, whose source flips from a seed
+pattern to the filtered inbound frames the moment the peer's stream arrives — so the
+loop stays a single circulating stream with no per-frame renegotiation.
+
+**SDK features:** simultaneous `media.share()` (audience scope) + `media.on("stream")`,
+`Publication`, `connectRTC()`
+
+> **Browser vs. Node.** In a browser the "alter it" step is a GLSL/WebGL canvas pass and
+> the stream comes from `canvas.captureStream()`. Plain Node has no canvas/WebGL, so this
+> example filters raw I420 frames (`src/frame-filter.ts`) and drives the loop headlessly
+> through [`@roamhq/wrtc`](https://www.npmjs.com/package/@roamhq/wrtc)'s `RTCVideoSink` /
+> `RTCVideoSource` (`src/video-feedback.ts`). With nothing to watch, each client logs the
+> average luma of the frames it forwards so you can see the loop advance.
+
 ## Scenarios
 
 Larger, end-to-end examples that each dramatize one creative project and combine

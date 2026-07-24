@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Starfish — Networked GLSL Video Feedback</title>
+  <script src="starfish-client.global.js"></script>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; background: #0b0b10; color: #cfd2e0;
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px;
+    }
+    h1 { font-size: 15px; font-weight: 600; margin: 0; color: #e8eaf2; }
+    #out { width: 640px; max-width: 92vw; aspect-ratio: 4 / 3; background: #000; border-radius: 8px; }
+    #status { color: #8b90a8; }
+    button {
+      background: #232637; color: #cfd2e0; border: 1px solid #363a52;
+      border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer;
+    }
+    button:hover { background: #2c3047; }
+    /* Inbound preview: small, muted — the raw stream before this tab's shader. */
+    #inbound { position: fixed; bottom: 14px; right: 14px; width: 140px; border-radius: 6px; opacity: 0.85; }
+    .hint { color: #676c85; max-width: 640px; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>Networked GLSL Video Feedback</h1>
+  <canvas id="out" width="640" height="480"></canvas>
+  <div id="status">loading…</div>
+  <button id="camera">Use my camera</button>
+  <p class="hint">
+    Open this page in <strong>two tabs</strong>. Each shares its shader canvas and, on
+    receiving the other's stream, feeds it back through its own GLSL pass — so the frames
+    circulate A → B → A → B, zooming and hue-shifting into a feedback tunnel every hop.
+    Requires a Starfish server at <code>ws://localhost:8080/starfish</code>.
+  </p>
+  <video id="inbound" autoplay playsinline muted></video>
+  <script type="module" src="feedback.js"></script>
+</body>
+</html>

@@ -6,6 +6,7 @@ Demo applications showcasing Starfish features across SDKs and adapters.
 |-----------|-------------|
 | [typescript/](typescript/) | Node.js scripts demonstrating each TypeScript SDK feature |
 | [python/](python/) | Python scripts demonstrating each Python SDK feature |
+| [browser/](browser/) | Browser demos using the raw TypeScript SDK (WebGL video feedback over the media plane) |
 | [p5js/](p5js/) | p5.js sketches using the Starfish p5 adapter |
 | [threejs/](threejs/) | Three.js scenes using the Starfish Three.js adapter |
 
