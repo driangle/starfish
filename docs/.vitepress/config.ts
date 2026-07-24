@@ -121,6 +121,7 @@ export default defineConfig({
           items: [
             { text: "Overview", link: "/reference/" },
             { text: "Pool Matchmaking API", link: "/reference/pool" },
+            { text: "Realtime Media API", link: "/reference/media" },
           ],
         },
       ],

@@ -212,6 +212,8 @@ micButton.onclick = () => pub.setEnabled(!muted);
 
 ## Related
 
+- [Realtime Media API reference](../reference/media) — the full `client.media` surface,
+  types, and protocol frames.
 - [Use WebRTC Data Channels](./webrtc-data-channels) — the low-latency data
   transport media shares its peer connections with.
 - [Publish/Subscribe to a Topic](./pub-sub) — the data-plane addressing model media

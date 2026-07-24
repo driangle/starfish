@@ -5,6 +5,7 @@ API reference documentation for Starfish SDKs and servers.
 ## Available
 
 - [Pool Matchmaking API](./pool) — the full pool API for the TypeScript and Python SDKs, all five modes, types, protocol frames, and error codes
+- [Realtime Media API](./media) — the `client.media` plane (TypeScript): share/subscribe, scopes, the `Publication` handle, `RemoteStream`, and the `media.map` / `welcome.media` protocol surface
 
 ## Coming soon
 

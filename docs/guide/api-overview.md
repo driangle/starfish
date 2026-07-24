@@ -68,7 +68,8 @@
 Share and receive live WebRTC `MediaStream`s (camera, mic, screen, canvas) over the
 peer-to-peer mesh, with the same broadcast/direct/topic addressing as data.
 **Browser-only** (TypeScript SDK). `client.media` throws if RTC is not enabled. See the
-[Share Realtime Media](../cookbook/realtime-media) recipe.
+[Share Realtime Media](../cookbook/realtime-media) recipe and the
+[Realtime Media reference](../reference/media) for the full API.
 
 | Method | Returns | Description |
 |--------|---------|-------------|
