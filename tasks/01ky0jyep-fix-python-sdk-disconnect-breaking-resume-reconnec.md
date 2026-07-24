@@ -1,11 +1,12 @@
 ---
 title: "Fix Python SDK disconnect() breaking resume/reconnection"
 id: "01ky0jyep"
-status: pending
+status: completed
 priority: high
 type: bug
 tags: ["sdk", "bug", "python"]
 created_at: "2026-07-20"
+completed_at: 2026-07-24
 ---
 
 # Fix Python SDK disconnect() breaking resume/reconnection

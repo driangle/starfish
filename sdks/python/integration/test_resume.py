@@ -10,22 +10,9 @@ from starfish import ConnectionState, StarfishClient, StarfishFrame
 
 from .conftest import create_client, unique_session
 
-# Known Python SDK bug (task 01ky0jyep): Connection.disconnect() cancels the
-# receive task before closing the WebSocket, so the close handshake never
-# completes promptly and the server detects the drop too late to restore the
-# session. Reconnecting therefore yields a fresh clientId. The equivalent
-# TypeScript SDK flow resumes correctly. Marked xfail(strict) so the suite stays
-# green until the SDK is fixed, at which point these will flip to xpass and flag
-# that the markers can be removed.
-RESUME_DISCONNECT_BUG = pytest.mark.xfail(
-    reason="Python SDK disconnect() breaks resume; see task 01ky0jyep",
-    strict=True,
-)
-
 
 @pytest.mark.asyncio
 class TestResume:
-    @RESUME_DISCONNECT_BUG
     async def test_resume_preserves_client_id(self, clients: list[StarfishClient]):
         client = create_client("resumer")
         clients.append(client)
@@ -41,7 +28,6 @@ class TestResume:
         assert client.client_id == original_id
         assert client.connection_state.value == ConnectionState.CONNECTED
 
-    @RESUME_DISCONNECT_BUG
     async def test_session_membership_restored_after_resume(self, clients: list[StarfishClient]):
         session = unique_session()
 

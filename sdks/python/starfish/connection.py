@@ -73,6 +73,13 @@ class Connection:
         self._cancel_reconnect()
         self._pending.reject_all(Exception("Client disconnected"))
 
+        # Close the WebSocket before cancelling the receive task so the closing
+        # handshake completes cleanly. Cancelling the task that owns the
+        # `async for message in self._ws` iteration first would prevent the
+        # handshake from finishing promptly, so the server detects the drop too
+        # late to store the resume token — breaking reconnection/resume.
+        await self._close_ws()
+
         if self._receive_task:
             self._receive_task.cancel()
             try:
@@ -81,7 +88,6 @@ class Connection:
                 pass
             self._receive_task = None
 
-        await self._close_ws()
         self.state.set(ConnectionState.DISCONNECTED)
 
     async def send(self, frame: StarfishFrame) -> None:
