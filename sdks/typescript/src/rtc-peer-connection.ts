@@ -3,6 +3,8 @@ import type {
   RTCOptions,
   RTCPeerConnectionLike,
   RTCDataChannelLike,
+  RemoteTrackEvent,
+  NegotiationState,
   PeerEntry,
 } from "./types.js";
 import type { Connection } from "./connection.js";
@@ -20,6 +22,19 @@ export const CHANNEL_CONFIGS: Record<string, { label: string; opts: any }> = {
   state: { label: "starfish.state", opts: { ordered: true } },
 };
 
+/**
+ * Fresh perfect-negotiation state. The `polite` peer yields on an offer
+ * collision; by convention the connection initiator is impolite (spec §18.3).
+ */
+export function newNegotiationState(isInitiator: boolean): NegotiationState {
+  return {
+    polite: !isInitiator,
+    makingOffer: false,
+    ignoreOffer: false,
+    isSettingRemoteAnswerPending: false,
+  };
+}
+
 export const CHANNEL_SIZE_LIMITS: Record<string, number> = {
   "starfish.control": MAX_RTC_CONTROL_SIZE,
   "starfish.stream": MAX_RTC_STREAM_SIZE,
@@ -33,13 +48,53 @@ export function createPeerConnection(opts: {
   rtcOptions: RTCOptions;
   peers: Map<string, PeerEntry>;
   frames$: EventStream<StarfishFrame>;
+  remoteTracks$: EventStream<RemoteTrackEvent>;
   updatePeers: () => void;
 }): RTCPeerConnectionLike {
-  const { peerId, connection, session, rtcOptions, peers, updatePeers } = opts;
+  const { peerId, connection, session, rtcOptions, peers, remoteTracks$, updatePeers } = opts;
 
   const config = rtcOptions.iceServers ? { iceServers: rtcOptions.iceServers } : undefined;
 
   const pc = rtcOptions.factory(config);
+
+  // Perfect-negotiation offer path (spec §18.3). Only fires for *re*negotiation:
+  // the `stable` guard skips it during the initial handshake (which sends its own
+  // offer from RTC.connect), so we never emit a duplicate offer.
+  pc.onnegotiationneeded = async () => {
+    const entry = peers.get(peerId);
+    if (!entry) return;
+    const neg = entry.neg;
+    if (neg.makingOffer || pc.signalingState !== "stable") return;
+
+    const sessionName = session.current;
+    if (!sessionName) return;
+
+    try {
+      neg.makingOffer = true;
+      const offer = await pc.createOffer();
+      if (pc.signalingState !== "stable") return;
+      await pc.setLocalDescription(offer);
+      connection.send({
+        header: {
+          id: nextId("rtc"),
+          resource: "rtc",
+          method: "offer",
+          kind: "event",
+          session: sessionName,
+          to: peerId,
+        },
+        payload: { sdp: offer.sdp },
+      });
+    } catch {
+      // Renegotiation retries on the next negotiationneeded; nothing to do here.
+    } finally {
+      neg.makingOffer = false;
+    }
+  };
+
+  pc.ontrack = (ev) => {
+    remoteTracks$.emit({ peerId, streams: ev.streams, track: ev.track });
+  };
 
   pc.onicecandidate = (ev) => {
     if (!ev.candidate) return;

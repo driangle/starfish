@@ -4,6 +4,8 @@ import {
   type RTCOptions,
   type RTCPeerState,
   type RTCPeerInfo,
+  type RTCPeerConnectionLike,
+  type RemoteTrackEvent,
   type PeerEntry,
 } from "./types.js";
 import type { Connection } from "./connection.js";
@@ -17,6 +19,7 @@ import {
   CHANNEL_SIZE_LIMITS,
   createPeerConnection,
   setupDataChannel,
+  newNegotiationState,
 } from "./rtc-peer-connection.js";
 import { SIGNALING_HANDLERS, type SignalingContext } from "./rtc-signaling.js";
 
@@ -31,6 +34,7 @@ export class RTC {
 
   readonly rtcPeers$ = new Observable<RTCPeerInfo[]>([]);
   readonly frames$ = new EventStream<StarfishFrame>();
+  readonly remoteTracks$ = new EventStream<RemoteTrackEvent>();
 
   constructor(connection: Connection, session: Session, rtcOptions: RTCOptions) {
     this.connection = connection;
@@ -42,6 +46,7 @@ export class RTC {
       rtcOptions,
       peers: this.peers,
       frames$: this.frames$,
+      remoteTracks$: this.remoteTracks$,
       updatePeers: () => this.updateObservable(),
       requireSession: () => this.session.require(),
     };
@@ -58,6 +63,7 @@ export class RTC {
       requestedChannels: channels,
       state: "connecting",
       isInitiator: true,
+      neg: newNegotiationState(true),
     };
     this.peers.set(peerId, entry);
     this.updateObservable();
@@ -159,6 +165,11 @@ export class RTC {
 
   getConnectedPeerIds(): string[] {
     return [...this.peers].filter(([, e]) => e.state === "connected").map(([id]) => id);
+  }
+
+  /** The live RTCPeerConnection for a peer, or null if none exists. Escape hatch for power users. */
+  getPeerConnection(peerId: string): RTCPeerConnectionLike | null {
+    return this.peers.get(peerId)?.pc ?? null;
   }
 
   private sendSignal(

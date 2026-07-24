@@ -1,13 +1,14 @@
 ---
 id: "01ky76496"
 title: "TypeScript SDK: WebRTC media sharing (mesh) with scoped addressing"
-status: pending
+status: completed
 priority: high
 effort: large
 phase: v0.4
 dependencies: ["01ky7642z"]
 tags: ["sdk", "typescript", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-24
 ---
 
 # TypeScript SDK: WebRTC media sharing (mesh) with scoped addressing
@@ -26,28 +27,28 @@ foundation (`01ky7642z`).
 
 ## Tasks
 
-- [ ] Add a `client.media` namespace: `share(stream, scope?)`, `unshare`/`Publication`
+- [x] Add a `client.media` namespace: `share(stream, scope?)`, `unshare`/`Publication`
       handle (`setEnabled`, `replaceTrack`, `stop`), `subscribe(topic)`/`unsubscribe(topic)`.
-- [ ] Implement scope resolution: `session` (all connected peers), `audience: [peerId]`
+- [x] Implement scope resolution: `session` (all connected peers), `audience: [peerId]`
       (subset), `topic` (subscribers via the existing `topic/peers` map).
-- [ ] Build the **renegotiation engine**: wire `onnegotiationneeded`, implement
+- [x] Build the **renegotiation engine**: wire `onnegotiationneeded`, implement
       perfect-negotiation (polite/impolite peer, rollback on glare) over the existing
       `rtc` offer/answer/ICE frames. Make `handleOffer`/`handleAnswer` renegotiation-safe.
-- [ ] Implement the `media.map` track↔topic tag over the `starfish.control` channel;
+- [x] Implement the `media.map` track↔topic tag over the `starfish.control` channel;
       tag inbound `ontrack` as `RemoteStream { peerId, topic, stream }`.
-- [ ] Expose remote media: `media.on("stream"|"streamended", …)` and reactive
+- [x] Expose remote media: `media.on("stream"|"streamended", …)` and reactive
       `media.remote$: Observable<RemoteStream[]>` (match existing emitter/Observable style).
-- [ ] Add the raw escape hatch `client.getPeerConnection(peerId)` returning the real
+- [x] Add the raw escape hatch `client.getPeerConnection(peerId)` returning the real
       `RTCPeerConnection` (typed accordingly; keep the internal `RTCPeerConnectionLike`
       seam intact for tests).
-- [ ] Widen the mock pc in `rtc.test-helpers.ts` to support tracks + renegotiation.
-- [ ] Handle membership churn: subscribe → add track + renegotiate; unsubscribe/leave →
+- [x] Widen the mock pc in `rtc.test-helpers.ts` to support tracks + renegotiation.
+- [x] Handle membership churn: subscribe → add track + renegotiate; unsubscribe/leave →
       removeTrack/close + renegotiate; clean up on peer disconnect.
-- [ ] Keep SFU seams honored: scope stays declarative; do not hardcode peer-only signaling
+- [x] Keep SFU seams honored: scope stays declarative; do not hardcode peer-only signaling
       targets (leave room for a future `topology: "sfu"` strategy).
-- [ ] Unit tests (renegotiation/glare, scope resolution, track↔topic tagging) and an
+- [x] Unit tests (renegotiation/glare, scope resolution, track↔topic tagging) and an
       integration test (two peers exchange a media track end-to-end).
-- [ ] Run `npm run check`, `npm run lint`, `npm run format:check`, `npm run test` — all green.
+- [x] Run `npm run check`, `npm run lint`, `npm run format:check`, `npm run test` — all green.
 
 ## Acceptance Criteria
 

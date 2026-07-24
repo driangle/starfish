@@ -10,6 +10,7 @@ import {
   type ConnectionState,
   type HeaderOptions,
   type RTCPeerInfo,
+  type RTCPeerConnectionLike,
 } from "./types.js";
 import { Connection } from "./connection.js";
 import { Heartbeat } from "./heartbeat.js";
@@ -21,6 +22,7 @@ import { Messaging } from "./messaging.js";
 import { Presence } from "./presence.js";
 import { Data } from "./data.js";
 import { RTC } from "./rtc.js";
+import { Media } from "./media.js";
 import { Pool } from "./pool.js";
 import { Observable, EventStream, type Unsubscribe } from "./emitter.js";
 
@@ -34,6 +36,7 @@ export class StarfishClient {
   private _presence: Presence;
   private _data: Data;
   private _rtc: RTC | null;
+  private _media: Media | null;
   private _pool: Pool;
 
   readonly clock: Clock;
@@ -46,6 +49,14 @@ export class StarfishClient {
     this._session = new Session(this.connection);
     this._rtc = options.rtc ? new RTC(this.connection, this._session, options.rtc) : null;
     this._topics = new Topics(this.connection, this._session, this._rtc);
+    this._media = this._rtc
+      ? new Media({
+          rtc: this._rtc,
+          session: this._session,
+          connection: this.connection,
+          topics: this._topics,
+        })
+      : null;
     this._messaging = new Messaging(this.connection, this._session, this._rtc);
     this._presence = new Presence(this.connection, this._session);
     this._data = new Data(this.connection, this._session);
@@ -73,21 +84,18 @@ export class StarfishClient {
     this._messaging.handleFrame(frame);
     this._presence.handleFrame(frame);
     this._data.handleFrame(frame);
+    this._media?.handleFrame(frame);
     this._pool.handleFrame(frame);
   }
-
   get connection$(): Observable<ConnectionState> {
     return this.connection.state$;
   }
-
   get clientId(): string | null {
     return this.connection.clientId;
   }
-
   async connect(): Promise<void> {
     await this.connection.connect();
   }
-
   async disconnect(): Promise<void> {
     this.heartbeat.stop();
     this._presence.clear();
@@ -95,61 +103,48 @@ export class StarfishClient {
     this._rtc?.closeAll();
     await this.connection.disconnect();
   }
-
   get clients$(): Observable<ClientInfo[]> {
     return this._session.clients$;
   }
-
   get peers$(): Observable<ClientInfo[]> {
     return this._session.peers$;
   }
-
   async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
     return this._session.join(session, options);
   }
-
   async leave(): Promise<void> {
     this._presence.clear();
     this._pool.clear();
     this._rtc?.closeAll();
     return this._session.leave();
   }
-
   async subscribe(
     topic: string,
     callback?: (frame: StarfishFrame) => void,
   ): Promise<StarfishFrame> {
     return this._topics.subscribe(topic, callback);
   }
-
   async unsubscribe(topic: string): Promise<void> {
     return this._topics.unsubscribe(topic);
   }
-
   publish(topic: string, payload: any, options?: HeaderOptions): void {
     this._topics.publish(topic, payload, options);
   }
-
   topic$(topic: string): EventStream<StarfishFrame> {
     return this._topics.topic$(topic);
   }
-
   send(to: string | string[], payload: any, options?: HeaderOptions): void {
     this._messaging.send(to, payload, options);
   }
-
   get messages$(): EventStream<StarfishFrame> {
     return this._messaging.messages$;
   }
-
   messagesFrom$(peerId: string): EventStream<StarfishFrame> {
     return this._messaging.messagesFrom$(peerId);
   }
-
   broadcast(payload: any, options?: HeaderOptions): void {
     this._messaging.broadcast(payload, options);
   }
-
   get presence(): Presence {
     return this._presence;
   }
@@ -171,25 +166,30 @@ export class StarfishClient {
   key$(key: string): EventStream<DataResult> {
     return this._data.key$(key);
   }
-
-  private get rtc(): RTC {
-    if (!this._rtc) {
-      throw new StarfishError(
-        "RTC_NOT_ENABLED",
-        "RTC is not enabled. Provide rtc options in StarfishClientOptions.",
-      );
-    }
-    return this._rtc;
+  private rtcOrThrow(): RTC {
+    if (this._rtc) return this._rtc;
+    throw new StarfishError(
+      "RTC_NOT_ENABLED",
+      "RTC is not enabled. Provide rtc options in StarfishClientOptions.",
+    );
   }
-
   get rtcPeers$(): Observable<RTCPeerInfo[]> | null {
     return this._rtc?.rtcPeers$ ?? null;
   }
   async connectRTC(peerId: string, channels?: string[]): Promise<void> {
-    return this.rtc.connect(peerId, channels);
+    return this.rtcOrThrow().connect(peerId, channels);
   }
   disconnectRTC(peerId: string): void {
-    this.rtc.disconnect(peerId);
+    this.rtcOrThrow().disconnect(peerId);
+  }
+  /** The realtime media plane (§18). Throws if RTC is not enabled. */
+  get media(): Media {
+    this.rtcOrThrow();
+    return this._media as Media;
+  }
+  /** Escape hatch: the live RTCPeerConnection for a peer (null if none exists). */
+  getPeerConnection(peerId: string): RTCPeerConnectionLike | null {
+    return this._rtc?.getPeerConnection(peerId) ?? null;
   }
   events$(filter?: EventFilter): EventStream<StarfishFrame> {
     return this._events.events$(filter);

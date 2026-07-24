@@ -26,6 +26,13 @@ export type {
   RTCIceCandidateLike,
   RTCPeerState,
   RTCPeerInfo,
+  MediaStreamLike,
+  MediaStreamTrackLike,
+  RTCRtpSenderLike,
+  RTCTrackEventLike,
+  ShareOptions,
+  RemoteStream,
+  Publication,
 } from "./types.js";
 
 export type {
@@ -40,3 +47,4 @@ export { Observable, EventStream, type Unsubscribe } from "./emitter.js";
 export { Clock } from "./clock.js";
 export { Presence } from "./presence.js";
 export { Pool } from "./pool.js";
+export { Media } from "./media.js";

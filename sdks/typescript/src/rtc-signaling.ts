@@ -2,13 +2,18 @@ import type {
   StarfishFrame,
   RTCPeerConnectionLike,
   RTCDataChannelLike,
+  RemoteTrackEvent,
   PeerEntry,
 } from "./types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
 import { EventStream } from "./emitter.js";
-import { createPeerConnection, setupDataChannel } from "./rtc-peer-connection.js";
+import {
+  createPeerConnection,
+  setupDataChannel,
+  newNegotiationState,
+} from "./rtc-peer-connection.js";
 
 const DEFAULT_CHANNELS = ["control", "stream", "state"];
 
@@ -18,15 +23,15 @@ export interface SignalingContext {
   rtcOptions: { factory: any; iceServers?: any[] };
   peers: Map<string, PeerEntry>;
   frames$: EventStream<StarfishFrame>;
+  remoteTracks$: EventStream<RemoteTrackEvent>;
   updatePeers: () => void;
   requireSession: () => string;
 }
 
-export function handleConnect(ctx: SignalingContext, frame: StarfishFrame): void {
-  const peerId = frame.header.from;
-  if (!peerId) return;
-
-  const channels: string[] = (frame.payload?.channels as string[]) ?? DEFAULT_CHANNELS;
+/** Create a peer entry (as answerer/impolite-less side) and wire its data channels. */
+function ensureAnswererEntry(ctx: SignalingContext, peerId: string, channels: string[]): PeerEntry {
+  const existing = ctx.peers.get(peerId);
+  if (existing) return existing;
 
   const pc = createPeerConnection({ peerId, ...ctx });
   const entry: PeerEntry = {
@@ -35,6 +40,7 @@ export function handleConnect(ctx: SignalingContext, frame: StarfishFrame): void
     requestedChannels: channels,
     state: "connecting",
     isInitiator: false,
+    neg: newNegotiationState(false),
   };
   ctx.peers.set(peerId, entry);
   ctx.updatePeers();
@@ -48,43 +54,44 @@ export function handleConnect(ctx: SignalingContext, frame: StarfishFrame): void
     });
     entry.channels.set(ev.channel.label, ev.channel);
   };
+
+  return entry;
+}
+
+export function handleConnect(ctx: SignalingContext, frame: StarfishFrame): void {
+  const peerId = frame.header.from;
+  if (!peerId) return;
+
+  const channels: string[] = (frame.payload?.channels as string[]) ?? DEFAULT_CHANNELS;
+  ensureAnswererEntry(ctx, peerId, channels);
 }
 
 export async function handleOffer(ctx: SignalingContext, frame: StarfishFrame): Promise<void> {
   const peerId = frame.header.from;
   if (!peerId) return;
 
-  let entry = ctx.peers.get(peerId);
-  if (!entry) {
-    const pc = createPeerConnection({ peerId, ...ctx });
-    entry = {
-      pc,
-      channels: new Map(),
-      requestedChannels: DEFAULT_CHANNELS,
-      state: "connecting",
-      isInitiator: false,
-    };
-    ctx.peers.set(peerId, entry);
-    ctx.updatePeers();
+  const entry = ensureAnswererEntry(ctx, peerId, DEFAULT_CHANNELS);
+  const { pc, neg } = entry;
+  const sdp = (frame.payload as any).sdp;
 
-    pc.ondatachannel = (ev: { channel: RTCDataChannelLike }) => {
-      setupDataChannel({
-        peerId,
-        dc: ev.channel,
-        peers: ctx.peers,
-        frames$: ctx.frames$,
-      });
-      entry!.channels.set(ev.channel.label, ev.channel);
-    };
+  // Perfect negotiation (spec §18.3): detect an offer collision and let only the
+  // polite peer roll back its own in-flight offer. The impolite peer ignores the
+  // incoming offer, so the two sides never deadlock.
+  const readyForOffer =
+    !neg.makingOffer && (pc.signalingState === "stable" || neg.isSettingRemoteAnswerPending);
+  const offerCollision = !readyForOffer;
+
+  neg.ignoreOffer = !neg.polite && offerCollision;
+  if (neg.ignoreOffer) return;
+
+  if (offerCollision) {
+    await pc.setLocalDescription({ type: "rollback", sdp: "" });
   }
 
-  await entry.pc.setRemoteDescription({
-    type: "offer",
-    sdp: (frame.payload as any).sdp,
-  });
+  await pc.setRemoteDescription({ type: "offer", sdp });
 
-  const answer = await entry.pc.createAnswer();
-  await entry.pc.setLocalDescription(answer);
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
 
   const sessionName = ctx.requireSession();
   ctx.connection.send({
@@ -107,10 +114,15 @@ export async function handleAnswer(ctx: SignalingContext, frame: StarfishFrame):
   const entry = ctx.peers.get(peerId);
   if (!entry) return;
 
-  await entry.pc.setRemoteDescription({
-    type: "answer",
-    sdp: (frame.payload as any).sdp,
-  });
+  entry.neg.isSettingRemoteAnswerPending = true;
+  try {
+    await entry.pc.setRemoteDescription({
+      type: "answer",
+      sdp: (frame.payload as any).sdp,
+    });
+  } finally {
+    entry.neg.isSettingRemoteAnswerPending = false;
+  }
 }
 
 export async function handleIce(ctx: SignalingContext, frame: StarfishFrame): Promise<void> {
@@ -120,7 +132,12 @@ export async function handleIce(ctx: SignalingContext, frame: StarfishFrame): Pr
   const entry = ctx.peers.get(peerId);
   if (!entry) return;
 
-  await entry.pc.addIceCandidate((frame.payload as any).candidate);
+  try {
+    await entry.pc.addIceCandidate((frame.payload as any).candidate);
+  } catch (err) {
+    // A candidate for an offer we ignored (glare) is expected to fail; swallow it.
+    if (!entry.neg.ignoreOffer) throw err;
+  }
 }
 
 export function handleConnected(ctx: SignalingContext, frame: StarfishFrame): void {
