@@ -29,3 +29,4 @@ Practical recipes for building with Starfish. Each recipe solves a specific prob
 ### Advanced
 - [Filter Events by Type or Topic](./event-filtering) — selectively handle events
 - [Use WebRTC Data Channels](./webrtc-data-channels) — low-latency peer-to-peer messaging
+- [Share Realtime Media (Camera, Mic, Canvas)](./realtime-media) — send and receive live video/audio over the WebRTC mesh

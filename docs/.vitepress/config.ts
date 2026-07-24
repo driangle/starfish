@@ -98,6 +98,7 @@ export default defineConfig({
           items: [
             { text: "Event Filtering", link: "/cookbook/event-filtering" },
             { text: "WebRTC Data Channels", link: "/cookbook/webrtc-data-channels" },
+            { text: "Realtime Media", link: "/cookbook/realtime-media" },
           ],
         },
       ],

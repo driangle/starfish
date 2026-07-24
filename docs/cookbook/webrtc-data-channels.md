@@ -127,3 +127,9 @@ client.publish("game-events", { event: "round-start" }, {
   priority: "high",
 });
 ```
+
+## Related
+
+To send live **video/audio** (camera, mic, screen, canvas) over these same peer
+connections, see [Share Realtime Media](./realtime-media) — it uses the WebRTC mesh
+to carry `MediaStream`s with broadcast/direct/topic addressing.

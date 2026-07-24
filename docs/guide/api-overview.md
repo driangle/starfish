@@ -61,6 +61,22 @@
 | `connectRTC(peerId, channels?)` | `Promise<void>` | Open RTC connection to a peer |
 | `disconnectRTC(peerId)` | `void` | Close RTC connection |
 | `rtcPeers$` | `Observable<RTCPeerInfo[]> \| null` | RTC peer connection states |
+| `getPeerConnection(peerId)` | `RTCPeerConnection \| null` | Escape hatch to the raw peer connection |
+
+### Media
+
+Share and receive live WebRTC `MediaStream`s (camera, mic, screen, canvas) over the
+peer-to-peer mesh, with the same broadcast/direct/topic addressing as data.
+**Browser-only** (TypeScript SDK). `client.media` throws if RTC is not enabled. See the
+[Share Realtime Media](../cookbook/realtime-media) recipe.
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `media.share(stream, opts?)` | `Publication` | Share a stream (session / `{ to }` / `{ topic }`) |
+| `media.subscribe(topic)` | `Promise<void>` | Declare interest in a media topic |
+| `media.unsubscribe(topic)` | `Promise<void>` | Stop receiving a media topic |
+| `media.on("stream" \| "streamended", cb)` | `Unsubscribe` | Remote stream added / removed |
+| `media.remote$` | `Observable<RemoteStream[]>` | Reactive list of inbound remote streams |
 
 ### Events
 
