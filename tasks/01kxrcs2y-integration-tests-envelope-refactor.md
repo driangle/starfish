@@ -1,11 +1,12 @@
 ---
 title: "Update integration tests for new protocol envelope"
 id: "01kxrcs2y"
-status: in-progress
+status: completed
 priority: high
 type: feature
 tags: ["tests", "breaking-change"]
 created_at: "2026-07-17"
+completed_at: 2026-07-24
 ---
 
 # Update integration tests for new protocol envelope
@@ -22,7 +23,7 @@ Update all integration tests (`tests/`) to use the new protocol envelope and ver
 - [x] Update raw WebSocket test frames to use new envelope
 - [x] Add test for version mismatch negotiation (client offers versions server doesn't support)
 - [x] Add test for `header.meta` extensibility
-- [ ] Verify all existing test scenarios still pass
+- [x] Verify all existing test scenarios still pass
 
 ## Acceptance Criteria
 
