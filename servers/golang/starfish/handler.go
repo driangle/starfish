@@ -29,6 +29,8 @@ func NewHandler(hub *Server) *Handler {
 	h.handlers["topic.subscribe"] = h.requireAuth(h.handleTopicSubscribe)
 	h.handlers["topic.unsubscribe"] = h.requireAuth(h.handleTopicUnsubscribe)
 	h.handlers["topic.publish"] = h.requireAuth(h.handleTopicPublish)
+	h.handlers["topic.register"] = h.requireAuth(h.handleTopicRegister)
+	h.handlers["topic.unregister"] = h.requireAuth(h.handleTopicUnregister)
 
 	// Messaging
 	h.handlers["message.send"] = h.requireAuth(h.handleClientSend)

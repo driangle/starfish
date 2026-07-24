@@ -266,3 +266,102 @@ describe("topic.publish", () => {
     expect(c3.sent).toHaveLength(0);
   });
 });
+
+describe("topic.register (§17.2)", () => {
+  let hub: StarfishServer;
+  let pub: Client & { sent: StarfishFrame[] };
+  let sub: Client & { sent: StarfishFrame[] };
+
+  beforeEach(() => {
+    hub = createTestHub();
+    pub = createTestClient(hub);
+    authenticate(hub, pub);
+    joinSession(hub, pub, "room1");
+
+    sub = createTestClient(hub);
+    authenticate(hub, sub);
+    joinSession(hub, sub, "room1");
+  });
+
+  function peers(frames: StarfishFrame[]): StarfishFrame[] {
+    return frames.filter((f) => f.header.resource === "topic" && f.header.method === "peers");
+  }
+
+  it("a registered publisher receives the current peers map immediately, excluded from the list", () => {
+    hub.handler.dispatch(pub, {
+      header: { id: "r1", resource: "topic", method: "register", kind: "request", session: "room1", topic: "stage" },
+    });
+
+    const pubPeers = peers(pub.sent);
+    expect(pubPeers).toHaveLength(1);
+    expect(pubPeers[0].header.kind).toBe("event");
+    expect((pubPeers[0].payload as { subscribers: string[] }).subscribers).toEqual([]);
+  });
+
+  it("delivers peers to a non-subscribed publisher when a subscriber joins", () => {
+    hub.handler.dispatch(pub, {
+      header: { id: "r1", resource: "topic", method: "register", kind: "request", session: "room1", topic: "stage" },
+    });
+    pub.sent.length = 0;
+
+    hub.handler.dispatch(sub, {
+      header: { id: "s1", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic: "stage" },
+    });
+
+    // The publisher, though not subscribed, receives the updated subscriber list.
+    const pubPeers = peers(pub.sent);
+    expect(pubPeers).toHaveLength(1);
+    expect((pubPeers[0].payload as { subscribers: string[] }).subscribers).toEqual([sub.id]);
+  });
+
+  it("does not deliver published payloads to a registered-but-not-subscribed publisher", () => {
+    hub.handler.dispatch(pub, {
+      header: { id: "r1", resource: "topic", method: "register", kind: "request", session: "room1", topic: "stage" },
+    });
+    hub.handler.dispatch(sub, {
+      header: { id: "s1", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic: "stage" },
+    });
+    pub.sent.length = 0;
+    sub.sent.length = 0;
+
+    hub.handler.dispatch(sub, {
+      header: { id: "p1", resource: "topic", method: "publish", kind: "request", session: "room1", topic: "stage" },
+      payload: { cue: "go" },
+    });
+
+    expect(sub.sent.filter((f) => f.header.method === "message")).toHaveLength(1);
+    expect(pub.sent).toHaveLength(0);
+  });
+
+  it("stops delivering peers after unregister", () => {
+    hub.handler.dispatch(pub, {
+      header: { id: "r1", resource: "topic", method: "register", kind: "request", session: "room1", topic: "stage" },
+    });
+    hub.handler.dispatch(pub, {
+      header: { id: "ur1", resource: "topic", method: "unregister", kind: "request", session: "room1", topic: "stage" },
+    });
+    pub.sent.length = 0;
+
+    hub.handler.dispatch(sub, {
+      header: { id: "s1", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic: "stage" },
+    });
+
+    expect(peers(pub.sent)).toHaveLength(0);
+  });
+
+  it("removes the publisher from the set when it leaves the session", () => {
+    hub.handler.dispatch(pub, {
+      header: { id: "r1", resource: "topic", method: "register", kind: "request", session: "room1", topic: "stage" },
+    });
+    hub.handler.dispatch(pub, {
+      header: { id: "l1", resource: "session", method: "leave", kind: "request", session: "room1" },
+    });
+    pub.sent.length = 0;
+
+    hub.handler.dispatch(sub, {
+      header: { id: "s1", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic: "stage" },
+    });
+
+    expect(peers(pub.sent)).toHaveLength(0);
+  });
+});

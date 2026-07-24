@@ -1,5 +1,6 @@
 import type { StarfishFrame } from "./types.js";
 import type { Client } from "./client.js";
+import type { Session } from "./session.js";
 import type { StarfishServer } from "./starfish_server.js";
 import {
   createErrorFrame,
@@ -78,6 +79,27 @@ export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, fram
   sendTopicPeers(hub, session, topic);
 }
 
+/** Record the client as a publisher for a topic (§17.2) and immediately deliver
+ * the current subscriber map so it can start sending without subscribing. */
+export function handleTopicRegister(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+  const topic = validateTopic(hub, client, frame);
+  if (!topic) return;
+
+  const session = hub.getSession(frame.header.session!)!;
+  session.register(topic, client);
+
+  sendTopicPeers(hub, session, topic);
+}
+
+/** Withdraw the client's publisher interest for a topic. */
+export function handleTopicUnregister(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+  const topic = validateTopic(hub, client, frame);
+  if (!topic) return;
+
+  const session = hub.getSession(frame.header.session!)!;
+  session.unregister(topic, client.id);
+}
+
 export function handleTopicPublish(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
@@ -101,9 +123,8 @@ export function handleTopicPublish(hub: StarfishServer, client: Client, frame: S
   }
 }
 
-function sendTopicPeers(hub: StarfishServer, session: { getTopicSubscriberIds(topic: string): string[]; getSubscribers(topic: string): Client[] }, topic: string): void {
+function sendTopicPeers(hub: StarfishServer, session: Session, topic: string): void {
   const subscriberIds = session.getTopicSubscriberIds(topic);
-  const subscribers = session.getSubscribers(topic);
 
   const frame: StarfishFrame = {
     header: {
@@ -116,7 +137,10 @@ function sendTopicPeers(hub: StarfishServer, session: { getTopicSubscriberIds(to
     payload: { subscribers: subscriberIds },
   };
 
-  for (const sub of subscribers) {
-    sub.sendFrame(frame);
+  // Deliver to the topic's recipients: subscribers ∪ registered publishers
+  // (§17.2). The payload lists subscribers only; publishers receive it so they
+  // know who to send to.
+  for (const recipient of session.getTopicRecipients(topic)) {
+    recipient.sendFrame(frame);
   }
 }

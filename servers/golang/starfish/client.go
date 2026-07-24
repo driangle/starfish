@@ -30,6 +30,9 @@ type Client struct {
 	// Topic subscriptions per session: sessionName -> set of topic names
 	topics map[string]map[string]bool
 
+	// Topic publisher registrations per session: sessionName -> set of topic names
+	publishers map[string]map[string]bool
+
 	// Presence per session: sessionName -> presence payload
 	presence map[string]json.RawMessage
 
@@ -55,6 +58,7 @@ func NewClient(hub *Server, conn *websocket.Conn) *Client {
 		hub:          hub,
 		sessions:     make(map[string]bool),
 		topics:       make(map[string]map[string]bool),
+		publishers:   make(map[string]map[string]bool),
 		presence:     make(map[string]json.RawMessage),
 		pools:        make(map[string]bool),
 		lastActivity: time.Now(),

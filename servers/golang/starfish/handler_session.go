@@ -120,6 +120,7 @@ func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason 
 	c.mu.Lock()
 	delete(c.sessions, sessionName)
 	delete(c.topics, sessionName)
+	delete(c.publishers, sessionName)
 	delete(c.presence, sessionName)
 	c.mu.Unlock()
 

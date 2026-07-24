@@ -42,6 +42,10 @@ primitive**. Resolution to concrete peers (from `sdks/typescript/src/media-publi
   receive the track once their connection is established.
 - **`topic`** → the subscribers the server reports via the `topic/peers` map (§17.1),
   filtered to those connected. The set is reconciled whenever the subscriber list changes.
+  Sharing on a topic **registers publisher interest** (§17.2) so the server delivers the
+  `topic/peers` map to the publisher without it subscribing — a publisher never has to
+  join its own topic to learn who to send to, and so is never forced to receive peers'
+  streams on it. The SDK registers on `share(stream, { topic })` and withdraws on `stop()`.
 
 Media flows over the same peer connections opened for
 [WebRTC data channels](../cookbook/webrtc-data-channels) — establish them with

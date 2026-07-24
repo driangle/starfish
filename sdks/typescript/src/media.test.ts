@@ -255,6 +255,62 @@ describe("Media", () => {
     });
   });
 
+  describe("publisher registration (§17.2)", () => {
+    function topicIntents(method: "register" | "unregister"): StarfishFrame[] {
+      return connection.sentFrames.filter(
+        (f) => f.header.resource === "topic" && f.header.method === method,
+      );
+    }
+
+    it("registers publisher interest when sharing on a topic", () => {
+      media.share(createMockStream([createMockTrack("video")], "cam"), { topic: "stage" });
+
+      const registers = topicIntents("register");
+      expect(registers).toHaveLength(1);
+      expect(registers[0].header).toMatchObject({
+        resource: "topic",
+        method: "register",
+        kind: "request",
+        session: "test-session",
+        topic: "stage",
+      });
+    });
+
+    it("does not register for session or audience scope", () => {
+      media.share(createMockStream([createMockTrack("video")], "cam"));
+      media.share(createMockStream([createMockTrack("video")], "cam2"), { to: ["peer_a"] });
+
+      expect(topicIntents("register")).toHaveLength(0);
+    });
+
+    it("withdraws publisher interest when the topic publication stops", () => {
+      const pub = media.share(createMockStream([createMockTrack("video")], "cam"), {
+        topic: "stage",
+      });
+      pub.stop();
+
+      const unregisters = topicIntents("unregister");
+      expect(unregisters).toHaveLength(1);
+      expect(unregisters[0].header).toMatchObject({ method: "unregister", topic: "stage" });
+    });
+
+    it("registers once for two publications on the same topic and unregisters after the last stops", () => {
+      const a = media.share(createMockStream([createMockTrack("video")], "cam-a"), {
+        topic: "stage",
+      });
+      const b = media.share(createMockStream([createMockTrack("video")], "cam-b"), {
+        topic: "stage",
+      });
+      expect(topicIntents("register")).toHaveLength(1);
+
+      a.stop();
+      expect(topicIntents("unregister")).toHaveLength(0);
+
+      b.stop();
+      expect(topicIntents("unregister")).toHaveLength(1);
+    });
+  });
+
   it("getPeerConnection returns the live pc", async () => {
     const pc = await connectPeer("peer_a");
     expect(rtc.getPeerConnection("peer_a")).toBe(pc);

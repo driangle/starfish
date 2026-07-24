@@ -9,6 +9,7 @@ export class Session {
   readonly data = new DataStore();
   private clients = new Map<string, Client>();
   private topics = new Map<string, Map<string, Client>>();
+  private publishers = new Map<string, Map<string, Client>>();
   private presence: PresenceThrottle;
   private presenceData = new Map<string, unknown>();
 
@@ -35,6 +36,13 @@ export class Session {
       subs.delete(clientId);
       if (subs.size === 0) {
         this.topics.delete(topic);
+      }
+    }
+
+    for (const [topic, pubs] of this.publishers) {
+      pubs.delete(clientId);
+      if (pubs.size === 0) {
+        this.publishers.delete(topic);
       }
     }
 
@@ -89,6 +97,36 @@ export class Session {
     const subs = this.topics.get(topic);
     if (!subs) return [];
     return [...subs.keys()];
+  }
+
+  /** Record a client as a publisher for a topic (§17.2). Publishers receive the
+   * topic/peers map but are not added to the subscriber list. */
+  register(topic: string, client: Client): void {
+    let pubs = this.publishers.get(topic);
+    if (!pubs) {
+      pubs = new Map();
+      this.publishers.set(topic, pubs);
+    }
+    pubs.set(client.id, client);
+  }
+
+  /** Remove a client from a topic's publisher set. */
+  unregister(topic: string, clientId: string): void {
+    const pubs = this.publishers.get(topic);
+    if (!pubs) return;
+    pubs.delete(clientId);
+    if (pubs.size === 0) {
+      this.publishers.delete(topic);
+    }
+  }
+
+  /** The clients that should receive the topic/peers event for a topic: the
+   * union of subscribers and registered publishers (§17.2). */
+  getTopicRecipients(topic: string): Client[] {
+    const recipients = new Map<string, Client>();
+    for (const [id, c] of this.topics.get(topic) ?? []) recipients.set(id, c);
+    for (const [id, c] of this.publishers.get(topic) ?? []) recipients.set(id, c);
+    return [...recipients.values()];
   }
 
   setPresence(clientId: string, payload: unknown): void {

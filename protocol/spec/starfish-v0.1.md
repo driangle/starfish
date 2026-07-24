@@ -1864,8 +1864,9 @@ RTC topic messages for topics it has subscribed to through WebSocket.
 
 1. Client subscribes via WebSocket.
 2. Server records subscription.
-3. Server pushes subscription map to peers via `topic/peers`.
-4. Publisher delivers topic messages over RTC to peers listed in the map.
+3. Server pushes subscription map to the topic's **recipients** via `topic/peers`
+   (subscribers ∪ registered publishers — see §17.2).
+4. Publisher delivers topic messages over RTC to the peers listed in the map.
 5. **Receiver MUST validate** incoming RTC topic messages against its own
    subscription set. Drop unauthorized messages silently.
 
@@ -1894,6 +1895,55 @@ The subscription map may be stale. This is acceptable -- Starfish uses
   }
 }
 ```
+
+The `subscribers` array always lists **subscribers only** — a registered
+publisher (§17.2) that is not itself subscribed does not appear in it. The event
+is *delivered* to subscribers ∪ publishers, but its payload describes the set a
+publisher should send to.
+
+### 17.2 Publisher Interest Registration
+
+A client that intends to **send** on a topic over RTC — but does not want to
+**receive** that topic — registers publisher interest. This separates
+publish-intent from receive-intent: without it, the only way for a publisher to
+learn the subscriber map is to subscribe to its own topic, which forces it to
+receive every other publisher's traffic on that topic (a mesh fan-out foot-gun,
+§18.7).
+
+The server maintains, per topic, a **publisher set** distinct from the subscriber
+set. It delivers the `topic/peers` event (§17.1) to **subscribers ∪ publishers**,
+so a registered publisher receives the subscriber map without subscribing.
+Tracks and payloads still flow **only to subscribers**: registration grants a
+publisher the map, never membership in it.
+
+Registration is additive — it introduces no new frame envelope and no protocol
+version bump. A client registers with a `topic/register` request and withdraws
+with `topic/unregister`:
+
+```json
+{
+  "header": {
+    "id": "msg_024",
+    "resource": "topic",
+    "method": "register",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "pose"
+  }
+}
+```
+
+- On `register`, the server adds the client to the topic's publisher set and
+  immediately pushes the current `topic/peers` map to the topic's recipients, so
+  the new publisher learns the subscriber list at once.
+- On `unregister`, the server removes the client from the publisher set. It is
+  also removed automatically when it leaves the session or disconnects.
+- A client that is both a subscriber and a registered publisher is a member of
+  both sets; leaving one does not affect the other.
+
+This registration is **SFU-forward**: an SFU already separates ingest
+(publishers) from egress (subscribers), so the publisher set is exactly the
+ingest-side concept an SFU needs — enabling one requires no new signal (§18.6).
 
 ---
 
@@ -1973,10 +2023,19 @@ existing `topic/peers` subscription map (§17) verbatim:
 
 1. A receiver calls `subscribe(topic)` — the same server-side subscription
    authority as data topics (§17). Topic subscription remains server-authoritative.
-2. The server pushes the updated subscriber list to publishers via the existing
-   `topic/peers` event (§17.1).
-3. A publisher sharing on that topic adds its track to each listed subscriber's
-   peer connection (opening one if needed) and renegotiates (§18.4).
+2. A publisher registers publisher interest for the topic (§17.2) — the SDK does
+   this automatically on `share(stream, { topic })` and withdraws it on
+   `stop()`/`unshare`. Registration is what lets a publisher receive the map
+   **without subscribing**, so it is never forced to receive peers' tracks on the
+   topic it only broadcasts to.
+3. The server pushes the subscriber list to the topic's recipients
+   (subscribers ∪ publishers) via the existing `topic/peers` event (§17.1). A
+   publisher that neither subscribes nor registers never receives the map and so
+   reaches no one — registration is required for a non-subscribed publisher.
+4. A publisher sharing on that topic adds its track to each listed subscriber's
+   peer connection (opening one if needed) and renegotiates (§18.4). Tracks reach
+   **subscribers only**; a registered-but-not-subscribed publisher receives the
+   map but no tracks.
 
 The map's **eventual-consistency and receiver-validation rules (§17) apply to
 media unchanged**:

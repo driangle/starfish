@@ -8,6 +8,7 @@ import type {
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
+import { TopicRegistrar } from "./media-topic-registrar.js";
 import { nextId } from "./id.js";
 
 const CONTROL_CHANNEL = "starfish.control";
@@ -33,16 +34,23 @@ interface PublicationState {
 export class MediaPublisher {
   private publications = new Map<string, PublicationState>();
   private topicSubscribers = new Map<string, Set<string>>();
+  private registrar: TopicRegistrar;
 
   constructor(
     private rtc: RTC,
     private session: Session,
     private connection: Connection,
-  ) {}
+  ) {
+    this.registrar = new TopicRegistrar(session, connection);
+  }
 
   share(stream: MediaStreamLike, scope: ResolvedScope): Publication {
     const pub: PublicationState = { id: nextId("pub"), stream, scope, senders: new Map() };
     this.publications.set(pub.id, pub);
+
+    // Register publisher interest so the server delivers the topic/peers map to
+    // us even though we don't subscribe to our own topic (§17.2 / §18.3).
+    if (scope.kind === "topic") this.registrar.add(scope.topic);
 
     for (const peerId of this.resolveTargets(scope)) {
       this.applyToPeer(pub, peerId);
@@ -94,6 +102,11 @@ export class MediaPublisher {
     for (const peerId of peerIds) this.removeFromPeer(pub, peerId);
     for (const track of pub.stream.getTracks()) track.stop();
     this.publications.delete(pub.id);
+    // Withdraw publisher interest once the last publication on the topic stops,
+    // and drop the now-irrelevant cached subscriber set (§17.2).
+    if (pub.scope.kind === "topic" && this.registrar.remove(pub.scope.topic)) {
+      this.topicSubscribers.delete(pub.scope.topic);
+    }
     for (const peerId of peerIds) this.sendMediaMap(peerId);
   }
 

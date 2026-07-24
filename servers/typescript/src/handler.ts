@@ -11,6 +11,8 @@ import {
   handleTopicSubscribe,
   handleTopicUnsubscribe,
   handleTopicPublish,
+  handleTopicRegister,
+  handleTopicUnregister,
 } from "./handler_topic.js";
 import {
   handleClientSend,
@@ -60,6 +62,14 @@ export class Handler {
     this.handlers.set(
       "topic/publish",
       this.requireAuth(this.requireSession((c, f) => handleTopicPublish(this.hub, c, f))),
+    );
+    this.handlers.set(
+      "topic/register",
+      this.requireAuth(this.requireSession((c, f) => handleTopicRegister(this.hub, c, f))),
+    );
+    this.handlers.set(
+      "topic/unregister",
+      this.requireAuth(this.requireSession((c, f) => handleTopicUnregister(this.hub, c, f))),
     );
     this.handlers.set(
       "message/send",

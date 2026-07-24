@@ -84,10 +84,10 @@ func (h *Handler) handleTopicUnsubscribe(c *Client, f *Frame) {
 		},
 	})
 
-	// Send updated topic peers to remaining subscribers
-	if len(subscribers) > 0 {
-		h.sendTopicPeers(sess, f.Header.Session, f.Header.Topic, subscribers)
-	}
+	// Push the updated subscriber list to remaining recipients (subscribers ∪
+	// publishers). Even when no subscribers remain, registered publishers must
+	// learn the list is now empty so they stop sending.
+	h.sendTopicPeers(sess, f.Header.Session, f.Header.Topic, subscribers)
 }
 
 func (h *Handler) handleTopicPublish(c *Client, f *Frame) {
@@ -120,6 +120,9 @@ func (h *Handler) handleTopicPublish(c *Client, f *Frame) {
 }
 
 func (h *Handler) sendTopicPeers(sess *Session, sessionName string, topicName string, subscribers []string) {
+	if subscribers == nil {
+		subscribers = []string{}
+	}
 	peersFrame := &Frame{
 		Header: Header{
 			ID:       h.hub.idGen.MessageID(),
@@ -134,8 +137,10 @@ func (h *Handler) sendTopicPeers(sess *Session, sessionName string, topicName st
 		},
 	}
 
-	// Send to all clients in the session that are subscribed to this topic
-	for _, c := range sess.GetSubscribers(topicName) {
+	// Deliver to the topic's recipients: subscribers ∪ registered publishers
+	// (§17.2). The payload lists subscribers only; publishers receive it so they
+	// know who to send to.
+	for _, c := range sess.GetTopicRecipients(topicName) {
 		c.SendFrame(peersFrame)
 	}
 }
