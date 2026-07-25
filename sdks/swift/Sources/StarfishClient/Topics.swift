@@ -4,13 +4,15 @@ import Foundation
 final class Topics: @unchecked Sendable {
     private let connection: Connection
     private let session: Session
+    private let rtc: RTCManager?
     private var topicStreams: [String: EventStream<StarfishFrame>] = [:]
     private var subscriptions: Set<String> = []
     private var topicPeers: [String: Set<String>] = [:]
 
-    init(connection: Connection, session: Session) {
+    init(connection: Connection, session: Session, rtc: RTCManager? = nil) {
         self.connection = connection
         self.session = session
+        self.rtc = rtc
     }
 
     func subscribe(topic: String, callback: (@Sendable (StarfishFrame) -> Void)? = nil) async throws -> StarfishFrame {
@@ -77,7 +79,7 @@ final class Topics: @unchecked Sendable {
             payload: ["data": payload]
         )
 
-        try connection.send(frame)
+        try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: getTopicPeers)
     }
 
     func topic$(_ topic: String) -> EventStream<StarfishFrame> {

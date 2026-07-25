@@ -23,6 +23,10 @@ public final class Connection: @unchecked Sendable {
     public let state$ = Observable<ConnectionState>(.disconnected)
     public let frames$ = EventStream<StarfishFrame>()
 
+    /// Invoked with the welcome frame after every successful handshake (initial
+    /// and reconnect). Used to surface server-provided RTC/ICE configuration.
+    var onWelcome: (@Sendable (StarfishFrame) -> Void)?
+
     public init(options: StarfishClientOptions) {
         self.options = options
     }
@@ -136,13 +140,14 @@ public final class Connection: @unchecked Sendable {
         }
         serverTime = welcome.payloadInt("serverTime")
         reconnectAttempt = 0
+        onWelcome?(welcome)
         state$.set(.connected)
 
         return welcome
     }
 
     private func buildHelloPayload() -> [String: AnyCodable] {
-        let capabilities: [String: Any] = ["rtc": false]
+        let capabilities: [String: Any] = ["rtc": options.rtc != nil]
 
         if let token = resumeToken {
             return [

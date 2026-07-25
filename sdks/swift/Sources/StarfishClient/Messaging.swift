@@ -4,10 +4,12 @@ import Foundation
 final class Messaging: @unchecked Sendable {
     private let connection: Connection
     private let session: Session
+    private let rtc: RTCManager?
 
-    init(connection: Connection, session: Session) {
+    init(connection: Connection, session: Session, rtc: RTCManager? = nil) {
         self.connection = connection
         self.session = session
+        self.rtc = rtc
     }
 
     func send(to: FrameTarget, payload: AnyCodable, options: HeaderOptions? = nil) throws {
@@ -29,7 +31,7 @@ final class Messaging: @unchecked Sendable {
             payload: ["data": payload]
         )
 
-        try connection.send(frame)
+        try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: { _ in [] })
     }
 
     func broadcast(payload: AnyCodable, options: HeaderOptions? = nil) throws {

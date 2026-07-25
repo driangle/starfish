@@ -15,21 +15,43 @@ public final class StarfishClient: @unchecked Sendable {
     private let _presence: Presence
     private let _data: DataModule
     private let _pool: Pool
+    private let _rtc: RTCManager?
 
     /// Server time synchronization.
     public let clock: Clock
 
     public init(options: StarfishClientOptions) {
-        self.connection = Connection(options: options)
+        let connection = Connection(options: options)
+        let session = Session(connection: connection)
+        self.connection = connection
         self.heartbeat = Heartbeat(connection: connection)
         self.clock = Clock(connection: connection)
         self._events = Events()
-        self._session = Session(connection: connection)
-        self._topics = Topics(connection: connection, session: _session)
-        self._messaging = Messaging(connection: connection, session: _session)
-        self._presence = Presence(connection: connection, session: _session)
-        self._data = DataModule(connection: connection, session: _session)
-        self._pool = Pool(connection: connection, session: _session)
+        self._session = session
+
+        // Create the RTC data-plane manager when RTC is enabled, so messaging and
+        // topics can route eligible frames over data channels.
+        if let rtcOptions = options.rtc {
+            self._rtc = RTCManager(
+                idGen: connection.idGen,
+                session: { session.current },
+                options: rtcOptions,
+                sendFrame: { try connection.send($0) }
+            )
+        } else {
+            self._rtc = nil
+        }
+
+        self._topics = Topics(connection: connection, session: session, rtc: _rtc)
+        self._messaging = Messaging(connection: connection, session: session, rtc: _rtc)
+        self._presence = Presence(connection: connection, session: session)
+        self._data = DataModule(connection: connection, session: session)
+        self._pool = Pool(connection: connection, session: session)
+
+        // Route frames delivered over RTC data channels back through the normal
+        // dispatch path, and feed server-provided ICE config from the welcome.
+        _rtc?.onFrame = { [weak self] frame in self?.dispatchFrame(frame) }
+        connection.onWelcome = { [weak self] welcome in self?.handleWelcome(welcome) }
 
         connection.frames$.subscribe { [weak self] frame in
             self?.dispatchFrame(frame)
@@ -45,12 +67,22 @@ public final class StarfishClient: @unchecked Sendable {
     }
 
     private func dispatchFrame(_ frame: StarfishFrame) {
+        if frame.header.resource == "rtc" {
+            _rtc?.handleSignal(frame)
+            return
+        }
         _events.dispatch(frame)
         _session.handleFrame(frame)
         _topics.handleFrame(frame)
         _presence.handleFrame(frame)
         _data.handleFrame(frame)
         _pool.handleFrame(frame)
+    }
+
+    /// Feeds server-provided ICE servers from the welcome into the RTC manager.
+    private func handleWelcome(_ welcome: StarfishFrame) {
+        guard let rtc = _rtc else { return }
+        rtc.setICEServers(parseICEServers(welcome.payloadValue("iceServers")))
     }
 
     // MARK: - Connection
@@ -75,7 +107,66 @@ public final class StarfishClient: @unchecked Sendable {
     public func disconnect() {
         heartbeat.stop()
         _presence.clear()
+        // RTC connections are always invalidated on WebSocket disconnect.
+        _rtc?.closeAll()
         connection.disconnect()
+    }
+
+    // MARK: - WebRTC (data plane)
+
+    /// Whether the WebRTC data plane is enabled (RTC options were provided).
+    public var isRTCEnabled: Bool { _rtc != nil }
+
+    /// Establish a WebRTC connection to a peer. When no channels are given the
+    /// three standard channels (control/stream/state) are created.
+    public func connectRTC(peerId: String, channels: [String] = []) throws {
+        guard let rtc = _rtc else { throw rtcNotEnabledError() }
+        try rtc.connect(peerId: peerId, channels: channels)
+    }
+
+    /// Tear down the WebRTC connection to a peer.
+    public func disconnectRTC(peerId: String) throws {
+        guard let rtc = _rtc else { throw rtcNotEnabledError() }
+        rtc.disconnect(peerId: peerId)
+    }
+
+    /// Deliver a payload directly to a peer over the given data-channel label
+    /// (e.g. `RTCChannel.control`).
+    public func rtcSend(peerId: String, channel: String, payload: [String: AnyCodable]) throws {
+        guard let rtc = _rtc else { throw rtcNotEnabledError() }
+        try rtc.send(peerId: peerId, channel: channel, payload: payload)
+    }
+
+    /// A snapshot of all WebRTC peer connections.
+    public func rtcPeers() -> [RTCPeerInfo] {
+        _rtc?.rtcPeers() ?? []
+    }
+
+    /// Whether a peer has an established RTC connection.
+    public func isRTCPeerConnected(_ peerId: String) -> Bool {
+        _rtc?.isPeerConnected(peerId) ?? false
+    }
+
+    /// The IDs of all connected RTC peers.
+    public func connectedRTCPeers() -> [String] {
+        _rtc?.getConnectedPeerIds() ?? []
+    }
+
+    /// Register a handler invoked whenever the RTC peer set or a peer's state
+    /// changes. Returns an unsubscribe closure (a no-op if RTC is disabled).
+    @discardableResult
+    public func onRTCPeersChange(_ handler: @escaping @Sendable ([RTCPeerInfo]) -> Void) -> Unsubscribe {
+        _rtc?.onPeersChange(handler) ?? {}
+    }
+
+    /// The underlying peer connection for a peer, or nil. Escape hatch for
+    /// advanced use (e.g. adding media tracks) not covered by the SDK surface.
+    public func peerConnection(_ peerId: String) -> PeerConnectionLike? {
+        _rtc?.getPeerConnection(peerId)
+    }
+
+    private func rtcNotEnabledError() -> StarfishError {
+        StarfishError(code: .rtcNotEnabled, message: "RTC is not enabled; provide RTC options in StarfishClientOptions")
     }
 
     // MARK: - Session

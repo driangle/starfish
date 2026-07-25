@@ -295,19 +295,24 @@ public struct StarfishClientOptions: Sendable {
     public var auth: AuthConfig?
     public var reconnect: ReconnectOptions?
     public var webSocketFactory: (@Sendable (URL) -> any WebSocketTransport)?
+    /// Enables the WebRTC data plane when provided. Advertises the `rtc`
+    /// capability during the handshake.
+    public var rtc: RTCOptions?
 
     public init(
         server: URL,
         client: ClientIdentity? = nil,
         auth: AuthConfig? = nil,
         reconnect: ReconnectOptions? = nil,
-        webSocketFactory: (@Sendable (URL) -> any WebSocketTransport)? = nil
+        webSocketFactory: (@Sendable (URL) -> any WebSocketTransport)? = nil,
+        rtc: RTCOptions? = nil
     ) {
         self.server = server
         self.client = client
         self.auth = auth
         self.reconnect = reconnect
         self.webSocketFactory = webSocketFactory
+        self.rtc = rtc
     }
 }
 
@@ -485,6 +490,9 @@ public struct StarfishHeader: Sendable, Codable {
     public var to: FrameTarget?
     public var topic: String?
     public var replyTo: String?
+    /// Transport a frame was delivered over. Set locally on inbound RTC frames;
+    /// nil (omitted) on frames sent to the server.
+    public var transport: TransportKind?
     public var delivery: DeliveryOptions?
     public var priority: Priority?
     public var ttl: Int?
@@ -502,6 +510,7 @@ public struct StarfishHeader: Sendable, Codable {
         to: FrameTarget? = nil,
         topic: String? = nil,
         replyTo: String? = nil,
+        transport: TransportKind? = nil,
         delivery: DeliveryOptions? = nil,
         priority: Priority? = nil,
         ttl: Int? = nil,
@@ -518,6 +527,7 @@ public struct StarfishHeader: Sendable, Codable {
         self.to = to
         self.topic = topic
         self.replyTo = replyTo
+        self.transport = transport
         self.delivery = delivery
         self.priority = priority
         self.ttl = ttl
