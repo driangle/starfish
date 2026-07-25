@@ -42,3 +42,18 @@ for Python media sharing (`01ky76g6h`); mirror the TypeScript RTC layer
 - Transport selection and RTC topic routing match the TS SDK behavior.
 - API mirrors the TS SDK RTC surface for symmetry.
 - Tests pass; `taskmd validate` passes.
+
+## Sub-tasks
+
+This task was split into three focused, sequentially-dependent slices
+(each mirrors the corresponding TS RTC module for API symmetry):
+
+- `01kycmekq` — Python SDK RTC: foundation, handshake & signaling
+  (aiortc dep, RTC config/options + types, `rtc` hello/welcome handshake,
+  signaling handlers)
+- `01kycmekr` — Python SDK RTC: peer connections, data channels & peer observables
+  (peer connection lifecycle, control/stream/state channels + configs/limits,
+  peer-state observables) — depends on `01kycmekq`
+- `01kycmeqv` — Python SDK RTC: transport selection, topic routing & integration tests
+  (`preferTransport`, RTC topic routing with subscription-map validation,
+  integration tests, green lint/type/test suite) — depends on `01kycmekr`

@@ -33,10 +33,14 @@ Repository = "https://github.com/driangle/starfish"
 Issues = "https://github.com/driangle/starfish/issues"
 
 [project.optional-dependencies]
+rtc = [
+    "aiortc>=1.9",
+]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
     "ruff>=0.4",
+    "aiortc>=1.9",
 ]
 
 [tool.hatch.build.targets.wheel]

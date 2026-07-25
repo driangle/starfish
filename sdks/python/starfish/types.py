@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, Literal
 
+from .rtc_types import RTCOptions
+
 
 class ConnectionState(str, Enum):
     DISCONNECTED = "disconnected"
@@ -92,6 +94,7 @@ class StarfishClientOptions:
     client: ClientIdentity | None = None
     auth: AuthOptions | None = None
     reconnect: ReconnectOptions | None = None
+    rtc: RTCOptions | None = None
 
 
 @dataclass

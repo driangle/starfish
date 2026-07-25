@@ -40,6 +40,7 @@ class Connection:
         self.resume_token: str | None = None
         self.heartbeat_interval: int = 15_000
         self.server_time: int | None = None
+        self.ice_servers: list[Any] | None = None
 
         self.state: Observable[ConnectionState] = Observable(ConnectionState.DISCONNECTED)
         self.frames: EventStream[StarfishFrame] = EventStream()
@@ -119,8 +120,13 @@ class Connection:
                 self._handle_close()
 
     async def _do_handshake(self) -> StarfishFrame:
+        capabilities = {"rtc": self._options.rtc is not None}
         if self.resume_token:
-            payload: dict[str, Any] = {"resumeToken": self.resume_token}
+            payload: dict[str, Any] = {
+                "versions": [1],
+                "resumeToken": self.resume_token,
+                "capabilities": capabilities,
+            }
         else:
             client = self._options.client
             payload = {
@@ -130,6 +136,7 @@ class Connection:
                     "role": client.role if client else "default",
                     "meta": client.meta if client else {},
                 },
+                "capabilities": capabilities,
                 "auth": (
                     {"type": self._options.auth.type, "token": self._options.auth.token}
                     if self._options.auth
@@ -156,6 +163,7 @@ class Connection:
         self.resume_token = welcome_payload.get("resumeToken")
         self.heartbeat_interval = welcome_payload.get("heartbeatInterval", self.heartbeat_interval)
         self.server_time = welcome_payload.get("serverTime")
+        self.ice_servers = (welcome_payload.get("rtc") or {}).get("iceServers")
         self._reconnect_attempt = 0
         self.state.set(ConnectionState.CONNECTED)
 

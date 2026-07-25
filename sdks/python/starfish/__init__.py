@@ -5,6 +5,7 @@ from .emitter import EventStream, Observable, Unsubscribe
 from .messaging import Messaging
 from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
 from .presence import Presence
+from .rtc_types import RTCOptions, RTCPeerInfo, RTCPeerState
 from .session import ClientInfo, JoinOptions, Session
 from .topics import Topics
 from .types import (
@@ -46,6 +47,9 @@ __all__ = [
     "PoolMatchResult",
     "PoolMember",
     "Presence",
+    "RTCOptions",
+    "RTCPeerInfo",
+    "RTCPeerState",
     "ReconnectOptions",
     "SaveOptions",
     "Session",
