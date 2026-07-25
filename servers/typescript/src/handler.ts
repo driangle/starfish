@@ -27,6 +27,8 @@ import {
   handleRTCOffer,
   handleRTCAnswer,
   handleRTCIce,
+  handleRTCConnected,
+  handleRTCDisconnected,
 } from "./handler_rtc.js";
 import { handlePoolEnter, handlePoolLeave } from "./handler_pool.js";
 import { handlePoolClaim, handlePoolAccept, handlePoolReject, handlePoolAssign } from "./handler_pool_match.js";
@@ -40,109 +42,46 @@ export class Handler {
   constructor(hub: StarfishServer) {
     this.hub = hub;
 
-    this.handlers.set("client/hello", (c, f) => handleClientHello(this.hub, c, f));
-    this.handlers.set("heartbeat/ping", (c, f) => this.handlePing(c, f));
-    this.handlers.set(
-      "session/join",
-      this.requireAuth((c, f) => handleSessionJoin(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "session/leave",
-      this.requireAuth((c, f) => handleSessionLeave(this.hub, c, f)),
-    );
+    // Connection
+    this.register("client/hello", (c, f) => handleClientHello(this.hub, c, f));
+    this.register("heartbeat/ping", (c, f) => this.handlePing(c, f));
+    this.register("clock/sync", (c, f) => handleClockSync(this.hub, c, f));
 
-    this.handlers.set(
-      "topic/subscribe",
-      this.requireAuth(this.requireSession((c, f) => handleTopicSubscribe(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "topic/unsubscribe",
-      this.requireAuth(this.requireSession((c, f) => handleTopicUnsubscribe(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "topic/publish",
-      this.requireAuth(this.requireSession((c, f) => handleTopicPublish(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "topic/register",
-      this.requireAuth(this.requireSession((c, f) => handleTopicRegister(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "topic/unregister",
-      this.requireAuth(this.requireSession((c, f) => handleTopicUnregister(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "message/send",
-      this.requireAuth(this.requireSession((c, f) => handleClientSend(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "session/broadcast",
-      this.requireAuth(this.requireSession((c, f) => handleSessionBroadcast(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "presence/set",
-      this.requireAuth(this.requireSession((c, f) => handlePresenceSet(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "data/save",
-      this.requireAuth(this.requireSession((c, f) => handleDataSave(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "data/get",
-      this.requireAuth(this.requireSession((c, f) => handleDataGet(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "rtc/connect",
-      this.requireAuth(this.requireSession((c, f) => handleRTCConnect(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "rtc/offer",
-      this.requireAuth(this.requireSession((c, f) => handleRTCOffer(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "rtc/answer",
-      this.requireAuth(this.requireSession((c, f) => handleRTCAnswer(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "rtc/ice",
-      this.requireAuth(this.requireSession((c, f) => handleRTCIce(this.hub, c, f))),
-    );
-    this.handlers.set(
-      "pool/enter",
-      this.requireAuth((c, f) => handlePoolEnter(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "pool/leave",
-      this.requireAuth((c, f) => handlePoolLeave(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "pool/claim",
-      this.requireAuth((c, f) => handlePoolClaim(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "pool/accept",
-      this.requireAuth((c, f) => handlePoolAccept(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "pool/reject",
-      this.requireAuth((c, f) => handlePoolReject(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "pool/assign",
-      this.requireAuth((c, f) => handlePoolAssign(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "clock/sync",
-      (c, f) => handleClockSync(this.hub, c, f),
-    );
-    this.handlers.set(
-      "ack/ack",
-      this.requireAuth((c, f) => handleAck(this.hub, c, f)),
-    );
-    this.handlers.set(
-      "ack/nack",
-      this.requireAuth((c, f) => handleNack(this.hub, c, f)),
-    );
+    // Sessions (auth only)
+    this.registerAuth("session/join", (c, f) => handleSessionJoin(this.hub, c, f));
+    this.registerAuth("session/leave", (c, f) => handleSessionLeave(this.hub, c, f));
+    this.registerAuth("ack/ack", (c, f) => handleAck(this.hub, c, f));
+    this.registerAuth("ack/nack", (c, f) => handleNack(this.hub, c, f));
+
+    // Pools (auth only)
+    this.registerAuth("pool/enter", (c, f) => handlePoolEnter(this.hub, c, f));
+    this.registerAuth("pool/leave", (c, f) => handlePoolLeave(this.hub, c, f));
+    this.registerAuth("pool/claim", (c, f) => handlePoolClaim(this.hub, c, f));
+    this.registerAuth("pool/accept", (c, f) => handlePoolAccept(this.hub, c, f));
+    this.registerAuth("pool/reject", (c, f) => handlePoolReject(this.hub, c, f));
+    this.registerAuth("pool/assign", (c, f) => handlePoolAssign(this.hub, c, f));
+
+    // Topics (auth + session)
+    this.registerSession("topic/subscribe", (c, f) => handleTopicSubscribe(this.hub, c, f));
+    this.registerSession("topic/unsubscribe", (c, f) => handleTopicUnsubscribe(this.hub, c, f));
+    this.registerSession("topic/publish", (c, f) => handleTopicPublish(this.hub, c, f));
+    this.registerSession("topic/register", (c, f) => handleTopicRegister(this.hub, c, f));
+    this.registerSession("topic/unregister", (c, f) => handleTopicUnregister(this.hub, c, f));
+
+    // Messaging / presence / data (auth + session)
+    this.registerSession("message/send", (c, f) => handleClientSend(this.hub, c, f));
+    this.registerSession("session/broadcast", (c, f) => handleSessionBroadcast(this.hub, c, f));
+    this.registerSession("presence/set", (c, f) => handlePresenceSet(this.hub, c, f));
+    this.registerSession("data/save", (c, f) => handleDataSave(this.hub, c, f));
+    this.registerSession("data/get", (c, f) => handleDataGet(this.hub, c, f));
+
+    // RTC signaling (auth + session, peer-routed)
+    this.registerSession("rtc/connect", (c, f) => handleRTCConnect(this.hub, c, f));
+    this.registerSession("rtc/offer", (c, f) => handleRTCOffer(this.hub, c, f));
+    this.registerSession("rtc/answer", (c, f) => handleRTCAnswer(this.hub, c, f));
+    this.registerSession("rtc/ice", (c, f) => handleRTCIce(this.hub, c, f));
+    this.registerSession("rtc/connected", (c, f) => handleRTCConnected(this.hub, c, f));
+    this.registerSession("rtc/disconnected", (c, f) => handleRTCDisconnected(this.hub, c, f));
   }
 
   dispatch(client: Client, frame: StarfishFrame): void {
@@ -171,6 +110,10 @@ export class Handler {
 
   registerAuth(type: string, fn: HandlerFunc): void {
     this.handlers.set(type, this.requireAuth(fn));
+  }
+
+  registerSession(type: string, fn: HandlerFunc): void {
+    this.handlers.set(type, this.requireAuth(this.requireSession(fn)));
   }
 
   register(type: string, fn: HandlerFunc): void {

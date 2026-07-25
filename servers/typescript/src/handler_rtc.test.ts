@@ -35,7 +35,7 @@ describe("RTC relay", () => {
     c2.sent.length = 0;
   });
 
-  const rtcMethods = ["connect", "offer", "answer", "ice"] as const;
+  const rtcMethods = ["connect", "offer", "answer", "ice", "connected", "disconnected"] as const;
 
   for (const method of rtcMethods) {
     describe(`rtc.${method}`, () => {

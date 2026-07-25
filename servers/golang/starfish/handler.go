@@ -62,6 +62,8 @@ func NewHandler(hub *Server) *Handler {
 	h.handlers["rtc.offer"] = h.requireAuth(h.handleRTCOffer)
 	h.handlers["rtc.answer"] = h.requireAuth(h.handleRTCAnswer)
 	h.handlers["rtc.ice"] = h.requireAuth(h.handleRTCIce)
+	h.handlers["rtc.connected"] = h.requireAuth(h.handleRTCConnected)
+	h.handlers["rtc.disconnected"] = h.requireAuth(h.handleRTCDisconnected)
 
 	return h
 }

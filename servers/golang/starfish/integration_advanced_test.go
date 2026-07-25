@@ -275,3 +275,45 @@ func TestRTCSignalingRelay(t *testing.T) {
 
 	_ = id1 // used above
 }
+
+// TestRTCConnectedDisconnectedRelay verifies that rtc.connected and
+// rtc.disconnected are peer-routed to the target (§14.5 / §14.6), so a peer
+// that tears down (disconnectRTC) notifies the far side promptly instead of
+// leaving it to discover the teardown via a slow ICE timeout.
+func TestRTCConnectedDisconnectedRelay(t *testing.T) {
+	env := newTestEnv(t)
+
+	conn1 := env.connect(t)
+	w1 := hello(t, conn1, "peer-a")
+	id1 := getClientID(t, w1)
+	joinSession(t, conn1, "s1")
+
+	conn2 := env.connect(t)
+	w2 := hello(t, conn2, "peer-b")
+	id2 := getClientID(t, w2)
+	joinSession(t, conn2, "s1")
+	_ = readFrame(t, conn1) // session/connected
+
+	to, _ := json.Marshal(id2)
+	for _, method := range []string{"connected", "disconnected"} {
+		sendFrame(t, conn1, &starfish.Frame{
+			Header: starfish.Header{
+				ID:       "rtc_" + method,
+				Resource: "rtc",
+				Method:   method,
+				Kind:     "event",
+				Session:  "s1",
+				To:       to,
+			},
+			Payload: map[string]any{},
+		})
+
+		got := readFrame(t, conn2)
+		if got.Header.Resource != "rtc" || got.Header.Method != method {
+			t.Fatalf("expected rtc/%s, got %s/%s", method, got.Header.Resource, got.Header.Method)
+		}
+		if got.Header.From != id1 {
+			t.Fatalf("rtc/%s: expected from %s, got %s", method, id1, got.Header.From)
+		}
+	}
+}

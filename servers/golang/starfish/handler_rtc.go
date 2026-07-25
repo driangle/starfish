@@ -16,6 +16,14 @@ func (h *Handler) handleRTCIce(c *Client, f *Frame) {
 	h.relayRTC(c, f)
 }
 
+func (h *Handler) handleRTCConnected(c *Client, f *Frame) {
+	h.relayRTC(c, f)
+}
+
+func (h *Handler) handleRTCDisconnected(c *Client, f *Frame) {
+	h.relayRTC(c, f)
+}
+
 // relayRTC forwards an RTC signaling frame to the target peer.
 // Both peers must be in the same session.
 func (h *Handler) relayRTC(c *Client, f *Frame) {

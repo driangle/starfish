@@ -25,6 +25,14 @@ export function handleRTCIce(hub: StarfishServer, client: Client, frame: Starfis
   relayRTC(hub, client, frame);
 }
 
+export function handleRTCConnected(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+  relayRTC(hub, client, frame);
+}
+
+export function handleRTCDisconnected(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+  relayRTC(hub, client, frame);
+}
+
 function relayRTC(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const targets = parseTo(frame.header.to);
   if (targets.length !== 1) {

@@ -1,13 +1,14 @@
 ---
 id: "01ky9yveh"
 title: "Servers: relay rtc.connected / rtc.disconnected signaling events to the target peer"
-status: pending
+status: completed
 priority: medium
 effort: small
 phase: v0.4
 dependencies: []
 tags: ["server", "webrtc", "rtc", "bug"]
 created_at: 2026-07-24
+completed_at: 2026-07-25
 ---
 
 # Servers: relay rtc.connected / rtc.disconnected signaling events to the target peer
@@ -36,13 +37,13 @@ WebRTC relay") and should be fixed there too.
 
 ## Tasks
 
-- [ ] Go server: route `rtc.connected` and `rtc.disconnected` through the existing
+- [x] Go server: route `rtc.connected` and `rtc.disconnected` through the existing
       `relayRTC` forwarder (register `rtc.connected` / `rtc.disconnected` in
       `handler.go`, alongside `rtc.connect/offer/answer/ice`).
-- [ ] TypeScript server: verify the same routing gap and add the relay if missing.
-- [ ] Confirm the relayed frame carries `from = sender` and `to = target` and only
+- [x] TypeScript server: verify the same routing gap and add the relay if missing.
+- [x] Confirm the relayed frame carries `from = sender` and `to = target` and only
       forwards within the same session (reuse `relayRTC`'s session/target checks).
-- [ ] Add an integration test: peer A `disconnectRTC(B)` (or an ICE failure) →
+- [x] Add an integration test: peer A `disconnectRTC(B)` (or an ICE failure) →
       peer B observes its `rtcPeers$` entry drop (and any inbound media
       `streamended`) promptly, without waiting for an ICE timeout.
 
