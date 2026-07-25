@@ -1,13 +1,14 @@
 ---
 id: "01ky7tfxn"
 title: "p5.js adapter: remote media rendering helpers"
-status: pending
+status: completed
 priority: low
 effort: small
 phase: v0.4
 dependencies: ["01ky76496"]
 tags: ["adapter", "p5js", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-24
 ---
 
 # p5.js adapter: remote media rendering helpers
@@ -21,13 +22,13 @@ camera/canvas and draw remote peers with minimal code. Follows
 
 ## Tasks
 
-- [ ] Add a helper to share local media (camera/mic or `canvas.captureStream()`),
+- [x] Add a helper to share local media (camera/mic or `canvas.captureStream()`),
       with the same scope options as the SDK (session / subset / topic).
-- [ ] Add `remoteVideo(peerId)` / iteration over remote streams returning
+- [x] Add `remoteVideo(peerId)` / iteration over remote streams returning
       `p5.MediaElement` (or draw-ready) objects, tagged by peer/topic.
-- [ ] Handle stream arrival/teardown so sketches can `image()` remote video onto the canvas.
-- [ ] Update the p5.js adapter example project to demo a multi-peer video sketch.
-- [ ] Lint/type/test green.
+- [x] Handle stream arrival/teardown so sketches can `image()` remote video onto the canvas.
+- [x] Update the p5.js adapter example project to demo a multi-peer video sketch.
+- [x] Lint/type/test green.
 
 ## Acceptance Criteria
 

@@ -62,6 +62,7 @@ starfishP5({
   };
   auth?: { type: string; token?: string };  // Authentication
   reconnect?: ReconnectOptions;             // Reconnection settings
+  media?: boolean | MediaOptions;           // Enable WebRTC media sharing (see below)
 });
 ```
 
@@ -137,12 +138,69 @@ sf.sendTo(peerId, { type: "invite" });
 sf.broadcast({ type: "ping" });
 ```
 
+### Realtime Media (WebRTC)
+
+Share your camera or canvas and draw remote peers' video — a full peer-to-peer
+mesh (see [RFC 0001](../../protocol/rfcs/0001-realtime-media.md)). Enable it with
+`media: true`; the adapter opens an RTC link to each peer automatically, so you
+share once and reach everyone.
+
+```javascript
+let sf;
+
+function setup() {
+  createCanvas(640, 480);
+  sf = starfishP5({
+    url: "ws://localhost:8080/starfish",
+    session: "video-room",
+    media: true, // turns on the WebRTC media plane
+  });
+
+  // Connect, then share the webcam with the whole session.
+  sf.start().then(() => sf.media.shareCamera());
+}
+
+function draw() {
+  background(18);
+  // Draw every remote peer's video onto the canvas.
+  sf.media.remoteVideos().forEach((rv, i) => {
+    image(rv.element, i * 220, 0, 200, 150);
+  });
+}
+```
+
+**Sharing**
+
+```javascript
+sf.media.shareCamera(); // getUserMedia + share (audio + video)
+sf.media.shareCanvas({ fps: 30 }); // share the sketch canvas via captureStream
+sf.media.share(stream, { topic: "stage" }); // share any MediaStream, scoped
+
+// Scope options mirror the SDK: session (default), a subset via `{ to: [...] }`,
+// or a media topic via `{ topic: "stage" }` (call sf.media.subscribeTopic first).
+```
+
+**Receiving**
+
+```javascript
+sf.media.remoteVideos(); // RemoteVideo[] — one per inbound stream
+sf.media.remoteVideo(peerId); // that peer's video, or undefined
+sf.media.eachRemoteVideo((rv) => image(rv.element, x, y));
+sf.media.onRemoteVideo((rv) => console.log("joined:", rv.peerId));
+sf.media.onRemoteVideoEnded((rv) => console.log("left:", rv.peerId));
+```
+
+Each `RemoteVideo` is `{ peerId, topic, stream, element, video }`, where
+`element` is a `p5.MediaElement` you can pass straight to `image()`. Videos are
+removed automatically when a stream stops or a peer leaves.
+
 ## Examples
 
 See the [`examples/`](./examples) directory:
 
 - **[Shared Cursors](./examples/cursors)** — each peer sees the others' mouse position in real time
 - **[Shared Canvas](./examples/shared-canvas)** — collaborative drawing with topic pub/sub and shared background color
+- **[Video Mesh](./examples/video-mesh)** — every peer shares their webcam and renders the others' video (WebRTC)
 
 To run an example, start a [Starfish server](../../servers) and open the example's `index.html` in multiple browser tabs.
 

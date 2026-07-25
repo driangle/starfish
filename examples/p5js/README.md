@@ -65,6 +65,19 @@ Two users are automatically paired via pool auto mode and then see each other's 
 - `sf.client.join()` — joining the matched session
 - Three visual states: waiting, matched, connected
 
+### Video Mesh (`video-mesh/`)
+
+Every connected user shares their webcam over WebRTC and sees everyone else's
+video rendered onto the p5 canvas — a full peer-to-peer mesh with no server-side
+media. Open in two or more tabs and allow camera access.
+
+**Adapter features demonstrated:**
+- `media: true` — enabling the WebRTC media plane
+- `sf.media.share(stream)` — sharing a local stream to the whole session
+- `sf.media.remoteVideos()` — iterating draw-ready remote videos
+- `image(rv.element, …)` — rendering a `p5.MediaElement` per peer
+- Automatic RTC linking and per-peer stream cleanup on leave
+
 ### Instance Mode (`instance-mode/`)
 
 Two p5.js sketches on the same page, each with their own Starfish connection to the same session. Demonstrates how to use the adapter in p5.js instance mode.

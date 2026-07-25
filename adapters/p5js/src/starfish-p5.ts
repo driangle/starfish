@@ -6,6 +6,8 @@ import {
 } from "@driangle/starfish-client";
 import type { StarfishP5Options, PeerPresence, PoolOptions, PoolMatchCallback } from "./types.js";
 import { hookRemove } from "./p5-lifecycle.js";
+import { StarfishMedia } from "./media.js";
+import { resolveRtcOptions } from "./rtc-options.js";
 
 const DEFAULT_THROTTLE_MS = 50;
 
@@ -22,20 +24,25 @@ export class StarfishP5 {
   private sharedCache = new Map<string, unknown>();
   private lastPresenceTime = 0;
   private readonly throttleMs: number;
+  private readonly _media: StarfishMedia | null;
 
   constructor(options: StarfishP5Options) {
     this.options = options;
     this.throttleMs = options.presence?.throttleMs ?? DEFAULT_THROTTLE_MS;
 
+    const rtc = resolveRtcOptions(options.media);
     this.client = new StarfishClient({
       server: options.url,
-      client: {
-        name: options.name,
-        meta: options.meta,
-      },
+      client: { name: options.name, meta: options.meta },
       auth: options.auth,
       reconnect: options.reconnect,
+      rtc,
     });
+
+    this._media =
+      options.media && rtc
+        ? new StarfishMedia({ client: this.client, media: options.media, p5: options.p5 })
+        : null;
 
     this.subscriptions.push(
       this.client.connection$.subscribe((state) => {
@@ -68,14 +75,22 @@ export class StarfishP5 {
       await this.subscribeInternal(topic, cb);
     }
     this.pendingSubscriptions = [];
+    this._media?.start();
   }
 
   async stop(): Promise<void> {
+    this._media?.stop();
     for (const unsub of this.subscriptions) {
       unsub();
     }
     this.subscriptions = [];
     await this.client.disconnect();
+  }
+
+  /** The realtime media plane. Throws unless `media` was enabled in the options. */
+  get media(): StarfishMedia {
+    if (!this._media) throw new Error("Media not enabled — pass `media: true` to starfishP5().");
+    return this._media;
   }
 
   get connected(): boolean {
