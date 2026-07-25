@@ -24,9 +24,14 @@ type fakePeerConnection struct {
 
 	iceServers []ICEServer
 
-	onICE   func(*ICECandidateInit)
-	onDC    func(dataChannelLike)
-	onState func(string)
+	onICE       func(*ICECandidateInit)
+	onDC        func(dataChannelLike)
+	onState     func(string)
+	onTrack     func(RemoteTrack)
+	onSignaling func(string)
+
+	addedTracks    []TrackLocal
+	removedSenders []rtpSender
 }
 
 func (f *fakePeerConnection) CreateOffer() (SessionDescription, error) {
@@ -70,6 +75,59 @@ func (f *fakePeerConnection) Close() error                              { f.clos
 func (f *fakePeerConnection) OnICECandidate(fn func(*ICECandidateInit)) { f.onICE = fn }
 func (f *fakePeerConnection) OnDataChannel(fn func(dataChannelLike))    { f.onDC = fn }
 func (f *fakePeerConnection) OnConnectionStateChange(fn func(string))   { f.onState = fn }
+func (f *fakePeerConnection) OnTrack(fn func(RemoteTrack))              { f.onTrack = fn }
+func (f *fakePeerConnection) OnSignalingStateChange(fn func(string))    { f.onSignaling = fn }
+
+func (f *fakePeerConnection) AddTrack(track TrackLocal) (rtpSender, error) {
+	f.addedTracks = append(f.addedTracks, track)
+	return &fakeRTPSender{track: track}, nil
+}
+
+func (f *fakePeerConnection) RemoveTrack(sender rtpSender) error {
+	f.removedSenders = append(f.removedSenders, sender)
+	return nil
+}
+
+func (f *fakePeerConnection) triggerTrack(t RemoteTrack) {
+	if f.onTrack != nil {
+		f.onTrack(t)
+	}
+}
+
+func (f *fakePeerConnection) triggerSignaling(state string) {
+	f.signalingState = state
+	if f.onSignaling != nil {
+		f.onSignaling(state)
+	}
+}
+
+// fakeRTPSender is an rtpSender test double recording ReplaceTrack calls.
+type fakeRTPSender struct {
+	track    TrackLocal
+	replaced []TrackLocal
+}
+
+func (s *fakeRTPSender) ReplaceTrack(track TrackLocal) error {
+	s.track = track
+	s.replaced = append(s.replaced, track)
+	return nil
+}
+
+// fakeTrackLocal is a TrackLocal test double.
+type fakeTrackLocal struct{ id string }
+
+func (t *fakeTrackLocal) ID() string { return t.id }
+
+// fakeRemoteTrack is a RemoteTrack test double.
+type fakeRemoteTrack struct {
+	id       string
+	kind     string
+	streamID string
+}
+
+func (t *fakeRemoteTrack) ID() string       { return t.id }
+func (t *fakeRemoteTrack) Kind() string     { return t.kind }
+func (t *fakeRemoteTrack) StreamID() string { return t.streamID }
 
 func (f *fakePeerConnection) triggerState(s string) {
 	f.connectionState = s

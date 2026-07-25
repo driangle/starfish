@@ -28,6 +28,10 @@ type Client struct {
 	clock     *clockManager
 	rtc       *rtcManager
 
+	// Media is the realtime media-plane API (spec §18, RFC 0001). It is nil when
+	// RTC is not enabled, mirroring PeerConnection's nil behavior.
+	Media *Media
+
 	stateHandlers []func(ConnectionState)
 	cancelReconn  context.CancelFunc
 }
@@ -52,6 +56,9 @@ func NewClient(opts ClientOptions) *Client {
 		c.rtc = newRTCManager(conn, idg, c.session.currentSession, *opts.RTC)
 	}
 	c.topics = newTopicManager(conn, idg, c.session.currentSession, c.rtc)
+	if c.rtc != nil {
+		c.Media = newMedia(c.rtc, c.session.currentSession, c.ClientID, conn, idg, c.topics)
+	}
 	c.messaging = newMessagingManager(conn, idg, c.session.currentSession, c.rtc)
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
 	c.data = newDataManager(conn, idg, c.session.currentSession)
@@ -65,6 +72,13 @@ func NewClient(opts ClientOptions) *Client {
 	if c.rtc != nil {
 		c.rtc.onFrame = c.dispatchRTCFrame
 		bus.on(EventFilter{Resource: "rtc"}, c.rtc.handleSignal)
+	}
+
+	if c.Media != nil {
+		// media.map arrives over the control data channel; topic/peers over the
+		// WebSocket. Both feed the media plane's routing.
+		bus.on(EventFilter{Resource: "media", Method: "map"}, c.Media.handleFrame)
+		bus.on(EventFilter{Resource: "topic", Method: "peers"}, c.Media.handleFrame)
 	}
 
 	return c

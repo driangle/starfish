@@ -65,6 +65,27 @@ func (m *rtcManager) wirePeerConnection(peerID string, entry *peerEntry) {
 		m.updatePeers()
 	})
 
+	// Media plane (spec §18): surface inbound remote tracks and flush a deferred
+	// renegotiation once signaling returns to "stable".
+	pc.OnTrack(func(track RemoteTrack) {
+		if m.onRemoteTrack != nil {
+			m.onRemoteTrack(peerID, track)
+		}
+	})
+
+	pc.OnSignalingStateChange(func(state string) {
+		if state != "stable" {
+			return
+		}
+		entry.mu.Lock()
+		flush := entry.renegPending
+		entry.renegPending = false
+		entry.mu.Unlock()
+		if flush {
+			m.renegotiate(peerID)
+		}
+	})
+
 	pc.OnConnectionStateChange(func(state string) {
 		switch state {
 		case "connected":

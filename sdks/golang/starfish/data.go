@@ -49,8 +49,8 @@ type DataResult struct {
 	Scope   DataScope
 	Data    any
 	Version int
-	Op      DataOp    // only set in change notifications
-	From    string    // only set in change notifications
+	Op      DataOp // only set in change notifications
+	From    string // only set in change notifications
 }
 
 // dataManager handles shared data operations.

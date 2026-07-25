@@ -1,13 +1,14 @@
 ---
 id: "01ky76ga3"
 title: "Go SDK: WebRTC media sharing with scoped addressing"
-status: pending
+status: completed
 priority: medium
 effort: large
 phase: v0.4
 dependencies: ["01ky7642z", "01ky76hzg"]
 tags: ["sdk", "go", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-25
 ---
 
 # Go SDK: WebRTC media sharing with scoped addressing
@@ -22,17 +23,17 @@ keep the declarative-scope seams so an SFU can be added later without app change
 
 ## Tasks
 
-- [ ] Add `client.Media` API: `Share(track, scope)` → `Publication` (SetEnabled/ReplaceTrack/Stop),
+- [x] Add `client.Media` API: `Share(track, scope)` → `Publication` (SetEnabled/ReplaceTrack/Stop),
       `Subscribe(topic)` / `Unsubscribe(topic)`.
-- [ ] Implement scope resolution: session / audience `[]peerID` / topic
+- [x] Implement scope resolution: session / audience `[]peerID` / topic
       (subscribers via the existing `topic/peers` map).
-- [ ] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
-- [ ] Implement the `media.map` track↔topic tag over the control channel; surface
+- [x] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
+- [x] Implement the `media.map` track↔topic tag over the control channel; surface
       remote media via a channel `client.Media.Tracks()` yielding `RemoteStream{PeerID, Topic, Track}`.
-- [ ] Provide a raw escape hatch to the underlying pion `PeerConnection`.
-- [ ] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
-- [ ] Unit + integration tests (two Go peers exchange a track).
-- [ ] Run the Go SDK build/vet/test suite green.
+- [x] Provide a raw escape hatch to the underlying pion `PeerConnection`.
+- [x] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
+- [x] Unit + integration tests (two Go peers exchange a track).
+- [x] Run the Go SDK build/vet/test suite green.
 
 ## Acceptance Criteria
 

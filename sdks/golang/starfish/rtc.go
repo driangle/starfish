@@ -44,6 +44,10 @@ type rtcManager struct {
 	// onFrame receives frames delivered over data channels.
 	onFrame func(*Frame)
 
+	// onRemoteTrack receives inbound media tracks (spec §18.4). Set by the media
+	// plane; nil when media is not wired.
+	onRemoteTrack func(peerID string, track RemoteTrack)
+
 	handlersMu    sync.Mutex
 	peersHandlers []func([]RTCPeerInfo)
 }
@@ -192,6 +196,75 @@ func (m *rtcManager) sendToPeer(peerID, channel string, frame *Frame) error {
 		return err
 	}
 	return dc.Send(data)
+}
+
+// renegotiate runs the perfect-negotiation offer path for a peer after a media
+// track add/remove (spec §18.3). pion does not fire onnegotiationneeded, so the
+// media plane calls this explicitly. If the connection is mid-negotiation the
+// request is deferred (renegPending) and flushed on the next return to "stable"
+// via the OnSignalingStateChange handler. Glare on the resulting offer is handled
+// by the existing inbound signaling handlers (impolite ignores, polite rolls back).
+func (m *rtcManager) renegotiate(peerID string) {
+	entry := m.getPeer(peerID)
+	if entry == nil {
+		return
+	}
+	if m.session() == "" {
+		return
+	}
+
+	entry.mu.Lock()
+	pc := entry.pc
+	if entry.neg.makingOffer || pc.SignalingState() != "stable" {
+		entry.renegPending = true
+		entry.mu.Unlock()
+		return
+	}
+	entry.neg.makingOffer = true
+	offer, err := pc.CreateOffer()
+	if err != nil {
+		entry.neg.makingOffer = false
+		entry.mu.Unlock()
+		return
+	}
+	if err := pc.SetLocalDescription(offer); err != nil {
+		entry.neg.makingOffer = false
+		entry.mu.Unlock()
+		return
+	}
+	local := offer
+	if l := pc.LocalDescription(); l != nil {
+		local = *l
+	}
+	entry.neg.makingOffer = false
+	entry.mu.Unlock()
+
+	m.sendSignal("offer", "event", peerID, map[string]any{"sdp": local.SDP})
+}
+
+// addTrackToPeer attaches a local track to a peer's connection and returns the
+// RTP sender, or nil if there is no such peer.
+func (m *rtcManager) addTrackToPeer(peerID string, track TrackLocal) (rtpSender, error) {
+	entry := m.getPeer(peerID)
+	if entry == nil {
+		return nil, fmt.Errorf("starfish: no RTC connection to peer: %s", peerID)
+	}
+	entry.mu.Lock()
+	pc := entry.pc
+	entry.mu.Unlock()
+	return pc.AddTrack(track)
+}
+
+// removeTrackFromPeer detaches an RTP sender from a peer's connection.
+func (m *rtcManager) removeTrackFromPeer(peerID string, sender rtpSender) {
+	entry := m.getPeer(peerID)
+	if entry == nil {
+		return
+	}
+	entry.mu.Lock()
+	pc := entry.pc
+	entry.mu.Unlock()
+	_ = pc.RemoveTrack(sender)
 }
 
 // --- accessors ---

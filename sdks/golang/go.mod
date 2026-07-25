@@ -2,7 +2,10 @@ module github.com/driangle/starfish/sdks/golang
 
 go 1.26.1
 
-require nhooyr.io/websocket v1.8.17
+require (
+	github.com/pion/webrtc/v4 v4.2.17
+	nhooyr.io/websocket v1.8.17
+)
 
 require (
 	github.com/google/uuid v1.6.0 // indirect
@@ -21,7 +24,6 @@ require (
 	github.com/pion/stun/v3 v3.1.6 // indirect
 	github.com/pion/transport/v4 v4.0.2 // indirect
 	github.com/pion/turn/v5 v5.0.12 // indirect
-	github.com/pion/webrtc/v4 v4.2.17 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
 	golang.org/x/crypto v0.48.0 // indirect
 	golang.org/x/net v0.50.0 // indirect

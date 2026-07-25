@@ -93,6 +93,40 @@ type peerConnectionLike interface {
 	OnICECandidate(func(*ICECandidateInit))
 	OnDataChannel(func(dataChannelLike))
 	OnConnectionStateChange(func(state string))
+
+	// Media plane (spec §18, RFC 0001). Track add/remove drives renegotiation;
+	// OnSignalingStateChange lets the manager flush a deferred renegotiation once
+	// signaling returns to "stable".
+	AddTrack(track TrackLocal) (rtpSender, error)
+	RemoveTrack(sender rtpSender) error
+	OnTrack(func(RemoteTrack))
+	OnSignalingStateChange(func(state string))
+}
+
+// TrackLocal is the minimal contract for an outbound media track the client
+// shares. A pion webrtc.TrackLocal (e.g. *webrtc.TrackLocalStaticSample)
+// satisfies it directly; the pion adapter widens it back to webrtc.TrackLocal.
+type TrackLocal interface {
+	// ID is the track's identifier, carried in the SDP msid and used as the
+	// track↔topic correlation key in the media.map tag (spec §18.4).
+	ID() string
+}
+
+// RemoteTrack is the minimal contract for an inbound media track. The pion
+// adapter wraps *webrtc.TrackRemote; call Underlying (or RawRemoteTrack) to
+// reach the raw pion track for reading RTP.
+type RemoteTrack interface {
+	ID() string
+	Kind() string
+	StreamID() string
+}
+
+// rtpSender is the pion-free contract for an outgoing RTP sender, used to
+// replace or detach the track on an established connection without renegotiating.
+type rtpSender interface {
+	// ReplaceTrack swaps the sender's outgoing track. A nil track mutes the
+	// sender (no media flows) without renegotiation.
+	ReplaceTrack(track TrackLocal) error
 }
 
 // peerConnectionFactory builds a peer connection with the given ICE servers.
@@ -128,4 +162,9 @@ type peerEntry struct {
 	// flushed once the remote description is set.
 	remoteSet         bool
 	pendingCandidates []ICECandidateInit
+
+	// renegPending records that a media-plane renegotiation was requested while
+	// the connection was mid-negotiation. It is flushed when signaling returns
+	// to "stable" (spec §18.3).
+	renegPending bool
 }
