@@ -13,6 +13,7 @@ from starfish import (
     AuthOptions,
     ClientIdentity,
     ReconnectOptions,
+    RTCOptions,
     StarfishClient,
     StarfishClientOptions,
 )
@@ -29,13 +30,14 @@ def unique_session() -> str:
     return f"py-sdk-test-{_worker_id}-{int(time.time() * 1000)}-{_counter}"
 
 
-def create_client(name: str = "sdk-test") -> StarfishClient:
+def create_client(name: str = "sdk-test", *, rtc: bool = False) -> StarfishClient:
     return StarfishClient(
         StarfishClientOptions(
             server=SERVER_URL,
             client=ClientIdentity(name=name, role="test"),
             auth=AuthOptions(type="none"),
             reconnect=ReconnectOptions(enabled=False),
+            rtc=RTCOptions() if rtc else None,
         )
     )
 

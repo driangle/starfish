@@ -32,12 +32,12 @@ class StarfishClient:
         self.clock = Clock(self._connection)
         self._events = Events()
         self._session = Session(self._connection)
-        self._topics = Topics(self._connection, self._session)
-        self._messaging = Messaging(self._connection, self._session)
+        self._rtc = RTC(self._connection, self._session, options.rtc) if options.rtc else None
+        self._topics = Topics(self._connection, self._session, self._rtc)
+        self._messaging = Messaging(self._connection, self._session, self._rtc)
         self._presence = Presence(self._connection, self._session)
         self._data = Data(self._connection, self._session)
         self._pool = Pool(self._connection)
-        self._rtc = RTC(self._connection, self._session, options.rtc) if options.rtc else None
 
         self._connection.frames.subscribe(self._handle_frame)
         self._connection.state.subscribe(self._on_state_change)

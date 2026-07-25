@@ -1,13 +1,14 @@
 ---
 id: "01ky76h53"
 title: "Python SDK: WebRTC data-plane (signaling, peer connections, data channels)"
-status: pending
+status: completed
 priority: medium
 effort: large
 phase: v0.4
 dependencies: []
 tags: ["sdk", "python", "webrtc", "rtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-25
 ---
 
 # Python SDK: WebRTC data-plane (signaling, peer connections, data channels)

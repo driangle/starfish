@@ -1,17 +1,22 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .connection import Connection
 from .id import next_id
 from .session import Session
+from .transport import make_rtc_state, rtc_channel_for_delivery, select_transport
 from .types import DeliveryOptions, HeaderOptions, StarfishFrame, StarfishHeader
+
+if TYPE_CHECKING:
+    from .rtc import RTC
 
 
 class Messaging:
-    def __init__(self, connection: Connection, session: Session) -> None:
+    def __init__(self, connection: Connection, session: Session, rtc: RTC | None = None) -> None:
         self._connection = connection
         self._session = session
+        self._rtc = rtc
 
     async def send(
         self, to: str | list[str], payload: Any, options: HeaderOptions | None = None
@@ -33,7 +38,14 @@ class Messaging:
 
         frame = StarfishFrame(header=header, payload=payload)
 
-        await self._connection.send(frame)
+        delivery = options.delivery if options else None
+        decision = select_transport(frame, delivery, make_rtc_state(self._rtc))
+        if decision["transport"] == "rtc":
+            channel = rtc_channel_for_delivery(delivery)
+            for peer_id in decision.get("peers", []):
+                self._rtc.send_to_peer(peer_id, channel, frame)  # type: ignore[union-attr]
+        else:
+            await self._connection.send(frame)
 
     async def broadcast(
         self, payload: Any, *, include_self: bool = False, options: HeaderOptions | None = None
