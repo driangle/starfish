@@ -35,6 +35,10 @@ type Header struct {
 	Delivery *DeliveryOptions `json:"delivery,omitempty"`
 	Priority string           `json:"priority,omitempty"`
 	TTL      *int64           `json:"ttl,omitempty"`
+
+	// Transport records how a frame was delivered ("rtc" for data-channel
+	// frames). It is in-memory only and never serialized onto the wire.
+	Transport string `json:"-"`
 }
 
 // DeliveryOptions controls how a message is delivered.
@@ -92,6 +96,10 @@ type ClientOptions struct {
 	Client    *ClientIdentity
 	Auth      *AuthOptions
 	Reconnect *ReconnectOptions
+
+	// RTC, when set, enables the WebRTC data plane and advertises the rtc
+	// capability during the handshake.
+	RTC *RTCOptions
 }
 
 // ClientInfo is a public representation of a connected client.

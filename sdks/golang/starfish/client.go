@@ -26,6 +26,7 @@ type Client struct {
 	presence  *presenceManager
 	data      *dataManager
 	clock     *clockManager
+	rtc       *rtcManager
 
 	stateHandlers []func(ConnectionState)
 	cancelReconn  context.CancelFunc
@@ -47,8 +48,11 @@ func NewClient(opts ClientOptions) *Client {
 
 	c.hb = newHeartbeat(conn, idg)
 	c.session = newSessionManager(conn, idg)
-	c.topics = newTopicManager(conn, idg, c.session.currentSession)
-	c.messaging = newMessagingManager(conn, idg, c.session.currentSession)
+	if opts.RTC != nil {
+		c.rtc = newRTCManager(conn, idg, c.session.currentSession, *opts.RTC)
+	}
+	c.topics = newTopicManager(conn, idg, c.session.currentSession, c.rtc)
+	c.messaging = newMessagingManager(conn, idg, c.session.currentSession, c.rtc)
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
 	c.data = newDataManager(conn, idg, c.session.currentSession)
 	c.clock = newClockManager(conn, idg)
@@ -56,8 +60,24 @@ func NewClient(opts ClientOptions) *Client {
 	// Register internal frame handlers
 	bus.on(EventFilter{Resource: "client"}, c.session.handleFrame)
 	bus.on(EventFilter{Resource: "presence"}, c.presence.handleFrame)
+	bus.on(EventFilter{Resource: "topic"}, c.topics.handleFrame)
+
+	if c.rtc != nil {
+		c.rtc.onFrame = c.dispatchRTCFrame
+		bus.on(EventFilter{Resource: "rtc"}, c.rtc.handleSignal)
+	}
 
 	return c
+}
+
+// dispatchRTCFrame handles a frame delivered over a data channel. It enforces
+// receiver-side topic authorization (spec §17) before fanning the frame into
+// the normal event dispatch path.
+func (c *Client) dispatchRTCFrame(f *Frame) {
+	if f.Header.Resource == "topic" && f.Header.Method == "message" && !c.topics.isSubscribed(f.Header.Topic) {
+		return // drop unauthorized RTC topic message
+	}
+	c.bus.dispatch(f)
 }
 
 // Connect establishes a WebSocket connection and performs the handshake.
@@ -79,6 +99,7 @@ func (c *Client) Connect(ctx context.Context) error {
 	} else {
 		helloFrame = NewHelloFrame(c.idg, &c.opts)
 	}
+	c.addCapabilities(helloFrame)
 
 	reply, err := c.conn.sendAndWait(ctx, helloFrame, 10*time.Second)
 	if err != nil {
@@ -98,6 +119,10 @@ func (c *Client) Connect(ctx context.Context) error {
 	c.clientID = welcome.ClientID
 	c.resumeToken = welcome.ResumeToken
 	c.mu.Unlock()
+
+	if c.rtc != nil {
+		c.rtc.setICEServers(welcome.ICEServers)
+	}
 
 	// Set initial clock offset from welcome
 	if welcome.ServerTime > 0 {
@@ -125,9 +150,20 @@ func (c *Client) Disconnect() {
 	c.mu.Unlock()
 
 	c.hb.stop()
+	if c.rtc != nil {
+		c.rtc.closeAll()
+	}
 	c.conn.close()
 	c.presence.clear()
 	c.setState(Disconnected)
+}
+
+// addCapabilities advertises the client's capabilities in a hello frame.
+func (c *Client) addCapabilities(hello *Frame) {
+	if hello.Payload == nil {
+		hello.Payload = map[string]any{}
+	}
+	hello.Payload["capabilities"] = map[string]any{"rtc": c.rtc != nil}
 }
 
 // Join joins a session.
@@ -278,6 +314,67 @@ func (c *Client) PresenceAll() map[string]map[string]any {
 	return c.presence.getAll()
 }
 
+// ConnectRTC establishes a WebRTC connection to a peer. When no channels are
+// given, the standard control/stream/state channels are created.
+func (c *Client) ConnectRTC(peerID string, channels ...string) error {
+	if c.rtc == nil {
+		return ErrRTCNotEnabled
+	}
+	return c.rtc.connect(peerID, channels)
+}
+
+// DisconnectRTC tears down the WebRTC connection to a peer.
+func (c *Client) DisconnectRTC(peerID string) error {
+	if c.rtc == nil {
+		return ErrRTCNotEnabled
+	}
+	c.rtc.disconnect(peerID)
+	return nil
+}
+
+// RTCSend delivers a payload directly to a peer over the given data-channel
+// label (e.g. RTCControlChannel).
+func (c *Client) RTCSend(peerID, channel string, payload map[string]any) error {
+	if c.rtc == nil {
+		return ErrRTCNotEnabled
+	}
+	return c.rtc.send(peerID, channel, payload)
+}
+
+// RTCPeers returns a snapshot of all WebRTC peer connections.
+func (c *Client) RTCPeers() []RTCPeerInfo {
+	if c.rtc == nil {
+		return nil
+	}
+	return c.rtc.rtcPeers()
+}
+
+// IsRTCPeerConnected reports whether a peer has an established RTC connection.
+func (c *Client) IsRTCPeerConnected(peerID string) bool {
+	if c.rtc == nil {
+		return false
+	}
+	return c.rtc.isPeerConnected(peerID)
+}
+
+// ConnectedRTCPeers returns the IDs of all connected RTC peers.
+func (c *Client) ConnectedRTCPeers() []string {
+	if c.rtc == nil {
+		return nil
+	}
+	return c.rtc.getConnectedPeerIDs()
+}
+
+// OnRTCPeersChange registers a handler invoked whenever the RTC peer set or a
+// peer's state changes. Returns an unsubscribe function (a no-op if RTC is
+// disabled).
+func (c *Client) OnRTCPeersChange(handler func([]RTCPeerInfo)) Unsubscribe {
+	if c.rtc == nil {
+		return func() {}
+	}
+	return c.rtc.onPeersChange(handler)
+}
+
 func (c *Client) setState(s ConnectionState) {
 	c.mu.Lock()
 	c.state = s
@@ -327,6 +424,12 @@ func (c *Client) setupReconnection(parentCtx context.Context) {
 func (c *Client) reconnectLoop(opts ReconnectOptions) {
 	c.setState(Reconnecting)
 
+	// RTC peer connections are always invalidated on disconnect and must be
+	// re-established after reconnection, even on successful resume (spec §3.3).
+	if c.rtc != nil {
+		c.rtc.closeAll()
+	}
+
 	for attempt := 0; ; attempt++ {
 		delay := computeReconnectDelay(attempt, opts)
 		if delay == 0 {
@@ -353,6 +456,7 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 		} else {
 			helloFrame = NewHelloFrame(c.idg, &c.opts)
 		}
+		c.addCapabilities(helloFrame)
 
 		reply, err := c.conn.sendAndWait(ctx, helloFrame, 10*time.Second)
 		if err != nil {
@@ -370,6 +474,10 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 		c.clientID = welcome.ClientID
 		c.resumeToken = welcome.ResumeToken
 		c.mu.Unlock()
+
+		if c.rtc != nil {
+			c.rtc.setICEServers(welcome.ICEServers)
+		}
 
 		if welcome.ServerTime > 0 {
 			c.clock.setInitialOffset(welcome.ServerTime)

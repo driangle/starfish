@@ -20,6 +20,10 @@ type WelcomePayload struct {
 	ServerTime        int64  `json:"serverTime"`
 	HeartbeatInterval int    `json:"heartbeatInterval"`
 	SessionRequired   bool   `json:"sessionRequired"`
+
+	// ICEServers is the server-provided ICE configuration for the RTC data
+	// plane, taken from payload.rtc.iceServers.
+	ICEServers []ICEServer `json:"-"`
 }
 
 // NewHelloFrame creates a hello frame for the initial handshake.
@@ -135,6 +139,46 @@ func ParseWelcome(f *Frame) (*WelcomePayload, *StarfishError) {
 	if v, ok := f.Payload["sessionRequired"].(bool); ok {
 		w.SessionRequired = v
 	}
+	if rtc, ok := f.Payload["rtc"].(map[string]any); ok {
+		w.ICEServers = parseICEServers(rtc["iceServers"])
+	}
 
 	return w, nil
+}
+
+// parseICEServers converts the welcome's rtc.iceServers value into typed ICE
+// server descriptors. Each entry's "urls" may be a string or an array.
+func parseICEServers(raw any) []ICEServer {
+	list, ok := raw.([]any)
+	if !ok {
+		return nil
+	}
+	servers := make([]ICEServer, 0, len(list))
+	for _, item := range list {
+		obj, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		server := ICEServer{}
+		switch urls := obj["urls"].(type) {
+		case string:
+			server.URLs = []string{urls}
+		case []any:
+			for _, u := range urls {
+				if s, ok := u.(string); ok {
+					server.URLs = append(server.URLs, s)
+				}
+			}
+		}
+		if s, ok := obj["username"].(string); ok {
+			server.Username = s
+		}
+		if s, ok := obj["credential"].(string); ok {
+			server.Credential = s
+		}
+		if len(server.URLs) > 0 {
+			servers = append(servers, server)
+		}
+	}
+	return servers
 }

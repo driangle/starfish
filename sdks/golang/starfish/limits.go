@@ -8,6 +8,12 @@ const (
 	MaxDataValueSize   = 256 * 1024
 	MaxTopicNameLength = 128
 	MaxClientMetaSize  = 16 * 1024
+
+	// MaxRTCControlSize bounds frames on the reliable control and state
+	// data channels.
+	MaxRTCControlSize = 64 * 1024
+	// MaxRTCStreamSize bounds frames on the unreliable stream data channel.
+	MaxRTCStreamSize = 16 * 1024
 )
 
 // ValidatePayloadSize checks that a serialized payload does not exceed the given limit.

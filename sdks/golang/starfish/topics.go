@@ -2,21 +2,31 @@ package starfish
 
 import (
 	"context"
+	"sync"
 	"time"
 )
 
-// topicManager handles topic subscribe/unsubscribe/publish.
+// topicManager handles topic subscribe/unsubscribe/publish and tracks the
+// server-pushed subscription map used for RTC topic routing.
 type topicManager struct {
 	conn    *connection
 	idg     *IDGenerator
 	session func() string
+	rtc     *rtcManager
+
+	mu            sync.RWMutex
+	subscriptions map[string]bool
+	topicPeers    map[string][]string
 }
 
-func newTopicManager(conn *connection, idg *IDGenerator, session func() string) *topicManager {
+func newTopicManager(conn *connection, idg *IDGenerator, session func() string, rtc *rtcManager) *topicManager {
 	return &topicManager{
-		conn:    conn,
-		idg:     idg,
-		session: session,
+		conn:          conn,
+		idg:           idg,
+		session:       session,
+		rtc:           rtc,
+		subscriptions: make(map[string]bool),
+		topicPeers:    make(map[string][]string),
 	}
 }
 
@@ -40,8 +50,14 @@ func (t *topicManager) subscribe(ctx context.Context, topic string) error {
 		},
 	}
 
-	_, err := t.conn.sendAndWait(ctx, frame, 0)
-	return err
+	if _, err := t.conn.sendAndWait(ctx, frame, 0); err != nil {
+		return err
+	}
+
+	t.mu.Lock()
+	t.subscriptions[topic] = true
+	t.mu.Unlock()
+	return nil
 }
 
 // unsubscribe sends a topic.unsubscribe request.
@@ -60,7 +76,13 @@ func (t *topicManager) unsubscribe(ctx context.Context, topic string) error {
 		},
 	}
 
-	return t.conn.send(ctx, frame)
+	err := t.conn.send(ctx, frame)
+
+	t.mu.Lock()
+	delete(t.subscriptions, topic)
+	delete(t.topicPeers, topic)
+	t.mu.Unlock()
+	return err
 }
 
 // PublishOptions configures a topic publish.
@@ -70,7 +92,7 @@ type PublishOptions struct {
 	TTL      *int64
 }
 
-// publish sends a topic.publish message.
+// publish sends a topic.publish message over the selected transport.
 func (t *topicManager) publish(ctx context.Context, topic string, payload map[string]any, opts *PublishOptions) error {
 	if err := ValidateTopicName(topic); err != nil {
 		return err
@@ -91,11 +113,64 @@ func (t *topicManager) publish(ctx context.Context, topic string, payload map[st
 		Payload: payload,
 	}
 
+	var delivery *DeliveryOptions
 	if opts != nil {
 		frame.Header.Delivery = opts.Delivery
 		frame.Header.Priority = opts.Priority
 		frame.Header.TTL = opts.TTL
+		delivery = opts.Delivery
 	}
 
+	state := newRTCState(t.rtc, t.getTopicPeers)
+	decision, err := selectTransport(frame, delivery, state)
+	if err != nil {
+		return err
+	}
+	if decision.transport == TransportRTC {
+		channel := rtcChannelForDelivery(delivery)
+		var firstErr error
+		for _, peerID := range decision.peers {
+			if err := t.rtc.sendToPeer(peerID, channel, frame); err != nil && firstErr == nil {
+				firstErr = err
+			}
+		}
+		return firstErr
+	}
 	return t.conn.send(ctx, frame)
+}
+
+// handleFrame records the subscription map pushed by the server (topic/peers).
+func (t *topicManager) handleFrame(f *Frame) {
+	if f.Header.Resource != "topic" || f.Header.Method != "peers" {
+		return
+	}
+	subscribers := []string{}
+	if raw, ok := f.Payload["subscribers"].([]any); ok {
+		for _, v := range raw {
+			if s, ok := v.(string); ok {
+				subscribers = append(subscribers, s)
+			}
+		}
+	}
+	t.mu.Lock()
+	t.topicPeers[f.Header.Topic] = subscribers
+	t.mu.Unlock()
+}
+
+// isSubscribed reports whether the client is subscribed to a topic. Used for
+// receiver-side validation of RTC topic messages (spec §17).
+func (t *topicManager) isSubscribed(topic string) bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.subscriptions[topic]
+}
+
+// getTopicPeers returns the current subscriber set for a topic.
+func (t *topicManager) getTopicPeers(topic string) []string {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	peers := t.topicPeers[topic]
+	out := make([]string, len(peers))
+	copy(out, peers)
+	return out
 }
