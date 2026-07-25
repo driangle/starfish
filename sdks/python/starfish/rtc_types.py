@@ -53,6 +53,9 @@ class RTCPeerConnectionLike(Protocol):
     @property
     def signaling_state(self) -> str: ...
 
+    @property
+    def local_description(self) -> RTCSessionDescriptionLike | None: ...
+
     async def create_offer(self) -> RTCSessionDescriptionLike: ...
 
     async def create_answer(self) -> RTCSessionDescriptionLike: ...
@@ -72,9 +75,14 @@ RTCPeerConnectionFactory = Callable[..., RTCPeerConnectionLike]
 
 @dataclass
 class RTCOptions:
-    """RTC configuration supplied on the client to enable the WebRTC data-plane."""
+    """RTC configuration supplied on the client to enable the WebRTC data-plane.
 
-    factory: RTCPeerConnectionFactory
+    ``factory`` defaults to the built-in aiortc factory (resolved lazily so aiortc
+    is only imported when RTC is used). Pass a custom factory to inject a fake in
+    tests or an alternative WebRTC backend.
+    """
+
+    factory: RTCPeerConnectionFactory | None = None
     ice_servers: list[Any] | None = None
 
 

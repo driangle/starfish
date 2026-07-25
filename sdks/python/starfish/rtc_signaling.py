@@ -124,9 +124,10 @@ async def handle_offer(ctx: SignalingContext, frame: StarfishFrame) -> None:
 
     answer = await pc.create_answer()
     await pc.set_local_description(answer)
+    local = pc.local_description or answer
 
     session_name = ctx.require_session()
-    await _send_signal(ctx, "answer", "event", session_name, peer_id, {"sdp": answer.sdp})
+    await _send_signal(ctx, "answer", "event", session_name, peer_id, {"sdp": local.sdp})
 
 
 async def handle_answer(ctx: SignalingContext, frame: StarfishFrame) -> None:

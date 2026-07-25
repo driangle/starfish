@@ -1,81 +1,25 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
 
 from starfish.emitter import EventStream
 from starfish.rtc_signaling import SIGNALING_HANDLERS, SignalingContext
-from starfish.rtc_types import PeerEntry, SessionDescription
-from starfish.types import StarfishFrame, StarfishHeader
+from starfish.rtc_types import PeerEntry
+from starfish.types import StarfishFrame
 
-# --- Fakes (mirror sdks/typescript/src/rtc.test-helpers.ts) ---
-
-
-@dataclass
-class FakeDataChannel:
-    label: str
-    ready_state: str = "connecting"
-    sent: list[str] = field(default_factory=list)
-    closed: bool = False
-
-    def send(self, data: str) -> None:
-        self.sent.append(data)
-
-    def close(self) -> None:
-        self.closed = True
-
-
-class FakePeerConnection:
-    def __init__(self) -> None:
-        self.signaling_state = "stable"
-        self.local_descriptions: list[Any] = []
-        self.remote_descriptions: list[Any] = []
-        self.ice_candidates: list[Any] = []
-        self.closed = False
-        self.on_datachannel = None
-        self._add_ice_raises = False
-
-    async def create_offer(self) -> SessionDescription:
-        return SessionDescription(type="offer", sdp="mock-offer-sdp")
-
-    async def create_answer(self) -> SessionDescription:
-        return SessionDescription(type="answer", sdp="mock-answer-sdp")
-
-    async def set_local_description(self, desc: Any) -> None:
-        self.local_descriptions.append(desc)
-
-    async def set_remote_description(self, desc: Any) -> None:
-        self.remote_descriptions.append(desc)
-
-    async def add_ice_candidate(self, candidate: Any) -> None:
-        if self._add_ice_raises:
-            raise RuntimeError("bad candidate")
-        self.ice_candidates.append(candidate)
-
-    def close(self) -> None:
-        self.closed = True
-
-
-class FakeConnection:
-    def __init__(self) -> None:
-        self.sent: list[StarfishFrame] = []
-
-    async def send(self, frame: StarfishFrame) -> None:
-        self.sent.append(frame)
+from .rtc_helpers import FakeConnection, FakePeerConnection, incoming, make_factory
 
 
 def make_ctx() -> tuple[SignalingContext, FakeConnection, list[FakePeerConnection]]:
     conn = FakeConnection()
     peers: dict[str, PeerEntry] = {}
-    created: list[FakePeerConnection] = []
+    factory, created = make_factory()
     setup_calls: list[dict[str, Any]] = []
 
     def create_peer_connection(peer_id: str) -> FakePeerConnection:
-        pc = FakePeerConnection()
-        created.append(pc)
-        return pc
+        return factory()
 
     def setup_data_channel(**kwargs: Any) -> None:
         setup_calls.append(kwargs)
@@ -92,20 +36,6 @@ def make_ctx() -> tuple[SignalingContext, FakeConnection, list[FakePeerConnectio
     )
     ctx._setup_calls = setup_calls  # type: ignore[attr-defined]
     return ctx, conn, created
-
-
-def incoming(method: str, from_: str, payload: dict[str, Any] | None = None) -> StarfishFrame:
-    return StarfishFrame(
-        header=StarfishHeader(
-            id=f"rtc_{method}",
-            resource="rtc",
-            method=method,
-            kind="event",
-            session="show-abc",
-            from_=from_,
-        ),
-        payload=payload,
-    )
 
 
 async def dispatch(ctx: SignalingContext, frame: StarfishFrame) -> None:

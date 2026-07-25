@@ -12,6 +12,8 @@ from .heartbeat import Heartbeat
 from .messaging import Messaging
 from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
 from .presence import Presence
+from .rtc import RTC
+from .rtc_types import RTCPeerInfo
 from .session import ClientInfo, JoinOptions, Session
 from .topics import Topics
 from .types import (
@@ -35,9 +37,14 @@ class StarfishClient:
         self._presence = Presence(self._connection, self._session)
         self._data = Data(self._connection, self._session)
         self._pool = Pool(self._connection)
+        self._rtc = RTC(self._connection, self._session, options.rtc) if options.rtc else None
 
         self._connection.frames.subscribe(self._handle_frame)
         self._connection.state.subscribe(self._on_state_change)
+
+        if self._rtc:
+            # Frames arriving over RTC data channels re-enter the normal dispatch path.
+            self._rtc.frames.subscribe(self._dispatch_frame)
 
     def _on_state_change(self, state: ConnectionState) -> None:
         if state == ConnectionState.CONNECTED:
@@ -46,6 +53,12 @@ class StarfishClient:
             self._heartbeat.stop()
 
     def _handle_frame(self, frame: StarfishFrame) -> None:
+        if frame.header.resource == "rtc" and self._rtc:
+            self._rtc.handle_frame(frame)
+        else:
+            self._dispatch_frame(frame)
+
+    def _dispatch_frame(self, frame: StarfishFrame) -> None:
         self._session.handle_frame(frame)
         self._topics.handle_frame(frame)
         self._presence.handle_frame(frame)
@@ -78,6 +91,8 @@ class StarfishClient:
 
     async def disconnect(self) -> None:
         self._heartbeat.stop()
+        if self._rtc:
+            self._rtc.close_all()
         await self._connection.disconnect()
 
     # --- Session ---
@@ -86,7 +101,33 @@ class StarfishClient:
         return await self._session.join(session, options)
 
     async def leave(self) -> None:
+        if self._rtc:
+            self._rtc.close_all()
         await self._session.leave()
+
+    # --- RTC ---
+
+    def _rtc_or_throw(self) -> RTC:
+        if self._rtc is None:
+            raise RuntimeError("RTC is not enabled. Provide rtc options in StarfishClientOptions.")
+        return self._rtc
+
+    @property
+    def rtc_peers(self) -> Observable[list[RTCPeerInfo]] | None:
+        return self._rtc.rtc_peers if self._rtc else None
+
+    async def connect_rtc(self, peer_id: str, channels: list[str] | None = None) -> None:
+        await self._rtc_or_throw().connect(peer_id, channels)
+
+    async def disconnect_rtc(self, peer_id: str) -> None:
+        await self._rtc_or_throw().disconnect(peer_id)
+
+    def rtc_send(self, peer_id: str, channel: str, payload: Any) -> None:
+        self._rtc_or_throw().send(peer_id, channel, payload)
+
+    def get_peer_connection(self, peer_id: str) -> Any:
+        """The live peer connection for a peer (``None`` if none). Escape hatch."""
+        return self._rtc.get_peer_connection(peer_id) if self._rtc else None
 
     # --- Topics ---
 
