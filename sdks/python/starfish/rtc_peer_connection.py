@@ -42,7 +42,35 @@ CHANNEL_SIZE_LIMITS: dict[str, int] = {
 }
 
 
+async def _maybe_await(cb: Callable[[], Any] | None) -> None:
+    """Invoke ``cb`` if set, awaiting the result when it is awaitable."""
+    if cb is None:
+        return
+    result = cb()
+    if inspect.isawaitable(result):
+        await result
+
+
 # --- aiortc adapters ---
+
+
+class _AiortcRtpSender:
+    """Adapts an aiortc ``RTCRtpSender`` to the ``RTCRtpSenderLike`` seam.
+
+    aiortc's ``replaceTrack`` is synchronous; it is wrapped in an ``async`` method
+    so the media plane can ``await`` it uniformly (browser ``replaceTrack`` returns
+    a Promise).
+    """
+
+    def __init__(self, sender: Any) -> None:
+        self._sender = sender
+
+    @property
+    def track(self) -> Any:
+        return self._sender.track
+
+    async def replace_track(self, track: Any) -> None:
+        self._sender.replaceTrack(track)
 
 
 class _AiortcDataChannel:
@@ -101,21 +129,27 @@ class _AiortcPeerConnection:
             self._pc = RTCPeerConnection()
 
         self.on_connection_state_change: Callable[[], Any] | None = None
+        self.on_signaling_state_change: Callable[[], Any] | None = None
         self.on_datachannel: Callable[[RTCDataChannelLike], None] | None = None
+        self.on_track: Callable[[Any], None] | None = None
 
         @self._pc.on("connectionstatechange")
         async def _on_state() -> None:
-            cb = self.on_connection_state_change
-            if cb is None:
-                return
-            result = cb()
-            if inspect.isawaitable(result):
-                await result
+            await _maybe_await(self.on_connection_state_change)
+
+        @self._pc.on("signalingstatechange")
+        async def _on_signaling() -> None:
+            await _maybe_await(self.on_signaling_state_change)
 
         @self._pc.on("datachannel")
         def _on_datachannel(channel: Any) -> None:
             if self.on_datachannel:
                 self.on_datachannel(_AiortcDataChannel(channel))
+
+        @self._pc.on("track")
+        def _on_track(track: Any) -> None:
+            if self.on_track:
+                self.on_track(track)
 
     @property
     def signaling_state(self) -> str:
@@ -151,6 +185,16 @@ class _AiortcPeerConnection:
     ) -> RTCDataChannelLike:
         dc = self._pc.createDataChannel(label, **(opts or {}))
         return _AiortcDataChannel(dc)
+
+    def add_track(self, track: Any) -> Any:
+        return _AiortcRtpSender(self._pc.addTrack(track))
+
+    def remove_track(self, sender: Any) -> None:
+        # aiortc has no removeTrack; detach the outgoing track so no media flows.
+        # The media plane renegotiates afterward to update the SDP. Unwrap the
+        # adapter to reach the native sender.
+        native = getattr(sender, "_sender", sender)
+        native.replaceTrack(None)
 
     def close(self) -> None:
         # aiortc's close() is a coroutine; fire-and-forget to keep the sync
@@ -218,6 +262,8 @@ def create_peer_connection(
     rtc_options: Any,
     peers: dict[str, PeerEntry],
     update_peers: Callable[[], None],
+    remote_tracks: EventStream[Any] | None = None,
+    renegotiate: Callable[[str], Any] | None = None,
 ) -> RTCPeerConnectionLike:
     """Create a peer connection and attach the starfish lifecycle handlers.
 
@@ -225,10 +271,36 @@ def create_peer_connection(
     a ``connected`` transition marks the peer and emits a ``connected`` event;
     ``failed``/``closed``/``disconnected`` tears the peer down (and emits a
     ``disconnected`` event on failure).
+
+    The media plane (§18) additionally wires inbound tracks onto ``remote_tracks``
+    and flushes a pending renegotiation when signaling returns to ``stable`` —
+    aiortc has no ``negotiationneeded`` event, so track changes drive renegotiation
+    explicitly via ``renegotiate``.
     """
     factory = rtc_options.factory or default_aiortc_factory
     ice_servers = connection.ice_servers or rtc_options.ice_servers
     pc = factory(ice_servers=ice_servers)
+
+    if remote_tracks is not None:
+
+        def on_track(track: Any) -> None:
+            from .media_types import RemoteTrackEvent
+
+            remote_tracks.emit(RemoteTrackEvent(peer_id=peer_id, track=track))
+
+        pc.on_track = on_track  # type: ignore[attr-defined]
+
+    if renegotiate is not None:
+
+        async def on_signaling_change() -> None:
+            entry = peers.get(peer_id)
+            if not entry:
+                return
+            if pc.signaling_state == "stable" and entry.reneg_pending:
+                entry.reneg_pending = False
+                await renegotiate(peer_id)
+
+        pc.on_signaling_state_change = on_signaling_change  # type: ignore[attr-defined]
 
     async def on_state_change() -> None:
         entry = peers.get(peer_id)

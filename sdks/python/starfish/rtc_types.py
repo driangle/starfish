@@ -66,6 +66,14 @@ class RTCPeerConnectionLike(Protocol):
 
     async def add_ice_candidate(self, candidate: Any) -> None: ...
 
+    def add_track(self, track: Any) -> Any:
+        """Attach a local media track and return the RTP sender. Media plane (§18)."""
+        ...
+
+    def remove_track(self, sender: Any) -> None:
+        """Detach a previously added track by its sender. Media plane (§18)."""
+        ...
+
     def close(self) -> None: ...
 
 
@@ -124,3 +132,6 @@ class PeerEntry:
     is_initiator: bool
     neg: NegotiationState
     channels: dict[str, RTCDataChannelLike] = field(default_factory=dict)
+    # Set when a renegotiation is requested while the connection is mid-negotiation;
+    # flushed once signaling returns to ``stable`` (aiortc has no negotiationneeded).
+    reneg_pending: bool = False

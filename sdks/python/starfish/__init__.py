@@ -2,6 +2,9 @@ from .client import StarfishClient
 from .clock import Clock
 from .data import ConflictError, Data, DataOp, DataResult, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
+from .media import Media
+from .media_publisher import Publication
+from .media_types import RemoteStream, ShareOptions
 from .messaging import Messaging
 from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
 from .presence import Presence
@@ -39,6 +42,7 @@ __all__ = [
     "EventStream",
     "HeaderOptions",
     "JoinOptions",
+    "Media",
     "Messaging",
     "Observable",
     "Pool",
@@ -47,11 +51,14 @@ __all__ = [
     "PoolMatchResult",
     "PoolMember",
     "Presence",
+    "Publication",
     "RTCOptions",
     "RTCPeerInfo",
     "RTCPeerState",
     "ReconnectOptions",
+    "RemoteStream",
     "SaveOptions",
+    "ShareOptions",
     "Session",
     "StarfishClient",
     "StarfishClientOptions",

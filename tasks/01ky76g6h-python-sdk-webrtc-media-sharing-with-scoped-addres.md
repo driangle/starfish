@@ -1,13 +1,14 @@
 ---
 id: "01ky76g6h"
 title: "Python SDK: WebRTC media sharing with scoped addressing"
-status: pending
+status: completed
 priority: medium
 effort: large
 phase: v0.4
 dependencies: ["01ky7642z", "01ky76h53"]
 tags: ["sdk", "python", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-25
 ---
 
 # Python SDK: WebRTC media sharing with scoped addressing
@@ -23,18 +24,18 @@ declarative-scope seams so an SFU can be added later without app-code changes.
 
 ## Tasks
 
-- [ ] Add `client.media` API: `share(track, scope=…)`, `Publication` (enable/replace/stop),
+- [x] Add `client.media` API: `share(track, scope=…)`, `Publication` (enable/replace/stop),
       `subscribe(topic)` / `unsubscribe(topic)`.
-- [ ] Implement scope resolution: session / `audience=[peer_id]` / `topic`
+- [x] Implement scope resolution: session / `audience=[peer_id]` / `topic`
       (subscribers via the existing `topic/peers` map).
-- [ ] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
-- [ ] Implement the `media.map` track↔topic tag over the control channel; surface
+- [x] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
+- [x] Implement the `media.map` track↔topic tag over the control channel; surface
       remote media via an async iterator `client.media.streams()` yielding
       `RemoteStream(peer_id, topic, track)`.
-- [ ] Provide a raw escape hatch to the underlying aiortc `RTCPeerConnection`.
-- [ ] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
-- [ ] Unit + integration tests (two Python peers exchange a track).
-- [ ] Run the Python SDK lint/type/test suite green.
+- [x] Provide a raw escape hatch to the underlying aiortc `RTCPeerConnection`.
+- [x] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
+- [x] Unit + integration tests (two Python peers exchange a track).
+- [x] Run the Python SDK lint/type/test suite green.
 
 ## Acceptance Criteria
 

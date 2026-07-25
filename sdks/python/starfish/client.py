@@ -9,6 +9,7 @@ from .data import Data, DataResult, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .events import Events
 from .heartbeat import Heartbeat
+from .media import Media
 from .messaging import Messaging
 from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
 from .presence import Presence
@@ -34,6 +35,9 @@ class StarfishClient:
         self._session = Session(self._connection)
         self._rtc = RTC(self._connection, self._session, options.rtc) if options.rtc else None
         self._topics = Topics(self._connection, self._session, self._rtc)
+        self._media = (
+            Media(self._rtc, self._session, self._connection, self._topics) if self._rtc else None
+        )
         self._messaging = Messaging(self._connection, self._session, self._rtc)
         self._presence = Presence(self._connection, self._session)
         self._data = Data(self._connection, self._session)
@@ -63,6 +67,8 @@ class StarfishClient:
         self._topics.handle_frame(frame)
         self._presence.handle_frame(frame)
         self._data.handle_frame(frame)
+        if self._media:
+            self._media.handle_frame(frame)
         self._pool.handle_frame(frame)
         self._events.dispatch(frame)
 
@@ -128,6 +134,14 @@ class StarfishClient:
     def get_peer_connection(self, peer_id: str) -> Any:
         """The live peer connection for a peer (``None`` if none). Escape hatch."""
         return self._rtc.get_peer_connection(peer_id) if self._rtc else None
+
+    # --- Media (§18) ---
+
+    @property
+    def media(self) -> Media:
+        """The realtime media plane (§18). Raises if RTC is not enabled."""
+        self._rtc_or_throw()
+        return self._media  # type: ignore[return-value]
 
     # --- Topics ---
 

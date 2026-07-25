@@ -41,6 +41,41 @@ class FakeDataChannel:
             self.onclose()
 
 
+class FakeTrack:
+    """A minimal media track satisfying ``MediaStreamTrackLike`` for media tests."""
+
+    _counter = 0
+
+    def __init__(self, kind: str = "video", id: str | None = None):
+        if id is None:
+            FakeTrack._counter += 1
+            id = f"track-{FakeTrack._counter}"
+        self.id = id
+        self.kind = kind
+        self.enabled = True
+        self.stopped = False
+        self.onended: Any = None
+
+    def stop(self) -> None:
+        self.stopped = True
+
+    def trigger_ended(self) -> None:
+        if self.onended:
+            self.onended()
+
+
+class FakeSender:
+    """A minimal RTP sender satisfying ``RTCRtpSenderLike`` for media tests."""
+
+    def __init__(self, track: Any):
+        self.track = track
+        self.replaced: list[Any] = []
+
+    async def replace_track(self, track: Any) -> None:
+        self.replaced.append(track)
+        self.track = track
+
+
 class FakePeerConnection:
     def __init__(self, ice_servers: list[Any] | None = None):
         self.ice_servers = ice_servers
@@ -54,6 +89,9 @@ class FakePeerConnection:
         self.data_channels: dict[str, FakeDataChannel] = {}
         self.on_connection_state_change: Any = None
         self.on_datachannel: Any = None
+        self.on_signaling_state_change: Any = None
+        self.on_track: Any = None
+        self.senders: list[FakeSender] = []
         self._add_ice_raises = False
 
     async def create_offer(self) -> SessionDescription:
@@ -81,6 +119,15 @@ class FakePeerConnection:
         self.data_channels[label] = dc
         return dc
 
+    def add_track(self, track: Any) -> FakeSender:
+        sender = FakeSender(track)
+        self.senders.append(sender)
+        return sender
+
+    def remove_track(self, sender: Any) -> None:
+        if sender in self.senders:
+            self.senders.remove(sender)
+
     def close(self) -> None:
         self.closed = True
 
@@ -93,14 +140,27 @@ class FakePeerConnection:
             if inspect.isawaitable(result):
                 await result
 
+    async def trigger_signaling_state(self, state: str) -> None:
+        self.signaling_state = state
+        cb = self.on_signaling_state_change
+        if cb:
+            result = cb()
+            if inspect.isawaitable(result):
+                await result
+
     def trigger_datachannel(self, dc: FakeDataChannel) -> None:
         if self.on_datachannel:
             self.on_datachannel(dc)
 
+    def trigger_track(self, track: Any) -> None:
+        if self.on_track:
+            self.on_track(track)
+
 
 class FakeConnection:
-    def __init__(self, ice_servers: list[Any] | None = None):
+    def __init__(self, ice_servers: list[Any] | None = None, client_id: str = "self-id"):
         self.ice_servers = ice_servers
+        self.client_id = client_id
         self.sent: list[StarfishFrame] = []
 
     async def send(self, frame: StarfishFrame) -> None:

@@ -16,6 +16,7 @@ from .connection import Connection
 from .emitter import EventStream, Observable
 from .id import next_id
 from .limits import MAX_RTC_CONTROL_SIZE, validate_payload_size
+from .media_types import RemoteTrackEvent
 from .rtc_peer_connection import (
     CHANNEL_CONFIGS,
     CHANNEL_SIZE_LIMITS,
@@ -46,6 +47,8 @@ class RTC:
 
         self.rtc_peers: Observable[list[RTCPeerInfo]] = Observable([])
         self.frames: EventStream[StarfishFrame] = EventStream()
+        # Inbound remote media tracks (§18.4), consumed by the media receiver.
+        self.remote_tracks: EventStream[RemoteTrackEvent] = EventStream()
 
         self._signaling_ctx = SignalingContext(
             connection=connection,
@@ -172,6 +175,47 @@ class RTC:
         entry = self._peers.get(peer_id)
         return entry.pc if entry else None
 
+    # --- Renegotiation (media plane, §18.3) ---
+
+    async def renegotiate(self, peer_id: str) -> None:
+        """Run the perfect-negotiation offer path for a peer after a track change.
+
+        aiortc has no ``negotiationneeded`` event, so the media plane calls this
+        explicitly when tracks are added/removed. If the connection is mid-negotiation
+        the request is deferred (``reneg_pending``) and flushed once signaling returns
+        to ``stable``. The glare/rollback handling lives in the signaling handlers,
+        which this offer reuses verbatim.
+        """
+        entry = self._peers.get(peer_id)
+        if not entry:
+            return
+        pc, neg = entry.pc, entry.neg
+
+        if neg.making_offer or pc.signaling_state != "stable":
+            entry.reneg_pending = True
+            return
+
+        session_name = self._session.current
+        if not session_name:
+            return
+
+        try:
+            neg.making_offer = True
+            offer = await pc.create_offer()
+            if pc.signaling_state != "stable":
+                entry.reneg_pending = True
+                return
+            await pc.set_local_description(offer)
+            # aiortc bundles ICE into the SDP on set_local_description (no trickle),
+            # so relay the gathered local description rather than the raw offer.
+            local = pc.local_description or offer
+            await self._send_signal("offer", "event", session_name, peer_id, {"sdp": local.sdp})
+        except Exception:
+            # Renegotiation retries on the next track change / stable transition.
+            pass
+        finally:
+            neg.making_offer = False
+
     # --- Internals ---
 
     def _create_peer_connection(self, peer_id: str) -> RTCPeerConnectionLike:
@@ -182,6 +226,8 @@ class RTC:
             rtc_options=self._rtc_options,
             peers=self._peers,
             update_peers=self._update_observable,
+            remote_tracks=self.remote_tracks,
+            renegotiate=self.renegotiate,
         )
 
     def _require_session(self) -> str:
