@@ -70,3 +70,13 @@ A pre-populated 3D scene where any peer can select objects and edit their proper
 - `sf.getShared(key)` — reading cached shared data for late-joiner initialization
 - `sf.setPresence({ selectedId })` — broadcasting selection state
 - `sf.eachPeer()` — rendering colored outlines for peer selections
+
+### Video Textures (`video-textures/`)
+
+Every peer shares their webcam, and each remote stream renders as a `THREE.VideoTexture` on a spinning cube — a live 3D video wall over a full WebRTC mesh, with no server-side media. Cubes appear and dispose as peers come and go.
+
+**Adapter features demonstrated:**
+- `starfishThree({ media: { three: THREE } })` — enabling the WebRTC media plane (RFC 0001)
+- `sf.media.share(stream)` — sharing the webcam; the adapter auto-links RTC to every peer
+- `sf.media.onRemoteTexture()` / `onRemoteTextureEnded()` — mapping remote streams to `VideoTexture`s and disposing them on leave
+- `sf.media.remoteTextures()` — reading the live remote stream list

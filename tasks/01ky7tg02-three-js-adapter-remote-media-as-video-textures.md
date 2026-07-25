@@ -1,13 +1,14 @@
 ---
 id: "01ky7tg02"
 title: "Three.js adapter: remote media as video textures"
-status: pending
+status: completed
 priority: low
 effort: small
 phase: v0.4
 dependencies: ["01ky76496"]
 tags: ["adapter", "threejs", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-25
 ---
 
 # Three.js adapter: remote media as video textures
@@ -21,13 +22,13 @@ as video textures with minimal code. Follows
 
 ## Tasks
 
-- [ ] Add a helper to share local media (camera/mic or `canvas.captureStream()`)
+- [x] Add a helper to share local media (camera/mic or `canvas.captureStream()`)
       with the SDK scope options (session / subset / topic).
-- [ ] Map remote streams to `THREE.VideoTexture` (via a backing `<video>` element),
+- [x] Map remote streams to `THREE.VideoTexture` (via a backing `<video>` element),
       keyed by peer/topic, with lifecycle handling (dispose on peer leave).
-- [ ] Provide a small convenience for attaching a peer's texture to a material.
-- [ ] Update the Three.js adapter example project to demo peers' video on 3D objects.
-- [ ] Lint/type/test green.
+- [x] Provide a small convenience for attaching a peer's texture to a material.
+- [x] Update the Three.js adapter example project to demo peers' video on 3D objects.
+- [x] Lint/type/test green.
 
 ## Acceptance Criteria
 

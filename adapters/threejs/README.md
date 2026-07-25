@@ -43,6 +43,55 @@ sf.setPresence({ pos: [camera.position.x, camera.position.y, camera.position.z] 
 - **`sendTo(peerId, payload)` / `broadcast(payload)`** — direct and broadcast messaging
 - **`PeerManager`** — standalone peer lifecycle tracker with `onJoin`/`onUpdate`/`onLeave` callbacks
 
+## Realtime Media (WebRTC)
+
+Share your camera or canvas and render remote peers' video as `THREE.VideoTexture`s
+— a full peer-to-peer mesh (see [RFC 0001](../../protocol/rfcs/0001-realtime-media.md)).
+Enable it with `media`; the adapter opens an RTC link to each peer automatically,
+so you share once and reach everyone. Pass the `THREE` namespace so the adapter can
+build textures without depending on `three` itself:
+
+```typescript
+import * as THREE from "three";
+
+const sf = starfishThree({
+  url: "ws://localhost:8080/starfish",
+  session: "video-room",
+  media: { three: THREE }, // turns on the WebRTC media plane
+});
+
+await sf.start();
+await sf.media.shareCamera(); // getUserMedia + share to the whole session
+
+// Put a peer's live video on any material:
+sf.media.onRemoteTexture((rt) => (cube.material.map = rt.texture));
+```
+
+**Sharing**
+
+```typescript
+sf.media.shareCamera(); // getUserMedia + share (audio + video)
+sf.media.shareCanvas({ fps: 30 }); // share the WebGL canvas via captureStream
+sf.media.share(stream, { topic: "stage" }); // share any MediaStream, scoped
+
+// Scope options mirror the SDK: session (default), a subset via `{ to: [...] }`,
+// or a media topic via `{ topic: "stage" }` (call sf.media.subscribeTopic first).
+```
+
+**Receiving**
+
+```typescript
+sf.media.remoteTextures(); // RemoteTexture[] — one per inbound stream
+sf.media.remoteTexture(peerId); // that peer's texture, or undefined
+sf.media.applyToMaterial(peerId, material); // set material.map to their video
+sf.media.onRemoteTexture((rt) => console.log("joined:", rt.peerId));
+sf.media.onRemoteTextureEnded((rt) => console.log("left:", rt.peerId));
+```
+
+Each `RemoteTexture` is `{ peerId, topic, stream, texture, video }`, where `texture`
+is a `THREE.VideoTexture` you can assign to any material's `map`. Textures are
+disposed automatically when a stream stops or a peer leaves.
+
 ## License
 
 MIT
