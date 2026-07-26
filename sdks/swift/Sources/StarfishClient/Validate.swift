@@ -28,3 +28,17 @@ func encodePayload(_ value: AnyCodable) throws -> String {
     }
     return string
 }
+
+/// Coerces a user payload into the object shape the wire protocol expects.
+///
+/// The protocol carries the raw application object directly in `payload`
+/// (see spec §9.1/§10/§8.3/§11.1). Object payloads are passed through unchanged
+/// so Starfish clients interoperate across SDKs. Non-object scalars — which are
+/// outside the spec's `Record<string, unknown>` payload shape — fall back to a
+/// `{ "data": value }` envelope so they still have a place to live.
+func payloadObject(_ payload: AnyCodable) -> [String: AnyCodable] {
+    if let dict = payload.value as? [String: Any] {
+        return dict.mapValues { AnyCodable($0) }
+    }
+    return ["data": payload]
+}

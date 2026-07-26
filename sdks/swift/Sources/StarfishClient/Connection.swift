@@ -168,7 +168,13 @@ public final class Connection: @unchecked Sendable {
         ]
 
         if let auth = options.auth {
-            payload["auth"] = AnyCodable(["type": auth.type, "token": auth.token as Any] as [String: Any])
+            // Only include `token` when present -- a nil Optional<String> boxed as
+            // Any cannot be JSON-encoded and would break the handshake.
+            var authPayload: [String: Any] = ["type": auth.type]
+            if let token = auth.token {
+                authPayload["token"] = token
+            }
+            payload["auth"] = AnyCodable(authPayload)
         } else {
             payload["auth"] = AnyCodable(["type": "none"] as [String: Any])
         }

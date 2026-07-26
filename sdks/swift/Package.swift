@@ -22,5 +22,13 @@ let package = Package(
             dependencies: ["StarfishClient"],
             path: "Tests/StarfishClientTests"
         ),
+        // End-to-end tests exercising the SDK against a running Starfish server.
+        // Guarded by STARFISH_SERVER_URL: a plain `swift test` with no server set
+        // compiles them and skips at runtime.
+        .testTarget(
+            name: "StarfishIntegrationTests",
+            dependencies: ["StarfishClient"],
+            path: "integration"
+        ),
     ]
 )

@@ -76,7 +76,7 @@ final class Topics: @unchecked Sendable {
                 ttl: options?.ttl,
                 meta: options?.meta
             ),
-            payload: ["data": payload]
+            payload: payloadObject(payload)
         )
 
         try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: getTopicPeers)

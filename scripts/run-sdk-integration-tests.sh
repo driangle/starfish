@@ -108,6 +108,14 @@ run_sdk_golang() {
   STARFISH_SERVER_URL="ws://localhost:$port/starfish" go test -count=1 -v ./integration/
 }
 
+run_sdk_swift() {
+  local port=$1
+  echo "Running Swift SDK integration tests..."
+  cd "$ROOT_DIR/sdks/swift"
+
+  STARFISH_SERVER_URL="ws://localhost:$port/starfish" swift test --filter StarfishIntegrationTests
+}
+
 # --- Main ---
 
 if [[ "$PORT" -eq 0 ]]; then
@@ -145,9 +153,12 @@ case "$SDK_TYPE" in
   golang)
     run_sdk_golang "$PORT"
     ;;
+  swift)
+    run_sdk_swift "$PORT"
+    ;;
   *)
     echo "Unknown SDK type: $SDK_TYPE" >&2
-    echo "Supported SDK types: typescript, python, golang" >&2
+    echo "Supported SDK types: typescript, python, golang, swift" >&2
     exit 1
     ;;
 esac

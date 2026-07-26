@@ -27,7 +27,7 @@ public final class Presence: @unchecked Sendable {
                 kind: .request,
                 session: sessionName
             ),
-            payload: ["data": payload]
+            payload: payloadObject(payload)
         )
 
         try connection.send(frame)
@@ -36,11 +36,9 @@ public final class Presence: @unchecked Sendable {
     func handleFrame(_ frame: StarfishFrame) {
         guard frame.header.resource == "presence" && frame.header.method == "updated" else { return }
         guard let from = frame.header.from else { return }
-        if let data = frame.payload?["data"] {
-            presenceMap[from] = data
-        } else {
-            presenceMap[from] = AnyCodable(frame.payload as Any)
-        }
+        // A `presence.updated` event carries the peer's full presence object
+        // directly in `payload` (spec §11.2), so store it verbatim.
+        presenceMap[from] = AnyCodable(frame.payload?.mapValues { $0.value } ?? [:])
         presence$.set(presenceMap)
     }
 

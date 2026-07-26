@@ -19,11 +19,11 @@ final class PresenceTests: XCTestCase {
                 id: "pres_1", resource: "presence", method: "updated", kind: .event,
                 from: "peer-1"
             ),
-            payload: ["data": AnyCodable(["status": "online"] as [String: Any])]
+            payload: ["status": AnyCodable("online")]
         ))
 
         let presenceMap = presence.presence$.value
-        XCTAssertNotNil(presenceMap["peer-1"])
+        XCTAssertEqual(presenceMap["peer-1"], AnyCodable(["status": "online"]))
     }
 
     func testClearResetsPresence() async throws {
@@ -41,7 +41,7 @@ final class PresenceTests: XCTestCase {
                 id: "pres_1", resource: "presence", method: "updated", kind: .event,
                 from: "peer-1"
             ),
-            payload: ["data": AnyCodable(["status": "online"] as [String: Any])]
+            payload: ["status": AnyCodable("online")]
         ))
         XCTAssertFalse(presence.presence$.value.isEmpty)
 
