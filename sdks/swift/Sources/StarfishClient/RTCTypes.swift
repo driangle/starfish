@@ -121,8 +121,9 @@ public protocol DataChannelLike: AnyObject, Sendable {
     func onMessage(_ handler: @escaping (Data) -> Void)
 }
 
-/// The pion-free contract for a peer connection. Data-plane only; media hooks
-/// (track add/remove, `onTrack`) are added by the media task (`01ky76geg`).
+/// The pion-free contract for a peer connection. Includes the media-plane hooks
+/// (track add/remove, `onTrack`, `onSignalingStateChange`) the media plane drives
+/// (spec §18, RFC 0001), so glare and renegotiation can be unit-tested with a fake.
 public protocol PeerConnectionLike: AnyObject, Sendable {
     func createOffer() throws -> SessionDescription
     func createAnswer() throws -> SessionDescription
@@ -138,6 +139,44 @@ public protocol PeerConnectionLike: AnyObject, Sendable {
     func onICECandidate(_ handler: @escaping (ICECandidateInit?) -> Void)
     func onDataChannel(_ handler: @escaping (DataChannelLike) -> Void)
     func onConnectionStateChange(_ handler: @escaping (String) -> Void)
+
+    // Media plane (spec §18, RFC 0001). Track add/remove drives renegotiation;
+    // `onSignalingStateChange` lets the manager flush a deferred renegotiation
+    // once signaling returns to "stable".
+    func addTrack(_ track: MediaTrack) throws -> RTPSender
+    func removeTrack(_ sender: RTPSender)
+    func onTrack(_ handler: @escaping (RemoteMediaTrack) -> Void)
+    func onSignalingStateChange(_ handler: @escaping (String) -> Void)
+}
+
+// MARK: - Media seam protocols
+
+/// The minimal contract for an outbound media track the client shares. A real
+/// `stasel/WebRTC` `RTCMediaStreamTrack` (video or audio) satisfies it via the
+/// backend adapter; the fake track satisfies it directly.
+public protocol MediaTrack: AnyObject, Sendable {
+    /// The track's identifier, carried in the SDP msid and used as the
+    /// track↔topic correlation key in the `media.map` tag (spec §18.4).
+    var id: String { get }
+}
+
+/// The minimal contract for an inbound media track surfaced to the app. The
+/// backend adapter wraps the concrete `RTCMediaStreamTrack`; `RemoteStream`
+/// exposes it as its `track`.
+public protocol RemoteMediaTrack: AnyObject, Sendable {
+    var id: String { get }
+    /// The track kind, `"audio"` or `"video"`.
+    var kind: String { get }
+    /// The MediaStream id the track belongs to.
+    var streamId: String { get }
+}
+
+/// The pion-free contract for an outgoing RTP sender, used to replace or detach
+/// the track on an established connection without renegotiating.
+public protocol RTPSender: AnyObject, Sendable {
+    /// Swaps the sender's outgoing track. A nil track mutes the sender (no media
+    /// flows) without renegotiation.
+    func replaceTrack(_ track: MediaTrack?) throws
 }
 
 // MARK: - Channels
@@ -197,6 +236,11 @@ final class PeerEntry: @unchecked Sendable {
     /// earlier are buffered in `pendingCandidates` and flushed once it is set.
     var remoteSet = false
     var pendingCandidates: [ICECandidateInit] = []
+
+    /// Records that a media-plane renegotiation was requested while the connection
+    /// was mid-negotiation. It is flushed when signaling returns to "stable"
+    /// (spec §18.3).
+    var renegPending = false
 
     init(pc: PeerConnectionLike, requestedChannels: [String], isInitiator: Bool) {
         self.pc = pc

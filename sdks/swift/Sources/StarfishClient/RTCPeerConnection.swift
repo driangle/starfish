@@ -46,6 +46,22 @@ extension RTCManager {
             self.updatePeers()
         }
 
+        // Media plane (spec §18): surface inbound remote tracks and flush a
+        // deferred renegotiation once signaling returns to "stable".
+        pc.onTrack { [weak self] track in
+            self?.onRemoteTrack?(peerId, track)
+        }
+
+        pc.onSignalingStateChange { [weak self] state in
+            guard let self = self else { return }
+            guard state == "stable" else { return }
+            entry.lock.lock()
+            let flush = entry.renegPending
+            entry.renegPending = false
+            entry.lock.unlock()
+            if flush { self.renegotiate(peerId: peerId) }
+        }
+
         pc.onConnectionStateChange { [weak self] state in
             guard let self = self else { return }
             switch state {

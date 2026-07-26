@@ -16,6 +16,7 @@ public final class StarfishClient: @unchecked Sendable {
     private let _data: DataModule
     private let _pool: Pool
     private let _rtc: RTCManager?
+    private let _media: Media?
 
     /// Server time synchronization.
     public let clock: Clock
@@ -42,11 +43,28 @@ public final class StarfishClient: @unchecked Sendable {
             self._rtc = nil
         }
 
-        self._topics = Topics(connection: connection, session: session, rtc: _rtc)
+        let topics = Topics(connection: connection, session: session, rtc: _rtc)
+        self._topics = topics
         self._messaging = Messaging(connection: connection, session: session, rtc: _rtc)
         self._presence = Presence(connection: connection, session: session)
         self._data = DataModule(connection: connection, session: session)
         self._pool = Pool(connection: connection, session: session)
+
+        // The media plane rides on the RTC data plane, so it exists only when RTC
+        // is enabled. It reuses the data-topic subscription authority (§18.3).
+        if let rtc = _rtc {
+            self._media = Media(
+                rtc: rtc,
+                session: { session.current },
+                clientId: { connection.clientId },
+                idGen: connection.idGen,
+                sendFrame: { try connection.send($0) },
+                subscribeTopic: { topic in _ = try await topics.subscribe(topic: topic) },
+                unsubscribeTopic: { topic in try topics.unsubscribe(topic: topic) }
+            )
+        } else {
+            self._media = nil
+        }
 
         // Route frames delivered over RTC data channels back through the normal
         // dispatch path, and feed server-provided ICE config from the welcome.
@@ -77,6 +95,7 @@ public final class StarfishClient: @unchecked Sendable {
         _presence.handleFrame(frame)
         _data.handleFrame(frame)
         _pool.handleFrame(frame)
+        _media?.handleFrame(frame)
     }
 
     /// Feeds server-provided ICE servers from the welcome into the RTC manager.
@@ -164,6 +183,12 @@ public final class StarfishClient: @unchecked Sendable {
     public func peerConnection(_ peerId: String) -> PeerConnectionLike? {
         _rtc?.getPeerConnection(peerId)
     }
+
+    // MARK: - WebRTC (media plane)
+
+    /// The realtime media plane (spec §18, RFC 0001), or nil when RTC is not
+    /// enabled. Use it to `share` local tracks and receive remote streams.
+    public var media: Media? { _media }
 
     private func rtcNotEnabledError() -> StarfishError {
         StarfishError(code: .rtcNotEnabled, message: "RTC is not enabled; provide RTC options in StarfishClientOptions")

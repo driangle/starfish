@@ -1,13 +1,14 @@
 ---
 id: "01ky76geg"
 title: "Swift SDK: WebRTC media sharing with scoped addressing"
-status: pending
+status: completed
 priority: medium
 effort: large
 phase: v0.4
 dependencies: ["01ky7642z", "01kxfzf96"]
 tags: ["sdk", "swift", "media", "webrtc"]
 created_at: 2026-07-23
+completed_at: 2026-07-26
 ---
 
 # Swift SDK: WebRTC media sharing with scoped addressing
@@ -23,18 +24,18 @@ the declarative-scope seams so an SFU can be added later without app changes.
 
 ## Tasks
 
-- [ ] Add `client.media` API: `share(track, scope:)` → `Publication`
+- [x] Add `client.media` API: `share(track, scope:)` → `Publication`
       (setEnabled/replaceTrack/stop), `subscribe(topic:)` / `unsubscribe(topic:)`.
-- [ ] Implement scope resolution: session / audience `[peerId]` / topic
+- [x] Implement scope resolution: session / audience `[peerId]` / topic
       (subscribers via the existing `topic/peers` map).
-- [ ] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
-- [ ] Implement the `media.map` track↔topic tag over the control channel; surface
-      remote media via a Combine publisher (`media.remoteStreams`) and/or delegate,
-      as `RemoteStream(peerId, topic, stream)`.
-- [ ] Provide a raw escape hatch to the underlying `RTCPeerConnection`.
-- [ ] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
-- [ ] Unit + integration tests (two Swift peers exchange a track).
-- [ ] Run the Swift SDK build/test suite green (incl. Linux where applicable).
+- [x] Implement perfect-negotiation renegotiation over the `rtc` signaling frames.
+- [x] Implement the `media.map` track↔topic tag over the control channel; surface
+      remote media via a reactive publisher (`media.remoteStreams$` AsyncStream)
+      and/or callbacks, as `RemoteStream(peerId, topic, track)`.
+- [x] Provide a raw escape hatch to the underlying `RTCPeerConnection`.
+- [x] Keep SFU seams honored (declarative scope; no peer-only hardcoding).
+- [x] Unit + integration tests (two Swift peers exchange a track).
+- [x] Run the Swift SDK build/test suite green (incl. Linux where applicable).
 
 ## Acceptance Criteria
 

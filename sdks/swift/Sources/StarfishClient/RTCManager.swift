@@ -20,6 +20,10 @@ final class RTCManager: @unchecked Sendable {
     /// re-enter the normal frame dispatch path.
     var onFrame: (@Sendable (StarfishFrame) -> Void)?
 
+    /// Receives inbound media tracks (spec §18.4). Set by the media plane to
+    /// surface remote tracks as `RemoteStream`s.
+    var onRemoteTrack: (@Sendable (_ peerId: String, _ track: RemoteMediaTrack) -> Void)?
+
     private let handlersLock = NSLock()
     private var peersHandlers: [UUID: @Sendable ([RTCPeerInfo]) -> Void] = [:]
 
