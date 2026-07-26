@@ -1,11 +1,12 @@
 ---
 title: "Add delivery options protocol integration tests"
 id: "01kxjcjpp"
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["testing", "protocol"]
 created_at: "2026-07-15"
+completed_at: 2026-07-26
 ---
 
 # Add delivery options protocol integration tests
@@ -16,12 +17,12 @@ The protocol spec defines delivery options (`reliability`, `ordering`, `preferTr
 
 ## Tasks
 
-- [ ] Add test: `requireAck: true` on `topic.publish` produces an `ack` response
-- [ ] Add test: `preferTransport: "ws"` forces WebSocket delivery
-- [ ] Add test: `ttl` expiry — message sent with short TTL to offline client is not delivered on reconnect
-- [ ] Add test: `priority` field is accepted and doesn't cause errors
-- [ ] Add test: server handles unknown/invalid option values gracefully
-- [ ] Verify tests pass against both Go and TypeScript servers
+- [x] Add test: `requireAck: true` on `topic.publish` produces an `ack` response
+- [x] Add test: `preferTransport: "ws"` forces WebSocket delivery
+- [x] Add test: `ttl` expiry — message sent with short TTL to offline client is not delivered on reconnect
+- [x] Add test: `priority` field is accepted and doesn't cause errors
+- [x] Add test: server handles unknown/invalid option values gracefully
+- [x] Verify tests pass against both Go and TypeScript servers
 
 ## Acceptance Criteria
 
