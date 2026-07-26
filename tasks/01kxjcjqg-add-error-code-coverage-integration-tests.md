@@ -1,11 +1,12 @@
 ---
 title: "Add error code coverage integration tests"
 id: "01kxjcjqg"
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["testing", "protocol"]
 created_at: "2026-07-15"
+completed_at: 2026-07-26
 ---
 
 # Add error code coverage integration tests
@@ -14,21 +15,43 @@ created_at: "2026-07-15"
 
 The protocol defines 16 error codes but only 4 are tested (`protocol.unsupported_version`, `protocol.invalid_frame`, `session.not_found`, `client.not_found`). Add coverage for the remaining error paths to ensure both servers handle them correctly.
 
+## Scope note (revised during execution)
+
+Investigation of all three server implementations (Go, TypeScript, **Python** — all run by
+the shared integration suite) found that most of the requested codes were **declared but
+never emitted** by any handler. Per the owner's direction ("implement what's practically
+reachable in the harness; remove what's unrealistic; if a code is possible in one server it
+must be possible in all"), the scope was redefined:
+
+- **Implemented + tested** (reachable, config-free, symmetric across all 3 servers):
+  `topic.not_subscribed` (new behavior — error on unsubscribe when not subscribed),
+  `payload.too_large` (+ added the missing oversized-`client.meta` check to the Go server
+  for parity with TS/Python), and `data.invalid_op`.
+- **Removed from the protocol + all 3 servers** (unreachable / impossible): `session.full`
+  (no capacity concept), `rate_limited` (no limiter), `resume.invalid` + `resume.expired`
+  (failed resume intentionally falls through to a fresh connection per spec §3.4.4),
+  `data.forbidden` (self-scope data is keyed by the caller — a client can't address another
+  client's data).
+- **Deferred to a future auth task**: `auth.required`, `auth.failed` (need an auth backend
+  the harness can't configure). Constants left in place.
+
 ## Tasks
 
-- [ ] Add test: `auth.required` — send a session-scoped message when auth is configured but not provided
-- [ ] Add test: `auth.failed` — provide invalid credentials
-- [ ] Add test: `session.full` — exceed configured session capacity
-- [ ] Add test: `topic.not_subscribed` — unsubscribe from a topic the client isn't subscribed to
-- [ ] Add test: `rate_limited` — exceed message rate limit
-- [ ] Add test: `payload.too_large` — send a message exceeding the max payload size
-- [ ] Add test: `resume.expired` — attempt resume with an expired token (after timeout window)
-- [ ] Add test: `data.invalid_op` — use an invalid operation in data.save
-- [ ] Add test: `data.forbidden` — write to another client's self-scoped data
-- [ ] Verify all error tests pass against both Go and TypeScript servers
+- [x] `auth.required` — deferred to the future auth task (constant kept)
+- [x] `auth.failed` — deferred to the future auth task (constant kept)
+- [x] `session.full` — removed from protocol + all 3 servers (no capacity concept)
+- [x] `topic.not_subscribed` — implemented in all 3 servers + integration & unit tests
+- [x] `rate_limited` — removed from protocol + all 3 servers (no limiter)
+- [x] `payload.too_large` — integration test added; Go `client.meta` parity check added
+- [x] `resume.expired` (+ `resume.invalid`) — removed (failed resume falls through to fresh)
+- [x] `data.invalid_op` — integration test added
+- [x] `data.forbidden` — removed from protocol + all 3 servers (impossible by construction)
+- [x] Verify tests pass against Go, TypeScript, **and Python** servers
 
 ## Acceptance Criteria
 
-- At least 8 additional error codes have integration test coverage
-- Each test verifies the correct error code is returned
-- Tests pass against both server implementations
+- Every requested error code is either covered by an integration test that asserts the exact
+  code, or removed from the protocol as unreachable, or explicitly deferred (auth).
+- New integration tests (`tests/integration/src/error-codes.test.ts`) assert the correct
+  error code and pass against all three server implementations (99/99 each).
+- Servers stay consistent: any code reachable in one server is reachable in all.

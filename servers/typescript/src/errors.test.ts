@@ -5,7 +5,6 @@ import {
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
   ERR_SESSION_NOT_FOUND,
-  ERR_SESSION_FULL,
   ERR_CLIENT_NOT_FOUND,
   ERR_TOPIC_INVALID,
   ERR_TOPIC_NOT_SUBSCRIBED,
@@ -13,13 +12,9 @@ import {
   ERR_RTC_FAILED,
   ERR_DATA_INVALID_OP,
   ERR_DATA_CONFLICT,
-  ERR_DATA_FORBIDDEN,
-  ERR_RATE_LIMITED,
   ERR_PAYLOAD_TOO_LARGE,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_PROTOCOL_UNSUPPORTED_VERSION,
-  ERR_RESUME_INVALID,
-  ERR_RESUME_EXPIRED,
   ERR_INTERNAL_ERROR,
 } from "./errors.js";
 
@@ -27,7 +22,6 @@ const ALL_CODES = [
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
   ERR_SESSION_NOT_FOUND,
-  ERR_SESSION_FULL,
   ERR_CLIENT_NOT_FOUND,
   ERR_TOPIC_INVALID,
   ERR_TOPIC_NOT_SUBSCRIBED,
@@ -35,13 +29,9 @@ const ALL_CODES = [
   ERR_RTC_FAILED,
   ERR_DATA_INVALID_OP,
   ERR_DATA_CONFLICT,
-  ERR_DATA_FORBIDDEN,
-  ERR_RATE_LIMITED,
   ERR_PAYLOAD_TOO_LARGE,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_PROTOCOL_UNSUPPORTED_VERSION,
-  ERR_RESUME_INVALID,
-  ERR_RESUME_EXPIRED,
   ERR_INTERNAL_ERROR,
 ];
 
@@ -113,8 +103,8 @@ describe("createErrorFrame", () => {
     expect(frame.header.method).toBe("join");
   });
 
-  it("all 19 error codes produce valid messages", () => {
-    expect(ALL_CODES).toHaveLength(19);
+  it("all 14 error codes produce valid messages", () => {
+    expect(ALL_CODES).toHaveLength(14);
 
     const gen = new IDGenerator();
     for (const code of ALL_CODES) {

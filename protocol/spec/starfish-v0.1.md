@@ -2334,7 +2334,6 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `auth.required`                | `client`  | false | Authentication required.                  |
 | `auth.failed`                  | `client`  | false | Authentication failed.                    |
 | `session.not_found`            | `session` | false | Session does not exist.                   |
-| `session.full`                 | `session` | true  | Session is at capacity.                   |
 | `client.not_found`             | `message` | false | Target client not found.                  |
 | `topic.invalid`                | `topic`   | false | Invalid topic name.                       |
 | `topic.not_subscribed`         | `topic`   | false | Client not subscribed to topic.           |
@@ -2342,19 +2341,15 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `rtc.failed`                   | `rtc`     | true  | RTC connection failed.                    |
 | `data.invalid_op`              | `data`    | false | Invalid data operation.                   |
 | `data.conflict`                | `data`    | true  | Version mismatch (optimistic concurrency).|
-| `data.forbidden`               | `data`    | false | Not authorized for data operation.        |
 | `pool.not_found`               | `pool`    | false | Pool does not exist.                      |
 | `pool.not_member`              | `pool`    | false | Client is not in this pool.               |
 | `pool.target_not_found`        | `pool`    | false | Claim target is not in the pool.          |
 | `pool.mode_mismatch`           | `pool`    | false | Operation not allowed in this pool mode.  |
 | `pool.role_required`           | `pool`    | false | Operation requires matchmaker role.       |
 | `pool.invalid_group`           | `pool`    | false | Group does not match pool's group size.   |
-| `rate_limited`                 | (varies)  | true  | Client is sending too fast.               |
 | `payload.too_large`            | (varies)  | false | Payload exceeds size limit.               |
 | `protocol.invalid_frame`       | (varies)  | false | Malformed frame.                          |
 | `protocol.unsupported_version` | `client`  | false | Unsupported protocol version.             |
-| `resume.invalid`               | `client`  | false | Resume token is invalid.                  |
-| `resume.expired`               | `client`  | false | Resume token has expired.                 |
 | `internal_error`               | (varies)  | true  | Server internal error.                    |
 
 ---

@@ -57,6 +57,15 @@ func (h *Handler) handleTopicUnsubscribe(c *Client, f *Frame) {
 		return
 	}
 
+	// Unsubscribing from a topic the client never subscribed to is an error.
+	c.mu.Lock()
+	subscribed := c.topics[f.Header.Session][f.Header.Topic]
+	c.mu.Unlock()
+	if !subscribed {
+		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "topic", "unsubscribe", ErrTopicNotSubscribed, nil))
+		return
+	}
+
 	sess := h.hub.GetSession(f.Header.Session)
 
 	subscribers := sess.Unsubscribe(f.Header.Topic, c.id)

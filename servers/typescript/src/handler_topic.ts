@@ -5,6 +5,7 @@ import type { StarfishServer } from "./starfish_server.js";
 import {
   createErrorFrame,
   ERR_TOPIC_INVALID,
+  ERR_TOPIC_NOT_SUBSCRIBED,
 } from "./errors.js";
 import { MAX_TOPIC_NAME_LENGTH } from "./limits.js";
 
@@ -53,14 +54,21 @@ export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, fram
   if (!topic) return;
 
   const session = hub.getSession(frame.header.session!)!;
+
+  // Unsubscribing from a topic the client never subscribed to is an error.
+  const sessionTopics = client.topics.get(frame.header.session!);
+  if (!sessionTopics || !sessionTopics.has(topic)) {
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_TOPIC_NOT_SUBSCRIBED, "topic", "unsubscribe"),
+    );
+    return;
+  }
+
   session.unsubscribe(topic, client.id);
 
-  const sessionTopics = client.topics.get(frame.header.session!);
-  if (sessionTopics) {
-    sessionTopics.delete(topic);
-    if (sessionTopics.size === 0) {
-      client.topics.delete(frame.header.session!);
-    }
+  sessionTopics.delete(topic);
+  if (sessionTopics.size === 0) {
+    client.topics.delete(frame.header.session!);
   }
 
   client.sendFrame({

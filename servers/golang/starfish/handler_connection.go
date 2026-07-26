@@ -96,30 +96,21 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 				"sessions":          sessionNames,
 			}
 
-			if len(h.hub.config.ICEServers) > 0 {
-				wp["rtc"] = map[string]any{
-					"iceServers": h.hub.config.ICEServers,
-				}
-			}
-
-			c.SendFrame(&Frame{
-				Header: Header{
-					ID:       h.hub.idGen.MessageID(),
-					Resource: "client",
-					Method:   "welcome",
-					Kind:     "response",
-					V:        1,
-					Ts:       &ts,
-					ReplyTo:  f.Header.ID,
-				},
-				Payload: wp,
-			})
+			h.sendWelcome(c, f.Header.ID, ts, wp)
 
 			// Register new resume token
 			h.hub.resumes.RegisterToken(c, newToken)
 			return
 		}
 		// Resume failed -- fall through to fresh connection
+	}
+
+	// Reject oversized client metadata before allocating any state.
+	if payload.Client != nil && payload.Client.Meta != nil {
+		if len(marshalRaw(payload.Client.Meta)) > MaxClientMetaSize {
+			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "client", "welcome", ErrPayloadTooLarge, nil))
+			return
+		}
 	}
 
 	// Fresh connection
@@ -155,6 +146,15 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		"sessionRequired":   true,
 	}
 
+	h.sendWelcome(c, f.Header.ID, ts, wp)
+
+	// Register resume token
+	h.hub.resumes.RegisterToken(c, resumeToken)
+}
+
+// sendWelcome attaches ICE server config (if any) and sends a client.welcome
+// response addressed to the given request id.
+func (h *Handler) sendWelcome(c *Client, replyTo string, ts int64, wp map[string]any) {
 	if len(h.hub.config.ICEServers) > 0 {
 		wp["rtc"] = map[string]any{
 			"iceServers": h.hub.config.ICEServers,
@@ -169,13 +169,10 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 			Kind:     "response",
 			V:        1,
 			Ts:       &ts,
-			ReplyTo:  f.Header.ID,
+			ReplyTo:  replyTo,
 		},
 		Payload: wp,
 	})
-
-	// Register resume token
-	h.hub.resumes.RegisterToken(c, resumeToken)
 }
 
 // versionSupported checks if the client's version list includes v1.

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .client import Client
-from .errors import ERR_TOPIC_INVALID, create_error_frame
+from .errors import ERR_TOPIC_INVALID, ERR_TOPIC_NOT_SUBSCRIBED, create_error_frame
 from .limits import MAX_TOPIC_NAME_LENGTH
 from .types import StarfishFrame
 
@@ -64,13 +64,19 @@ def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
     session = hub.get_session(session_name)
     assert session is not None
 
+    # Unsubscribing from a topic the client never subscribed to is an error.
+    session_topics = client.topics.get(session_name)
+    if not session_topics or topic not in session_topics:
+        client.send_frame(
+            create_error_frame(hub.id_gen, header.get("id", ""), ERR_TOPIC_NOT_SUBSCRIBED, "topic", "unsubscribe")
+        )
+        return
+
     session.unsubscribe(topic, client.id)
 
-    session_topics = client.topics.get(session_name)
-    if session_topics:
-        session_topics.discard(topic)
-        if not session_topics:
-            del client.topics[session_name]
+    session_topics.discard(topic)
+    if not session_topics:
+        del client.topics[session_name]
 
     client.send_frame({
         "header": {

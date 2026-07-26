@@ -145,6 +145,17 @@ describe("topic.unsubscribe", () => {
     expect(client.sent[0].header.replyTo).toBe("u1");
   });
 
+  it("returns topic.not_subscribed when the client never subscribed", () => {
+    hub.handler.dispatch(client, {
+      header: { id: "u2", resource: "topic", method: "unsubscribe", kind: "request", session: "room1", topic: "never-subscribed" },
+    });
+
+    expect(client.sent).toHaveLength(1);
+    const error = client.sent[0].payload as { status: string; error: { code: string } };
+    expect(error.status).toBe("error");
+    expect(error.error.code).toBe("topic.not_subscribed");
+  });
+
   it("updates peers for remaining subscribers", () => {
     const c2 = createTestClient(hub);
     authenticate(hub, c2);

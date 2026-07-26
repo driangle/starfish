@@ -7,7 +7,6 @@ const (
 	ErrAuthRequired           = "auth.required"
 	ErrAuthFailed             = "auth.failed"
 	ErrSessionNotFound        = "session.not_found"
-	ErrSessionFull            = "session.full"
 	ErrClientNotFound         = "client.not_found"
 	ErrTopicInvalid           = "topic.invalid"
 	ErrTopicNotSubscribed     = "topic.not_subscribed"
@@ -15,13 +14,9 @@ const (
 	ErrRTCFailed              = "rtc.failed"
 	ErrDataInvalidOp          = "data.invalid_op"
 	ErrDataConflict           = "data.conflict"
-	ErrDataForbidden          = "data.forbidden"
-	ErrRateLimited            = "rate_limited"
 	ErrPayloadTooLarge        = "payload.too_large"
 	ErrProtocolInvalidFrame   = "protocol.invalid_frame"
 	ErrProtocolUnsupportedVer = "protocol.unsupported_version"
-	ErrResumeInvalid          = "resume.invalid"
-	ErrResumeExpired          = "resume.expired"
 	ErrInternalError          = "internal_error"
 
 	// Pool errors
@@ -45,7 +40,6 @@ var errorRegistry = map[string]errorInfo{
 	ErrAuthRequired:           {"Authentication required.", "client", false},
 	ErrAuthFailed:             {"Authentication failed.", "client", false},
 	ErrSessionNotFound:        {"Session does not exist.", "session", false},
-	ErrSessionFull:            {"Session is at capacity.", "session", true},
 	ErrClientNotFound:         {"Target client not found.", "message", false},
 	ErrTopicInvalid:           {"Invalid topic name.", "topic", false},
 	ErrTopicNotSubscribed:     {"Client not subscribed to topic.", "topic", false},
@@ -53,13 +47,9 @@ var errorRegistry = map[string]errorInfo{
 	ErrRTCFailed:              {"RTC connection failed.", "rtc", true},
 	ErrDataInvalidOp:          {"Invalid data operation.", "data", false},
 	ErrDataConflict:           {"Version mismatch.", "data", true},
-	ErrDataForbidden:          {"Not authorized for data operation.", "data", false},
-	ErrRateLimited:            {"Client is sending too fast.", "", true},
 	ErrPayloadTooLarge:        {"Payload exceeds size limit.", "", false},
 	ErrProtocolInvalidFrame:   {"Malformed frame.", "", false},
 	ErrProtocolUnsupportedVer: {"Unsupported protocol version.", "client", false},
-	ErrResumeInvalid:          {"Resume token is invalid.", "client", false},
-	ErrResumeExpired:          {"Resume token has expired.", "client", false},
 	ErrInternalError:          {"Server internal error.", "", true},
 
 	// Pool errors

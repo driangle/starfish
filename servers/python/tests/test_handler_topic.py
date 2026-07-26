@@ -49,6 +49,15 @@ class TestHandlerTopic:
         assert msg["header"]["method"] == "unsubscribe"
         assert msg["payload"]["status"] == "ok"
 
+    def test_unsubscribe_not_subscribed(self):
+        # Unsubscribe from a topic the client never subscribed to
+        frame = make_frame("topic", "unsubscribe", session="room1", topic="never-subscribed")
+        self.hub.handler.dispatch(self.client, frame)
+
+        msg = json.loads(self.client._send_queue.get_nowait())
+        assert msg["payload"]["status"] == "error"
+        assert msg["payload"]["error"]["code"] == "topic.not_subscribed"
+
     def test_publish_to_subscribers(self):
         # Two clients subscribe
         ws2 = MockWebSocket()

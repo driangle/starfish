@@ -21,6 +21,29 @@ func peersSubscribers(t *testing.T, f *starfish.Frame) []string {
 	return ids
 }
 
+// TestTopicUnsubscribeNotSubscribed verifies that unsubscribing from a topic
+// the client never subscribed to returns a topic.not_subscribed error.
+func TestTopicUnsubscribeNotSubscribed(t *testing.T) {
+	env := newTestEnv(t)
+
+	c := env.connect(t)
+	hello(t, c, "c")
+	joinSession(t, c, "s1")
+
+	sendFrame(t, c, &starfish.Frame{
+		Header: starfish.Header{ID: "unsub_1", Resource: "topic", Method: "unsubscribe", Kind: "request", Session: "s1", Topic: "never-subscribed"},
+	})
+
+	got := readFrame(t, c)
+	if status, _ := got.Payload["status"].(string); status != "error" {
+		t.Fatalf("expected error status, got %v", got.Payload)
+	}
+	errObj, _ := got.Payload["error"].(map[string]any)
+	if code, _ := errObj["code"].(string); code != "topic.not_subscribed" {
+		t.Fatalf("expected topic.not_subscribed, got %v", got.Payload["error"])
+	}
+}
+
 // TestTopicPublisherReceivesPeers verifies that a client which registers
 // publisher interest (§17.2) but does not subscribe still receives the
 // topic/peers map, and never appears in the subscribers list itself.
