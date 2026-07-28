@@ -21,3 +21,6 @@ phases:
   - id: v0.5
     name: "v0.5"
     description: "SFU media scaling — optional server-side selective forwarding for large-audience media. See protocol/rfcs/0001-realtime-media.md §9"
+  - id: multi-client
+    name: "Multi-client"
+    description: "Multi-client support — namespace isolation between tenants/devs and per-instantiation sessions across time (protocol §3.5, §6.1)"

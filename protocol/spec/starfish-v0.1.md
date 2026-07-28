@@ -32,8 +32,9 @@ A Starfish network contains:
 | Concept    | Description                                            |
 | ---------- | ------------------------------------------------------ |
 | Server     | Authoritative session coordinator and WebSocket router. |
-| Session    | Named realtime room.                                   |
-| Pool       | Named matchmaking queue that pairs clients into sessions. |
+| Namespace  | Isolation scope for sessions and pools. All names resolve within a namespace. See [3.5](#35-namespaces). |
+| Session    | Realtime room, identified within a namespace by a `(name, instance)` pair. See [6](#6-sessions). |
+| Pool       | Named matchmaking queue that pairs clients into sessions. Scoped to a namespace. |
 | Client     | Participant connected to a session.                    |
 | Topic      | Named pub/sub channel scoped to a session.             |
 | Peer       | Another client in the same session.                    |
@@ -87,6 +88,7 @@ After connection, the client sends a hello request:
   },
   "payload": {
     "versions": [1],
+    "namespace": "studio-42",
     "client": {
       "name": "projector-left",
       "role": "visuals",
@@ -101,6 +103,9 @@ After connection, the client sends a hello request:
   }
 }
 ```
+
+The optional `namespace` field selects the isolation scope for this connection.
+It defaults to `"default"` when omitted. See [3.5 Namespaces](#35-namespaces).
 
 Server replies with a welcome response:
 
@@ -119,6 +124,7 @@ Server replies with a welcome response:
     "status": "ok",
     "version": 1,
     "clientId": "client_a7f3",
+    "namespace": "studio-42",
     "resumeToken": "rt_8f2a1b3c4d5e",
     "resumeTimeout": 30000,
     "serverTime": 1783440000010,
@@ -142,6 +148,11 @@ Server replies with a welcome response:
 
 The `auth.required` field advertises whether the server requires authentication.
 See [3.4 Authentication](#34-authentication).
+
+The `namespace` field in the welcome is the **effective** namespace the
+connection is bound to. It echoes the client's requested namespace, unless the
+server (or its authenticator) assigned a different one. See
+[3.5 Namespaces](#35-namespaces).
 
 The optional `media` capability block advertises realtime media-plane support
 and is additive. See [18.5 Server Media Capability](#185-server-media-capability--welcomemedia).
@@ -216,8 +227,11 @@ does NOT emit a disconnected event immediately.
 ```
 
 If the token is valid and not expired, the server responds with a welcome
-and the original `clientId`. The client's session memberships, pool
-memberships, topic subscriptions, and presence are restored:
+and the original `clientId`. The client's namespace binding, session
+memberships, pool memberships, topic subscriptions, and presence are restored.
+A resume hello need not resend `namespace` — the `resumeToken` already binds the
+connection to its namespace, and any `namespace` sent alongside a valid
+`resumeToken` is ignored:
 
 ```json
 {
@@ -234,6 +248,7 @@ memberships, topic subscriptions, and presence are restored:
     "status": "ok",
     "version": 1,
     "clientId": "client_a7f3",
+    "namespace": "studio-42",
     "resumed": true,
     "resumeToken": "rt_9a4b2c5d6e7f",
     "resumeTimeout": 30000,
@@ -375,6 +390,74 @@ window expires, the client must perform a fresh handshake and re-authenticate.
 - Servers SHOULD compare secrets and tokens using a constant-time comparison to
   avoid timing side channels.
 - Servers MUST NOT log credential values.
+
+#### 3.4.6 Relationship to namespaces
+
+Authentication and namespace isolation ([3.5](#35-namespaces)) are **separate
+concerns** and MAY be used independently:
+
+- **Isolation without auth:** a server MAY partition sessions by namespace while
+  requiring no credentials. The client's declared `namespace` is honored as-is.
+  This is isolation by cooperation, appropriate for local development and
+  trusted single-tenant deployments.
+- **Auth without namespaces:** a server MAY require credentials while placing
+  every connection in the `"default"` namespace.
+
+When both are in use, the server's validation logic (the *authenticator*) MAY
+**derive or constrain** the effective namespace from the credential — for
+example, minting one namespace per API key. In that case the authenticator is
+authoritative: it overrides the client's declared `namespace`, and the resolved
+value is returned in the welcome. A client that requests a namespace the
+authenticator does not grant is rejected with `namespace.forbidden`
+([20.2](#202-error-codes)). The protocol defines the namespace field and this
+resolution point; it does **not** prescribe how the authenticator maps
+credentials to namespaces.
+
+### 3.5 Namespaces
+
+A **namespace** is the isolation scope for sessions and pools. It is the concept
+that keeps one developer's or deployment's rooms from colliding with another's:
+**all session and pool names resolve within a namespace**, never globally. Two
+clients in namespace `studio-42` and namespace `gallery-north` that both join a
+session named `"lobby"` land in **different** rooms.
+
+Namespaces are purely structural. Isolation requires no credentials — enforcing
+*who may enter* a namespace is the separate concern of authentication
+([3.4](#34-authentication)).
+
+#### 3.5.1 Connection-scoped
+
+A connection is bound to exactly one namespace, established **once** during the
+handshake:
+
+1. The client MAY send a `namespace` string in the `client.hello` payload.
+   Omitted or empty means the reserved namespace `"default"`.
+2. The server resolves the **effective** namespace — the declared value, or a
+   value assigned by the authenticator ([3.4.6](#346-relationship-to-namespaces))
+   — and returns it as `namespace` in the welcome.
+3. Every session and pool the connection touches for its lifetime resolves
+   within that namespace.
+
+The namespace is **not** a per-frame field. It is not carried in the header and
+MUST NOT be repeated on individual messages. Deriving scope once at the
+handshake — rather than trusting a scope on every frame — means a client cannot
+reach another namespace by altering a message field after connecting.
+
+#### 3.5.2 Naming
+
+- `namespace` is an opaque string chosen by the client (or assigned by the
+  authenticator). Recommended max length: 128 characters.
+- `"default"` is reserved for the implicit namespace used when none is supplied.
+  A deployment that never sets a namespace behaves exactly as a single global
+  keyspace — preserving the simplest local-development experience.
+
+#### 3.5.3 Isolation guarantees
+
+Servers MUST resolve every session, pool, topic, and data-store lookup within
+the connection's effective namespace. A client MUST NOT be able to observe,
+join, or address any session or pool in another namespace. Pool matchmaking
+pairs members only within the same namespace, and the sessions it mints belong
+to that namespace.
 
 ---
 
@@ -557,7 +640,35 @@ them on a best-effort basis.
 
 ## 6. Sessions
 
-### 6.1 Join Session
+### 6.1 Session Identity
+
+A session is identified within its namespace ([3.5](#35-namespaces)) by a
+`(name, instance)` pair. The full identity of a room is therefore the triple:
+
+```
+(namespace, name, instance)
+```
+
+- **`name`** — the logical, reusable identity of a room (`"main-stage"`),
+  carried in `header.session`. This is what a client "joins."
+- **`instance`** — a client-supplied discriminator for *this particular
+  instantiation* of the name. It lets a stable name be reused for distinct rooms
+  over time: an event today and the "same" event tomorrow share a `name` but use
+  different `instance` values, and are separate, non-colliding sessions. Defaults
+  to `"default"` when omitted.
+
+Two clients join the same room **only when all three parts match**. Varying
+`instance` while keeping `name` stable is how a project spins up a fresh session
+per event, installation, or point in time without renaming. The client owns
+`instance` uniqueness — the server does not generate or track a session lifetime
+identifier beyond this triple.
+
+Within a single connection, a client MUST NOT hold two sessions that share a
+`name` with different `instance` values, because `header.session` on subsequent
+frames carries only the name. A join that would create such an ambiguity is
+rejected with `session.ambiguous_instance` ([20.2](#202-error-codes)).
+
+### 6.2 Join Session
 
 Sessions are ephemeral -- they exist as long as at least one client is
 connected. When the last client leaves, the server MAY destroy the session
@@ -578,6 +689,7 @@ request -- creation is an explicit option on join.
   },
   "payload": {
     "create": true,
+    "instance": "2026-07-27-evening",
     "name": "dancer-1",
     "role": "performer",
     "meta": {
@@ -586,6 +698,18 @@ request -- creation is an explicit option on join.
   }
 }
 ```
+
+| Field      | Description                                                          |
+| ---------- | ------------------------------------------------------------------- |
+| `create`   | Create the session if it doesn't exist. Otherwise `session.not_found`. |
+| `instance` | Instantiation discriminator for the session name. Default `"default"`. |
+| `name`     | This client's display name within the session (not the session name). |
+| `role`     | This client's role within the session.                              |
+| `meta`     | Opaque per-client metadata for the session.                         |
+
+The session's own name is `header.session`; `payload.name` is the joining
+client's name. `instance` combines with `header.session` and the connection
+namespace to form the session identity ([6.1](#61-session-identity)).
 
 Response:
 
@@ -614,7 +738,7 @@ Response:
 }
 ```
 
-### 6.2 Leave Session
+### 6.3 Leave Session
 
 ```json
 {
@@ -628,7 +752,7 @@ Response:
 }
 ```
 
-### 6.3 Session Events
+### 6.4 Session Events
 
 When a client joins:
 
@@ -1152,7 +1276,10 @@ After a match:
 3. Matched members are **not** automatically joined to the session. They must
    send a `session/join` request with the provided session name. This gives
    clients time to transition (show a "matched" screen, load assets, etc.).
-4. The session name is server-generated and unique.
+4. The session name is server-generated and unique. It belongs to the pool's
+   namespace ([3.5](#35-namespaces)) — matched members are already bound to that
+   namespace by their connection — and uses the `"default"` instance. Because
+   the name is unique per match, members omit `instance` when joining.
 
 ### 7.10 Group Size
 
@@ -2333,7 +2460,9 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | ------------------------------ | --------- | ----- | ----------------------------------------- |
 | `auth.required`                | `client`  | false | Authentication required.                  |
 | `auth.failed`                  | `client`  | false | Authentication failed.                    |
+| `namespace.forbidden`          | `client`  | false | Requested namespace not granted.          |
 | `session.not_found`            | `session` | false | Session does not exist.                   |
+| `session.ambiguous_instance`   | `session` | false | Name already joined with another instance on this connection. |
 | `client.not_found`             | `message` | false | Target client not found.                  |
 | `topic.invalid`                | `topic`   | false | Invalid topic name.                       |
 | `topic.not_subscribed`         | `topic`   | false | Client not subscribed to topic.           |
@@ -2500,6 +2629,7 @@ Recommended JavaScript/TypeScript API surface:
 ```typescript
 const starfish = new StarfishClient({
   server: "wss://example.com/starfish",
+  namespace: "studio-42",   // isolation scope; defaults to "default"
   rtc: {
     enabled: true,
     mode: "auto",
@@ -2512,6 +2642,8 @@ const starfish = new StarfishClient({
 
 // Session
 await starfish.join("show-abc", { name: "projector-left", role: "visuals" })
+// Distinct instantiation of the same room name (e.g. per event):
+await starfish.join("show-abc", { instance: "2026-07-27-evening" })
 await starfish.leave()
 
 // Pools (auto mode -- the common case)
@@ -2619,6 +2751,11 @@ Servers MUST enforce the following:
    `pool/assign`. The server MUST reject `pool/assign` from non-matchmaker
    clients. The server MUST reject `pool/claim` from any client in an auto
    or delegated pool.
+10. Every session, pool, topic, and data-store lookup MUST be resolved within
+    the connection's effective namespace ([3.5](#35-namespaces)). A client MUST
+    NOT be able to observe, join, or address a session or pool in another
+    namespace. The namespace is fixed at the handshake and MUST NOT be derived
+    from any per-message field.
 
 ---
 
@@ -2635,6 +2772,8 @@ Recommended defaults:
 | Data value           | 256 KB     |
 | Topic name length    | 128 chars  |
 | Pool name length     | 128 chars  |
+| Namespace length     | 128 chars  |
+| Session instance length | 128 chars |
 | Pool attributes      | 8 KB       |
 | Client metadata      | 16 KB      |
 
@@ -2694,6 +2833,13 @@ peer-to-peer `media.map` control message (§18.4), and `media/*` events (§23.1)
 but does **not** change the frame envelope (§4) and does **not** increment `v`.
 Clients that do not understand the media plane ignore its optional fields and
 messages.
+
+**Namespaces and session instances** (§3.5, §6.1) are likewise an additive minor
+revision. They add the optional `hello.namespace` / `welcome.namespace` fields
+and the optional `session/join` `instance` field. Both default such that a
+client omitting them lands in the `"default"` namespace with the `"default"`
+instance — exactly the single-global-keyspace behavior of prior revisions — so
+the change is fully backwards compatible and does **not** increment `v`.
 
 ---
 
