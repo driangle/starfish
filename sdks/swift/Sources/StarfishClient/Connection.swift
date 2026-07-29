@@ -16,6 +16,8 @@ public final class Connection: @unchecked Sendable {
 
     // State from server.welcome
     public private(set) var clientId: String?
+    /// Effective isolation namespace assigned by the server (spec §3.5).
+    public private(set) var namespace: String?
     private var resumeToken: String?
     public private(set) var heartbeatInterval: TimeInterval = 15.0
     private var serverTime: Int?
@@ -134,6 +136,7 @@ public final class Connection: @unchecked Sendable {
         let welcome = try await sendAndWait(hello)
 
         clientId = welcome.payloadString("clientId")
+        namespace = welcome.payloadString("namespace") ?? namespace
         resumeToken = welcome.payloadString("resumeToken")
         if let hbInterval = welcome.payloadInt("heartbeatInterval") {
             heartbeatInterval = TimeInterval(hbInterval) / 1000.0
@@ -166,6 +169,12 @@ public final class Connection: @unchecked Sendable {
             ] as [String: Any]),
             "capabilities": AnyCodable(capabilities),
         ]
+
+        // Send the namespace only when set; the server defaults a missing
+        // namespace to "default" (spec §3.5).
+        if let namespace = options.namespace {
+            payload["namespace"] = AnyCodable(namespace)
+        }
 
         if let auth = options.auth {
             // Only include `token` when present -- a nil Optional<String> boxed as

@@ -116,6 +116,12 @@ public final class StarfishClient: @unchecked Sendable {
         connection.clientId
     }
 
+    /// The effective isolation namespace assigned by the server (spec §3.5), or
+    /// `nil` before the handshake completes.
+    public var namespace: String? {
+        connection.namespace
+    }
+
     /// Connect to the Starfish server.
     @discardableResult
     public func connect() async throws -> StarfishFrame {

@@ -291,6 +291,11 @@ public struct ReconnectOptions: Sendable {
 
 public struct StarfishClientOptions: Sendable {
     public var server: URL
+    /// Isolation namespace for this connection (spec §3.5). All sessions and
+    /// pools resolve within it. `nil` means the `"default"` namespace. The
+    /// effective namespace assigned by the server is available via
+    /// `StarfishClient.namespace`.
+    public var namespace: String?
     public var client: ClientIdentity?
     public var auth: AuthConfig?
     public var reconnect: ReconnectOptions?
@@ -301,6 +306,7 @@ public struct StarfishClientOptions: Sendable {
 
     public init(
         server: URL,
+        namespace: String? = nil,
         client: ClientIdentity? = nil,
         auth: AuthConfig? = nil,
         reconnect: ReconnectOptions? = nil,
@@ -308,6 +314,7 @@ public struct StarfishClientOptions: Sendable {
         rtc: RTCOptions? = nil
     ) {
         self.server = server
+        self.namespace = namespace
         self.client = client
         self.auth = auth
         self.reconnect = reconnect
@@ -323,12 +330,23 @@ public struct JoinOptions: Sendable {
     public var role: String?
     public var meta: [String: AnyCodable]?
     public var create: Bool?
+    /// Instantiation discriminator for the session name (spec §6.1). Lets a
+    /// stable session name be reused for distinct rooms over time. `nil` means
+    /// the `"default"` instance.
+    public var instance: String?
 
-    public init(name: String? = nil, role: String? = nil, meta: [String: AnyCodable]? = nil, create: Bool? = nil) {
+    public init(
+        name: String? = nil,
+        role: String? = nil,
+        meta: [String: AnyCodable]? = nil,
+        create: Bool? = nil,
+        instance: String? = nil
+    ) {
         self.name = name
         self.role = role
         self.meta = meta
         self.create = create
+        self.instance = instance
     }
 }
 

@@ -25,6 +25,17 @@ final class Session: @unchecked Sendable {
     }
 
     func join(session: String, options: JoinOptions? = nil) async throws -> StarfishFrame {
+        var payload: [String: AnyCodable] = [
+            "create": AnyCodable(options?.create ?? true),
+            "name": AnyCodable(options?.name ?? connection.clientId ?? "client"),
+            "role": AnyCodable(options?.role ?? "default"),
+            "meta": AnyCodable(options?.meta?.mapValues { $0.value } ?? [:] as [String: Any]),
+        ]
+        // Send instance only when set; the server defaults a missing instance to
+        // "default" (spec §6.1).
+        if let instance = options?.instance {
+            payload["instance"] = AnyCodable(instance)
+        }
         let frame = StarfishFrame(
             header: StarfishHeader(
                 id: connection.idGen.nextId(prefix: "join"),
@@ -33,12 +44,7 @@ final class Session: @unchecked Sendable {
                 kind: .request,
                 session: session
             ),
-            payload: [
-                "create": AnyCodable(options?.create ?? true),
-                "name": AnyCodable(options?.name ?? connection.clientId ?? "client"),
-                "role": AnyCodable(options?.role ?? "default"),
-                "meta": AnyCodable(options?.meta?.mapValues { $0.value } ?? [:] as [String: Any]),
-            ]
+            payload: payload
         )
 
         let response = try await connection.sendAndWait(frame)

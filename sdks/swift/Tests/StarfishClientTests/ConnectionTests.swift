@@ -29,6 +29,32 @@ final class ConnectionTests: XCTestCase {
         XCTAssertEqual(helloFrame?.header.kind, .request)
     }
 
+    func testHelloIncludesNamespaceWhenSet() async throws {
+        let mock = MockWebSocketTransport()
+        let options = StarfishClientOptions(
+            server: URL(string: "ws://localhost:8080/starfish")!,
+            namespace: "studio-42",
+            reconnect: ReconnectOptions(enabled: false),
+            webSocketFactory: { _ in mock }
+        )
+        let conn = Connection(options: options)
+
+        try await conn.connect()
+
+        let hello = mock.sentFrames.first { $0.header.method == "hello" }
+        XCTAssertEqual(hello?.payloadString("namespace"), "studio-42")
+        XCTAssertEqual(conn.namespace, "studio-42")
+    }
+
+    func testHelloOmitsNamespaceWhenUnset() async throws {
+        let (conn, mock) = makeMockConnection()
+
+        try await conn.connect()
+
+        let hello = mock.sentFrames.first { $0.header.method == "hello" }
+        XCTAssertNil(hello?.payloadString("namespace"))
+    }
+
     func testDisconnectSetsState() async throws {
         let (conn, _) = makeMockConnection()
         try await conn.connect()

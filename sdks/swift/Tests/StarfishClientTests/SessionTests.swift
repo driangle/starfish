@@ -47,6 +47,52 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(session.peers$.value.count, 1)
     }
 
+    func testJoinIncludesInstanceWhenSet() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "show", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "show", options: JoinOptions(instance: "2026-07-27-evening"))
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        XCTAssertEqual(joinFrame?.payloadString("instance"), "2026-07-27-evening")
+    }
+
+    func testJoinOmitsInstanceWhenUnset() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "room-1", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "room-1")
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        XCTAssertNil(joinFrame?.payloadString("instance"))
+    }
+
     func testRequireThrowsWithoutSession() {
         let mock = MockWebSocketTransport()
         let options = StarfishClientOptions(

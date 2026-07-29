@@ -36,6 +36,16 @@ final class MockWebSocketTransport: WebSocketTransport, @unchecked Sendable {
         // Auto-respond to handshake
         if let frame = try? decodeFrame(string),
            frame.header.resource == "client" && frame.header.method == "hello" {
+            var welcomePayload: [String: AnyCodable] = [
+                "clientId": AnyCodable("test-client-id"),
+                "resumeToken": AnyCodable("test-resume-token"),
+                "heartbeatInterval": AnyCodable(15000),
+                "serverTime": AnyCodable(Int(Date().timeIntervalSince1970 * 1000)),
+            ]
+            // Echo the declared namespace, mirroring the real server (spec §3.5).
+            if let namespace = frame.payloadString("namespace") {
+                welcomePayload["namespace"] = AnyCodable(namespace)
+            }
             let response = StarfishFrame(
                 header: StarfishHeader(
                     id: "welcome_1",
@@ -44,12 +54,7 @@ final class MockWebSocketTransport: WebSocketTransport, @unchecked Sendable {
                     kind: .response,
                     replyTo: frame.header.id
                 ),
-                payload: [
-                    "clientId": AnyCodable("test-client-id"),
-                    "resumeToken": AnyCodable("test-resume-token"),
-                    "heartbeatInterval": AnyCodable(15000),
-                    "serverTime": AnyCodable(Int(Date().timeIntervalSince1970 * 1000)),
-                ]
+                payload: welcomePayload
             )
             let json = try! encodeFrame(response)
             inject(json)
