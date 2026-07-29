@@ -156,7 +156,7 @@ func (s *sessionManager) leave(ctx context.Context) error {
 
 // handleFrame processes session-related events.
 func (s *sessionManager) handleFrame(f *Frame) {
-	if f.Header.Resource != "client" {
+	if f.Header.Resource != "session" {
 		return
 	}
 

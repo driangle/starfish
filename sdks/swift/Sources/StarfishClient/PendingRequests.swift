@@ -45,14 +45,20 @@ final class PendingRequests: @unchecked Sendable {
 
         timer?.cancel()
 
-        if frame.header.resource == "error" {
-            let message = frame.payloadString("message") ?? "Server error"
-            let code = frame.payloadString("code") ?? "SERVER_ERROR"
-            let retry = frame.payload?["retry"]?.value as? Bool
+        // Server error responses carry `status: "error"` and a nested `error`
+        // object `{ code, message, resource, retry }` (protocol §20). The
+        // frame's header resource is the originating resource (e.g. "session"),
+        // not "error", so detection keys off the payload status.
+        if frame.payloadString("status") == "error",
+           let errorObj = frame.payload?["error"]?.value as? [String: Any] {
+            let message = errorObj["message"] as? String ?? "Server error"
+            let code = errorObj["code"] as? String ?? "SERVER_ERROR"
+            let resource = errorObj["resource"] as? String ?? frame.header.resource
+            let retry = errorObj["retry"] as? Bool
             cont.resume(throwing: StarfishError(
                 code: .serverError,
                 message: message,
-                resource: frame.header.resource,
+                resource: resource,
                 retry: retry,
                 details: AnyCodable(["code": code] as [String: Any])
             ))

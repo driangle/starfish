@@ -14,7 +14,7 @@ func TestSessionManager_HandleClientConnected(t *testing.T) {
 	sm.mu.Unlock()
 
 	sm.handleFrame(&Frame{
-		Header: Header{Resource: "client", Method: "connected"},
+		Header: Header{Resource: "session", Method: "connected"},
 		Payload: map[string]any{
 			"client": map[string]any{
 				"id":   "client_2",
@@ -46,7 +46,7 @@ func TestSessionManager_HandleClientDisconnected(t *testing.T) {
 	sm.mu.Unlock()
 
 	sm.handleFrame(&Frame{
-		Header:  Header{Resource: "client", Method: "disconnected"},
+		Header:  Header{Resource: "session", Method: "disconnected"},
 		Payload: map[string]any{"clientId": "client_1"},
 	})
 
@@ -86,7 +86,7 @@ func TestJoinPayload_NilOptions(t *testing.T) {
 	}
 }
 
-func TestSessionManager_IgnoresNonClientFrames(t *testing.T) {
+func TestSessionManager_IgnoresNonSessionFrames(t *testing.T) {
 	conn := newConnection(&IDGenerator{}, newEventBus())
 	sm := newSessionManager(conn, &IDGenerator{})
 

@@ -11,6 +11,10 @@ export function uniqueSession(): string {
   return `sdk-test-${workerId}-${Date.now()}-${++counter}`;
 }
 
+export function uniqueNamespace(): string {
+  return `ns-${workerId}-${Date.now()}-${++counter}`;
+}
+
 export function createClient(name = "sdk-test", namespace?: string): StarfishClient {
   return new StarfishClient({
     server: SERVER_URL,

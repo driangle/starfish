@@ -66,7 +66,7 @@ func NewClient(opts ClientOptions) *Client {
 	c.clock = newClockManager(conn, idg)
 
 	// Register internal frame handlers
-	bus.on(EventFilter{Resource: "client"}, c.session.handleFrame)
+	bus.on(EventFilter{Resource: "session"}, c.session.handleFrame)
 	bus.on(EventFilter{Resource: "presence"}, c.presence.handleFrame)
 	bus.on(EventFilter{Resource: "topic"}, c.topics.handleFrame)
 

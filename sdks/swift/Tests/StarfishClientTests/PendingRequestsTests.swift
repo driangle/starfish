@@ -35,14 +35,21 @@ final class PendingRequestsTests: XCTestCase {
 
         try? await Task.sleep(nanoseconds: 50_000_000)
 
+        // Real server error frames carry the originating resource in the header
+        // (not "error"), `status: "error"`, and a nested `error` object.
         let errorFrame = StarfishFrame(
             header: StarfishHeader(
-                id: "err_1", resource: "error", method: "error", kind: .response,
+                id: "err_1", resource: "session", method: "join", kind: .response,
                 replyTo: "msg_2"
             ),
             payload: [
-                "code": AnyCodable("SERVER_ERROR"),
-                "message": AnyCodable("Something went wrong"),
+                "status": AnyCodable("error"),
+                "error": AnyCodable([
+                    "code": "session.ambiguous_instance",
+                    "message": "Something went wrong",
+                    "resource": "session",
+                    "retry": false,
+                ] as [String: Any]),
             ]
         )
         _ = pending.resolve(frame: errorFrame)
@@ -53,6 +60,8 @@ final class PendingRequestsTests: XCTestCase {
         } catch {
             let starfishError = error as! StarfishError
             XCTAssertEqual(starfishError.code, .serverError)
+            let code = (starfishError.details?.value as? [String: Any])?["code"] as? String
+            XCTAssertEqual(code, "session.ambiguous_instance")
         }
     }
 
