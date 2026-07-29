@@ -9,9 +9,13 @@ import (
 // JoinOptions configures a session join request.
 type JoinOptions struct {
 	Create bool
-	Name   string
-	Role   string
-	Meta   map[string]any
+	// Instance is the instantiation discriminator for the session name (§6.1).
+	// It lets a stable session name be reused for distinct rooms over time.
+	// Empty means the "default" instance.
+	Instance string
+	Name     string
+	Role     string
+	Meta     map[string]any
 }
 
 // JoinResult is the server's response to a session join.
@@ -36,24 +40,35 @@ func newSessionManager(conn *connection, idg *IDGenerator) *sessionManager {
 	}
 }
 
+// joinPayload builds the session.join request payload, including only the
+// fields that are set. A missing instance defaults to "default" server-side (§6.1).
+func joinPayload(opts *JoinOptions) map[string]any {
+	payload := map[string]any{}
+	if opts == nil {
+		return payload
+	}
+	if opts.Create {
+		payload["create"] = true
+	}
+	if opts.Instance != "" {
+		payload["instance"] = opts.Instance
+	}
+	if opts.Name != "" {
+		payload["name"] = opts.Name
+	}
+	if opts.Role != "" {
+		payload["role"] = opts.Role
+	}
+	if opts.Meta != nil {
+		payload["meta"] = opts.Meta
+	}
+	return payload
+}
+
 // join sends a session.join request and returns the result.
 func (s *sessionManager) join(ctx context.Context, session string, opts *JoinOptions) (*JoinResult, error) {
 	ts := time.Now().UnixMilli()
-	payload := map[string]any{}
-	if opts != nil {
-		if opts.Create {
-			payload["create"] = true
-		}
-		if opts.Name != "" {
-			payload["name"] = opts.Name
-		}
-		if opts.Role != "" {
-			payload["role"] = opts.Role
-		}
-		if opts.Meta != nil {
-			payload["meta"] = opts.Meta
-		}
-	}
+	payload := joinPayload(opts)
 
 	frame := &Frame{
 		Header: Header{

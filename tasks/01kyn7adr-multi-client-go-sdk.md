@@ -1,7 +1,7 @@
 ---
 title: "Multi-client: Go SDK namespace + instance"
 id: "01kyn7adr"
-status: pending
+status: completed
 priority: high
 effort: small
 type: feature
@@ -10,6 +10,7 @@ parent: "01kwyst3n"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "golang"]
 created_at: "2026-07-28"
+completed_at: 2026-07-29
 ---
 
 # Multi-client: Go SDK namespace + instance
@@ -27,13 +28,18 @@ from the welcome. Both default so existing usage is unaffected.
 
 ## Tasks
 
-- [ ] Add a `Namespace` client option; send it in the `client/hello` payload
-      (default `"default"` / omit).
-- [ ] Parse the effective `namespace` from the welcome; expose it on the client.
-- [ ] Add an `instance` option to Join; send it in the `session/join` payload.
-- [ ] Map `namespace.forbidden` and `session.ambiguous_instance` to typed errors.
-- [ ] Update doc comments / examples.
-- [ ] Unit tests for hello/join payload shaping and welcome namespace parsing.
+- [x] Add `ClientOptions.Namespace`; send it in the `client/hello` payload
+      (omitted when unset; server defaults to `"default"`). Not resent on resume.
+- [x] Parse the effective `namespace` from the welcome (`WelcomePayload.Namespace`);
+      store it and expose `Client.Namespace()` (updated on fresh + resume handshakes).
+- [x] Add `JoinOptions.Instance`; send it in the `session/join` payload only when set.
+- [x] Map `namespace.forbidden` and `session.ambiguous_instance` to typed errors —
+      handled centrally: `ParseWelcome` and `sendAndWait` already return
+      `*StarfishError` keyed by `error.code`, so both surface without special code.
+- [x] Doc comments on `ClientOptions.Namespace`, `JoinOptions.Instance`, and
+      `Client.Namespace()` (README is a stub; godoc is the API doc).
+- [x] Unit tests: `handshake_test.go` (hello namespace present/omitted, welcome
+      parse) + `session_test.go` (`joinPayload` instance present/omitted/nil). 6 new.
 
 ## Acceptance Criteria
 

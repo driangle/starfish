@@ -59,6 +59,33 @@ func TestSessionManager_HandleClientDisconnected(t *testing.T) {
 	}
 }
 
+func TestJoinPayload_IncludesInstance(t *testing.T) {
+	payload := joinPayload(&JoinOptions{Create: true, Instance: "2026-07-27-evening"})
+
+	if payload["instance"] != "2026-07-27-evening" {
+		t.Errorf("instance = %v, want 2026-07-27-evening", payload["instance"])
+	}
+	if payload["create"] != true {
+		t.Errorf("create = %v, want true", payload["create"])
+	}
+}
+
+func TestJoinPayload_OmitsInstanceWhenUnset(t *testing.T) {
+	payload := joinPayload(&JoinOptions{Create: true})
+
+	if _, ok := payload["instance"]; ok {
+		t.Errorf("instance should be omitted when unset, got %v", payload["instance"])
+	}
+}
+
+func TestJoinPayload_NilOptions(t *testing.T) {
+	payload := joinPayload(nil)
+
+	if len(payload) != 0 {
+		t.Errorf("expected empty payload for nil options, got %v", payload)
+	}
+}
+
 func TestSessionManager_IgnoresNonClientFrames(t *testing.T) {
 	conn := newConnection(&IDGenerator{}, newEventBus())
 	sm := newSessionManager(conn, &IDGenerator{})

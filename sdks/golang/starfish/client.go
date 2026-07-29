@@ -14,6 +14,7 @@ type Client struct {
 
 	state       ConnectionState
 	clientID    string
+	namespace   string
 	resumeToken string
 
 	conn      *connection
@@ -131,6 +132,7 @@ func (c *Client) Connect(ctx context.Context) error {
 
 	c.mu.Lock()
 	c.clientID = welcome.ClientID
+	c.namespace = welcome.Namespace
 	c.resumeToken = welcome.ResumeToken
 	c.mu.Unlock()
 
@@ -291,6 +293,14 @@ func (c *Client) ClientID() string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.clientID
+}
+
+// Namespace returns the effective isolation namespace assigned by the server
+// (§3.5), or "" before the handshake completes.
+func (c *Client) Namespace() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.namespace
 }
 
 // State returns the current connection state.
@@ -486,6 +496,7 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 
 		c.mu.Lock()
 		c.clientID = welcome.ClientID
+		c.namespace = welcome.Namespace
 		c.resumeToken = welcome.ResumeToken
 		c.mu.Unlock()
 

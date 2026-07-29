@@ -1,3 +1,241 @@
 # Starfish Go SDK
 
-Go client library for the Starfish protocol.
+Go client library for the [Starfish](../../protocol/spec/starfish-v0.1.md) real-time
+communication protocol — sessions, pub/sub topics, direct messaging, presence,
+shared data, and an optional WebRTC data/media plane over a single WebSocket
+control plane.
+
+## Installation
+
+```bash
+go get github.com/driangle/starfish/sdks/golang
+```
+
+```go
+import "github.com/driangle/starfish/sdks/golang/starfish"
+```
+
+Requires Go 1.26+.
+
+## Quick start
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/driangle/starfish/sdks/golang/starfish"
+)
+
+func main() {
+	ctx := context.Background()
+
+	client := starfish.NewClient(starfish.ClientOptions{
+		Server: "ws://localhost:8080/starfish",
+		Client: &starfish.ClientIdentity{Name: "projector-left", Role: "visuals"},
+	})
+
+	if err := client.Connect(ctx); err != nil {
+		log.Fatal(err)
+	}
+	defer client.Disconnect()
+
+	if _, err := client.Join(ctx, "show-abc", &starfish.JoinOptions{Create: true}); err != nil {
+		log.Fatal(err)
+	}
+
+	// Receive on a topic...
+	client.Subscribe(ctx, "lights")
+	client.On(starfish.EventFilter{Topic: "lights"}, func(f *starfish.Frame) {
+		log.Printf("lights: %v", f.Payload)
+	})
+
+	// ...and publish to it.
+	client.Publish(ctx, "lights", map[string]any{"cue": "blackout"}, nil)
+}
+```
+
+Every network call takes a `context.Context` for cancellation and timeouts.
+
+## Connecting
+
+```go
+client := starfish.NewClient(starfish.ClientOptions{
+	Server:    "ws://localhost:8080/starfish",
+	Namespace: "studio-42",                       // isolation scope (see below)
+	Client:    &starfish.ClientIdentity{Name: "cam", Role: "sensor"},
+	Auth:      &starfish.AuthOptions{Type: "token", Token: "…"}, // optional
+	Reconnect: &starfish.ReconnectOptions{Enabled: true},        // optional
+	RTC:       &starfish.RTCOptions{},                           // optional WebRTC
+})
+
+err := client.Connect(ctx)
+```
+
+Observe connection state (`Disconnected`, `Connecting`, `Connected`,
+`Reconnecting`):
+
+```go
+client.OnConnectionChange(func(s starfish.ConnectionState) {
+	log.Printf("connection: %s", s)
+})
+```
+
+Reconnection is automatic when `Reconnect.Enabled` is set; the client restores
+its session, pool, topic, and presence memberships via a resume token.
+
+## Namespaces and session instances
+
+A **namespace** isolates your sessions and pools from everyone else's — the same
+session name in two namespaces is two different rooms. Set it once at
+construction; the effective namespace assigned by the server is on
+`client.Namespace()`.
+
+An **instance** lets a stable session name be reused for distinct rooms over time
+(e.g. one per event), without renaming.
+
+```go
+client := starfish.NewClient(starfish.ClientOptions{
+	Server:    "ws://localhost:8080/starfish",
+	Namespace: "studio-42",
+})
+_ = client.Connect(ctx)
+log.Println(client.Namespace()) // "studio-42"
+
+// A fresh instantiation of the same room name:
+client.Join(ctx, "main-stage", &starfish.JoinOptions{
+	Create:   true,
+	Instance: "2026-07-27-evening",
+})
+```
+
+Both default when omitted (`"default"` namespace, `"default"` instance), so
+single-tenant apps need not set either.
+
+## Sessions
+
+```go
+result, err := client.Join(ctx, "show-abc", &starfish.JoinOptions{
+	Create: true,
+	Name:   "dancer-1",
+	Role:   "performer",
+	Meta:   map[string]any{"color": "red"},
+})
+// result.Clients is the current roster.
+
+client.Clients() // everyone in the session
+client.Peers()   // everyone except you
+
+client.Leave(ctx)
+```
+
+## Topics (pub/sub)
+
+```go
+client.Subscribe(ctx, "pose")
+client.Publish(ctx, "pose", map[string]any{"x": 0.4, "y": 0.8}, nil)
+client.Unsubscribe(ctx, "pose")
+```
+
+## Direct messaging & broadcast
+
+```go
+client.Send(ctx, "client_b912", map[string]any{"gesture": "freeze"}, nil)
+client.SendMulti(ctx, []string{"a", "b"}, map[string]any{"cue": "go"}, nil)
+client.Broadcast(ctx, map[string]any{"cue": "start"}, nil)
+
+client.OnMessage(func(f *starfish.Frame) {
+	log.Printf("from %s: %v", f.Header.From, f.Payload)
+})
+```
+
+## Presence
+
+Ephemeral, full-replace per-client state scoped to the session:
+
+```go
+client.SetPresence(ctx, map[string]any{"x": 0.4, "y": 0.8})
+
+client.OnPresence(func(f *starfish.Frame) { /* someone updated */ })
+client.Presence("client_b912") // one peer's presence
+client.PresenceAll()           // everyone's
+```
+
+## Shared data
+
+Server-authoritative key/value state with optimistic concurrency:
+
+```go
+res, err := client.Save(ctx, &starfish.SaveOptions{
+	Key:   "score",
+	Scope: starfish.ScopeSession, // or ScopeSelf
+	Op:    starfish.OpReplace,    // OpMerge, OpCounterAdd, OpSetAdd, …
+	Data:  12,
+})
+// res.Version is the new monotonic version.
+
+got, err := client.Get(ctx, &starfish.GetOptions{Key: "score", Scope: starfish.ScopeSession})
+
+client.OnDataChanged(func(f *starfish.Frame) { /* a value changed */ })
+```
+
+## Events
+
+`On` subscribes to any frame matching a filter; the returned `Unsubscribe`
+removes the handler.
+
+```go
+unsub := client.On(starfish.EventFilter{Resource: "session", Method: "connected"},
+	func(f *starfish.Frame) { log.Printf("joined: %v", f.Payload) })
+defer unsub()
+```
+
+## Clock sync
+
+```go
+client.ClockSync(ctx)     // samples round-trip offset
+now := client.ClockNow()  // estimated server time (ms)
+off := client.ClockOffset()
+```
+
+## WebRTC (optional)
+
+Set `RTC` in `ClientOptions` to enable peer-to-peer data channels; low-latency
+messages and topic fanout then travel directly between peers with WebSocket
+fallback. See `ConnectRTC`, `RTCSend`, `RTCPeers`, and the media-plane API on
+`Client.Media`.
+
+## Error handling
+
+Protocol errors are returned as `*starfish.StarfishError` with a machine-readable
+`Code` (e.g. `session.not_found`, `namespace.forbidden`,
+`session.ambiguous_instance`, `data.conflict`):
+
+```go
+if _, err := client.Join(ctx, "show-abc", nil); err != nil {
+	var sfErr *starfish.StarfishError
+	if errors.As(err, &sfErr) {
+		switch sfErr.Code {
+		case "session.not_found":
+			// pass Create: true to create it
+		case "namespace.forbidden":
+			// the server's authenticator denied this namespace
+		}
+	}
+}
+```
+
+## API reference
+
+Full API documentation is available via `go doc`:
+
+```bash
+go doc github.com/driangle/starfish/sdks/golang/starfish
+go doc github.com/driangle/starfish/sdks/golang/starfish.Client
+```
+
+## License
+
+MIT

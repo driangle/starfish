@@ -92,7 +92,13 @@ func DefaultReconnectOptions() ReconnectOptions {
 
 // ClientOptions configures a StarfishClient.
 type ClientOptions struct {
-	Server    string
+	Server string
+
+	// Namespace is the isolation scope for this connection (§3.5). All sessions
+	// and pools resolve within it. Empty means the "default" namespace. The
+	// effective namespace assigned by the server is available via Client.Namespace.
+	Namespace string
+
 	Client    *ClientIdentity
 	Auth      *AuthOptions
 	Reconnect *ReconnectOptions

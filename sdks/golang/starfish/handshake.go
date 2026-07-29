@@ -5,6 +5,7 @@ import "time"
 // HelloPayload is sent by the client during the initial handshake.
 type HelloPayload struct {
 	Versions    []int           `json:"versions"`
+	Namespace   string          `json:"namespace,omitempty"`
 	Client      *ClientIdentity `json:"client,omitempty"`
 	Auth        *AuthOptions    `json:"auth,omitempty"`
 	ResumeToken string          `json:"resumeToken,omitempty"`
@@ -15,6 +16,7 @@ type WelcomePayload struct {
 	Status            string `json:"status"`
 	Version           int    `json:"version"`
 	ClientID          string `json:"clientId"`
+	Namespace         string `json:"namespace"`
 	ResumeToken       string `json:"resumeToken"`
 	ResumeTimeout     int    `json:"resumeTimeout"`
 	ServerTime        int64  `json:"serverTime"`
@@ -63,6 +65,11 @@ func NewHelloFrame(gen *IDGenerator, opts *ClientOptions) *Frame {
 			"type":  auth.Type,
 			"token": auth.Token,
 		},
+	}
+	// Send the namespace only when set; the server defaults a missing namespace
+	// to "default" (§3.5).
+	if opts.Namespace != "" {
+		payload["namespace"] = opts.Namespace
 	}
 
 	return &Frame{
@@ -123,6 +130,9 @@ func ParseWelcome(f *Frame) (*WelcomePayload, *StarfishError) {
 	}
 	if v, ok := f.Payload["clientId"].(string); ok {
 		w.ClientID = v
+	}
+	if v, ok := f.Payload["namespace"].(string); ok {
+		w.Namespace = v
 	}
 	if v, ok := f.Payload["resumeToken"].(string); ok {
 		w.ResumeToken = v
