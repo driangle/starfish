@@ -10,7 +10,7 @@ import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
 import type { Topics } from "./topics.js";
-import type { Observable, Unsubscribe } from "./emitter.js";
+import type { ReadonlyObservable, Unsubscribe } from "./emitter.js";
 import { MediaPublisher, type ResolvedScope } from "./media-publisher.js";
 import { MediaReceiver } from "./media-receiver.js";
 
@@ -39,7 +39,7 @@ export class Media {
   }
 
   /** Reactive list of inbound remote streams. */
-  get remote$(): Observable<RemoteStream[]> {
+  get remote$(): ReadonlyObservable<RemoteStream[]> {
     return this.receiver.remote$;
   }
 

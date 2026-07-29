@@ -3,7 +3,7 @@ import type { PoolEnterOptions, PoolMatchedEvent, PoolMember } from "./pool-type
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
-import { Observable, EventStream } from "./emitter.js";
+import { Observable, EventStream, type ReadonlyObservable } from "./emitter.js";
 
 export class Pool {
   private connection: Connection;
@@ -11,7 +11,7 @@ export class Pool {
   private currentPool: string | null = null;
   private membersMap = new Map<string, PoolMember>();
 
-  readonly members$ = new Observable<PoolMember[]>([]);
+  private readonly _members$ = new Observable<PoolMember[]>([]);
   readonly matched$ = new EventStream<PoolMatchedEvent>();
   readonly proposal$ = new EventStream<{
     pool: string;
@@ -23,6 +23,11 @@ export class Pool {
   constructor(connection: Connection, session: Session) {
     this.connection = connection;
     this.session = session;
+  }
+
+  /** Read-only view of the current pool's members. */
+  get members$(): ReadonlyObservable<PoolMember[]> {
+    return this._members$;
   }
 
   async enter(poolName: string, options: PoolEnterOptions): Promise<StarfishFrame> {
@@ -61,7 +66,7 @@ export class Pool {
       for (const member of response.payload.members as PoolMember[]) {
         this.membersMap.set(member.id, member);
       }
-      this.members$.set([...this.membersMap.values()]);
+      this._members$.set([...this.membersMap.values()]);
     }
 
     return response;
@@ -125,13 +130,13 @@ export class Pool {
       case "member-joined": {
         const member = frame.payload!.member as PoolMember;
         this.membersMap.set(member.id, member);
-        this.members$.set([...this.membersMap.values()]);
+        this._members$.set([...this.membersMap.values()]);
         break;
       }
       case "member-left": {
         const memberId = frame.payload!.memberId as string;
         this.membersMap.delete(memberId);
-        this.members$.set([...this.membersMap.values()]);
+        this._members$.set([...this.membersMap.values()]);
         break;
       }
       case "matched":
@@ -173,7 +178,7 @@ export class Pool {
   private clearState(): void {
     this.currentPool = null;
     this.membersMap.clear();
-    this.members$.set([]);
+    this._members$.set([]);
   }
 
   private requireSession(): string {

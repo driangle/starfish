@@ -4,7 +4,7 @@ import type {
   Publication,
   RemoteStream,
   ClientInfo,
-  Observable,
+  ReadonlyObservable,
   Unsubscribe,
 } from "@driangle/starfish-client";
 import type { MediaOptions, RemoteVideo, P5Instance } from "./types.js";
@@ -13,7 +13,7 @@ import { domVideoFactory, type RemoteVideoFactory, type RemoteVideoHandle } from
 /** The slice of `StarfishClient` the media plane needs — keeps this module testable. */
 interface MediaCapableClient {
   readonly clientId: string | null;
-  readonly peers$: Observable<ClientInfo[]>;
+  readonly peers$: ReadonlyObservable<ClientInfo[]>;
   connectRTC(peerId: string): Promise<void>;
   readonly media: {
     share(stream: MediaStreamLike, opts?: ShareOptions): Publication;

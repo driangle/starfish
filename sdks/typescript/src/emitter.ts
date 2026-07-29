@@ -11,7 +11,18 @@
  */
 export type Unsubscribe = () => void;
 
-export class Observable<T> {
+/**
+ * The read-only public view of an {@link Observable}: subscribers can read the
+ * current `value` and `subscribe` to changes, but cannot mutate it. Public SDK
+ * state (`connection$`, `peers$`, `presence$`, `members$`, …) is exposed through
+ * this type so consumers can't `set()` internal state and desync the client.
+ */
+export interface ReadonlyObservable<T> {
+  readonly value: T;
+  subscribe(callback: (value: T) => void): Unsubscribe;
+}
+
+export class Observable<T> implements ReadonlyObservable<T> {
   private listeners = new Set<(value: T) => void>();
   private current: T;
 
