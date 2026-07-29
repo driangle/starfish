@@ -1,11 +1,12 @@
 ---
 id: "01kyfabfb"
 title: "Fix reactive stream subscription leaks in TS SDK"
-status: pending
+status: completed
 priority: high
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "bug", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-07-29
 ---
 
 # Fix reactive stream subscription leaks in TS SDK
@@ -24,15 +25,44 @@ grow listeners unboundedly. They are also inconsistent with the memoized `topic$
 
 ## Tasks
 
-- [ ] Memoize `messagesFrom$` by `peerId` (cache the derived stream) OR return a
+- [x] Memoize `messagesFrom$` by `peerId` (cache the derived stream) OR return a
       disposable whose unsubscribe also tears down the internal bridge subscription
-- [ ] Apply the same fix to `events$(filter)` (keyed by a stable filter key, or
+- [x] Apply the same fix to `events$(filter)` (keyed by a stable filter key, or
       disposable)
-- [ ] Audit `topic$`/`key$` and any other `$` accessors for the same lifecycle wart
+- [x] Audit `topic$`/`key$` and any other `$` accessors for the same lifecycle wart
       (e.g. `subscribe(topic, cb)` callbacks not removed on `unsubscribe`)
-- [ ] Add a regression test that calling the accessor N times does not accumulate N
+- [x] Add a regression test that calling the accessor N times does not accumulate N
       listeners on the parent stream (and that emissions still reach subscribers)
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+
+## Resolution
+
+Chose **memoization** (over disposables) so all four `$` accessors share one
+identity/lifecycle model.
+
+- `messagesFrom$(peerId)` now caches derived streams in a `peerStreams` map and
+  creates exactly one bridge subscription per distinct peer, lazily
+  (`messaging.ts`).
+- `events$(filter)` caches by a stable, order-independent `filterKey` (fields
+  joined with a `\x00` delimiter) in a `filteredStreams` map; one bridge per
+  distinct filter (`events.ts`). `events$()` with no filter still returns the
+  shared parent stream.
+- Regression tests added: `src/messaging.test.ts` (`messagesFrom$` block) and new
+  `src/events.test.ts` assert memoized identity, one bridge listener per distinct
+  key, no listener accumulation across 50 repeated calls, and correct delivery.
+
+**Audit findings:**
+
+- `topic$` (`topics.ts`) and `key$` (`data.ts`) were already memoized via a
+  `Map`, so repeated accessor calls add no listeners — already consistent with
+  the fixed accessors. No change needed.
+- Separate pre-existing wart, **also fixed in this session**: `Topics.subscribe`
+  registered the optional convenience `callback` on the memoized `topic$` stream
+  but never removed it, so `unsubscribe(topic)` left it attached. Fixed by tracking
+  those teardown handles per topic (`topicCallbacks` map) and detaching them in
+  `unsubscribe(topic)` — tying the convenience callback's lifetime to the topic
+  subscription. User-owned `topic$(topic).subscribe(...)` handles are left intact
+  (caller-managed). Regression tests added in `src/topics.test.ts`.
 
 ## Acceptance Criteria
 

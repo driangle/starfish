@@ -4,7 +4,7 @@ import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
 import { selectTransport, type RTCState } from "./transport.js";
 import { nextId } from "./id.js";
-import { EventStream } from "./emitter.js";
+import { EventStream, type Unsubscribe } from "./emitter.js";
 import { validateTopicName } from "./limits.js";
 
 export class Topics {
@@ -14,6 +14,10 @@ export class Topics {
   private topicStreams = new Map<string, EventStream<StarfishFrame>>();
   private subscriptions = new Set<string>();
   private topicPeers = new Map<string, Set<string>>();
+  // Teardown handles for callbacks wired via subscribe(topic, cb). Their lifetime
+  // is tied to the topic subscription, so unsubscribe(topic) detaches them from
+  // the memoized topic$ stream instead of leaking them there forever.
+  private topicCallbacks = new Map<string, Set<Unsubscribe>>();
 
   constructor(connection: Connection, session: Session, rtc: RTC | null = null) {
     this.connection = connection;
@@ -43,7 +47,13 @@ export class Topics {
     this.subscriptions.add(topic);
 
     if (callback) {
-      this.topic$(topic).subscribe(callback);
+      const unsub = this.topic$(topic).subscribe(callback);
+      let handles = this.topicCallbacks.get(topic);
+      if (!handles) {
+        handles = new Set();
+        this.topicCallbacks.set(topic, handles);
+      }
+      handles.add(unsub);
     }
 
     return response;
@@ -65,6 +75,12 @@ export class Topics {
     this.connection.send(frame);
     this.subscriptions.delete(topic);
     this.topicPeers.delete(topic);
+
+    const handles = this.topicCallbacks.get(topic);
+    if (handles) {
+      for (const unsub of handles) unsub();
+      this.topicCallbacks.delete(topic);
+    }
   }
 
   publish(topic: string, payload: any, options?: HeaderOptions): void {

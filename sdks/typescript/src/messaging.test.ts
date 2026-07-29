@@ -3,7 +3,20 @@ import { Messaging } from "./messaging.js";
 import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
 import type { RTC } from "./rtc.js";
+import type { EventStream } from "./emitter.js";
+import type { StarfishFrame } from "./types.js";
 import { resetIdCounter } from "./id.js";
+
+/** Peek at an EventStream's private listener set for leak assertions. */
+function listenerCount(stream: EventStream<unknown>): number {
+  return (stream as unknown as { listeners: Set<unknown> }).listeners.size;
+}
+
+function messageFrom(peerId: string): StarfishFrame {
+  return {
+    header: { id: "m", resource: "message", method: "message", kind: "event", from: peerId },
+  } as StarfishFrame;
+}
 
 function mockConnection(): Connection {
   return {
@@ -125,6 +138,61 @@ describe("Messaging", () => {
     const messaging = new Messaging(conn, mockSession(null));
 
     expect(() => messaging.broadcast({})).toThrow("Not in a session");
+  });
+
+  describe("messagesFrom$", () => {
+    it("returns the same stream for the same peer (memoized identity)", () => {
+      const messaging = new Messaging(mockConnection(), mockSession());
+      expect(messaging.messagesFrom$("alice")).toBe(messaging.messagesFrom$("alice"));
+      expect(messaging.messagesFrom$("alice")).not.toBe(messaging.messagesFrom$("bob"));
+    });
+
+    it("does not accumulate listeners on messages$ across repeated calls", () => {
+      const messaging = new Messaging(mockConnection(), mockSession());
+      const before = listenerCount(messaging.messages$);
+
+      for (let i = 0; i < 50; i++) {
+        messaging.messagesFrom$("alice");
+      }
+
+      // One bridge listener for the single distinct peer, regardless of call count.
+      expect(listenerCount(messaging.messages$)).toBe(before + 1);
+    });
+
+    it("adds one bridge listener per distinct peer", () => {
+      const messaging = new Messaging(mockConnection(), mockSession());
+      const before = listenerCount(messaging.messages$);
+
+      messaging.messagesFrom$("alice");
+      messaging.messagesFrom$("bob");
+      messaging.messagesFrom$("alice");
+
+      expect(listenerCount(messaging.messages$)).toBe(before + 2);
+    });
+
+    it("still delivers matching frames to subscribers after memoization", () => {
+      const messaging = new Messaging(mockConnection(), mockSession());
+      const received = vi.fn();
+      messaging.messagesFrom$("alice").subscribe(received);
+
+      messaging.messages$.emit(messageFrom("alice"));
+      messaging.messages$.emit(messageFrom("bob"));
+      messaging.messages$.emit(messageFrom("alice"));
+
+      expect(received).toHaveBeenCalledTimes(2);
+    });
+
+    it("delivers each frame once even when the accessor was called repeatedly", () => {
+      const messaging = new Messaging(mockConnection(), mockSession());
+      const received = vi.fn();
+      messaging.messagesFrom$("alice"); // extra calls must not create extra bridges
+      messaging.messagesFrom$("alice");
+      messaging.messagesFrom$("alice").subscribe(received);
+
+      messaging.messages$.emit(messageFrom("alice"));
+
+      expect(received).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("transport selection", () => {

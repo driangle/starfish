@@ -12,6 +12,7 @@ export class Messaging {
   private rtc: RTC | null;
 
   readonly messages$ = new EventStream<StarfishFrame>();
+  private peerStreams = new Map<string, EventStream<StarfishFrame>>();
 
   constructor(connection: Connection, session: Session, rtc: RTC | null = null) {
     this.connection = connection;
@@ -26,12 +27,19 @@ export class Messaging {
   }
 
   messagesFrom$(peerId: string): EventStream<StarfishFrame> {
-    const filtered = new EventStream<StarfishFrame>();
-    this.messages$.subscribe((frame) => {
-      if (frame.header.from === peerId) {
-        filtered.emit(frame);
-      }
-    });
+    let filtered = this.peerStreams.get(peerId);
+    if (!filtered) {
+      filtered = new EventStream<StarfishFrame>();
+      this.peerStreams.set(peerId, filtered);
+      // One bridge subscription per peer, created lazily and kept for the
+      // lifetime of the memoized stream — so repeated calls don't accumulate
+      // listeners on messages$. Mirrors topic$/key$ identity semantics.
+      this.messages$.subscribe((frame) => {
+        if (frame.header.from === peerId) {
+          filtered!.emit(frame);
+        }
+      });
+    }
     return filtered;
   }
 

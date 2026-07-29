@@ -132,6 +132,53 @@ describe("Topics", () => {
     ).rejects.toThrow("Not in a session");
   });
 
+  it("unsubscribe() detaches callbacks wired via subscribe(topic, cb)", async () => {
+    const conn = mockConnection();
+    const topics = new Topics(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue(subResponse());
+
+    const callback = vi.fn();
+    await topics.subscribe("chat", callback);
+
+    topics.handleFrame(topicMsg("chat", { text: "before" }));
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    await topics.unsubscribe("chat");
+
+    topics.handleFrame(topicMsg("chat", { text: "after" }));
+    expect(callback).toHaveBeenCalledTimes(1); // no further deliveries
+  });
+
+  it("unsubscribe() does not accumulate callbacks on topic$ across re-subscribes", async () => {
+    const conn = mockConnection();
+    const topics = new Topics(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue(subResponse());
+
+    const stream = topics.topic$("chat") as unknown as { listeners: Set<unknown> };
+    const before = stream.listeners.size;
+
+    for (let i = 0; i < 5; i++) {
+      await topics.subscribe("chat", vi.fn());
+      await topics.unsubscribe("chat");
+    }
+
+    expect(stream.listeners.size).toBe(before);
+  });
+
+  it("unsubscribe() leaves user-owned topic$ subscriptions intact", async () => {
+    const conn = mockConnection();
+    const topics = new Topics(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue(subResponse());
+
+    const ownCallback = vi.fn();
+    topics.topic$("chat").subscribe(ownCallback); // subscribed directly, not via subscribe()
+    await topics.subscribe("chat", vi.fn());
+    await topics.unsubscribe("chat");
+
+    topics.handleFrame(topicMsg("chat", { text: "hi" }));
+    expect(ownCallback).toHaveBeenCalledTimes(1);
+  });
+
   it("publish() sends topic.publish with payload", () => {
     const conn = mockConnection();
     new Topics(conn, mockSession()).publish("chat", { text: "hello" });
