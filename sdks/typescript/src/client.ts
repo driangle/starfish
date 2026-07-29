@@ -93,6 +93,9 @@ export class StarfishClient {
   get clientId(): string | null {
     return this.connection.clientId;
   }
+  get namespace(): string | null {
+    return this.connection.namespace;
+  }
   async connect(): Promise<void> {
     await this.connection.connect();
   }
@@ -168,10 +171,7 @@ export class StarfishClient {
   }
   private rtcOrThrow(): RTC {
     if (this._rtc) return this._rtc;
-    throw new StarfishError(
-      "RTC_NOT_ENABLED",
-      "RTC is not enabled. Provide rtc options in StarfishClientOptions.",
-    );
+    throw new StarfishError("RTC_NOT_ENABLED", "RTC is not enabled. Set rtc options.");
   }
   get rtcPeers$(): Observable<RTCPeerInfo[]> | null {
     return this._rtc?.rtcPeers$ ?? null;

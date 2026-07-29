@@ -4,8 +4,16 @@ import type { StarfishServer } from "./starfish_server.js";
 import { PresenceThrottle } from "./presence.js";
 import { DataStore } from "./data_store.js";
 
+export type SessionIdentity = {
+  namespace: string;
+  name: string;
+  instance: string;
+};
+
 export class Session {
+  readonly namespace: string;
   readonly name: string;
+  readonly instance: string;
   readonly data = new DataStore();
   private clients = new Map<string, Client>();
   private topics = new Map<string, Map<string, Client>>();
@@ -13,8 +21,10 @@ export class Session {
   private presence: PresenceThrottle;
   private presenceData = new Map<string, unknown>();
 
-  constructor(name: string, hub: StarfishServer) {
-    this.name = name;
+  constructor(identity: SessionIdentity, hub: StarfishServer) {
+    this.namespace = identity.namespace;
+    this.name = identity.name;
+    this.instance = identity.instance;
     this.presence = new PresenceThrottle(this, hub);
   }
 

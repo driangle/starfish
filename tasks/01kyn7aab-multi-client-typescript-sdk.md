@@ -1,7 +1,7 @@
 ---
 title: "Multi-client: TypeScript SDK namespace + instance"
 id: "01kyn7aab"
-status: pending
+status: completed
 priority: high
 effort: small
 type: feature
@@ -10,6 +10,7 @@ parent: "01kwyst27"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "typescript"]
 created_at: "2026-07-28"
+completed_at: 2026-07-29
 ---
 
 # Multi-client: TypeScript SDK namespace + instance
@@ -28,17 +29,20 @@ call sites are unaffected.
 
 ## Tasks
 
-- [ ] Add `namespace?: string` to the `StarfishClient` constructor options; send
-      it in the `client/hello` payload (default `"default"` / omit).
-- [ ] Read the effective `namespace` from the welcome; expose it (e.g.
-      `starfish.namespace`).
-- [ ] Add `instance?: string` to `join(name, opts)`; send it in the
-      `session/join` payload.
-- [ ] Surface `namespace.forbidden` and `session.ambiguous_instance` as typed
-      errors.
-- [ ] Update TSDoc / README examples to show namespace at construction and
-      `instance` on join.
-- [ ] Unit tests for hello/join payload shaping and welcome namespace parsing.
+- [x] Add `namespace?: string` to `StarfishClientOptions`; send it in the
+      `client/hello` payload (omitted when unset — the frame validator rejects
+      `undefined`, and the server defaults to `"default"`). Not resent on resume.
+- [x] Read the effective `namespace` from the welcome (`Connection.namespace`);
+      expose it as `client.namespace`.
+- [x] Add `instance?: string` to `JoinOptions`; send it in the `session/join`
+      payload only when provided.
+- [x] Surface `namespace.forbidden` and `session.ambiguous_instance` as typed
+      errors — handled centrally by `PendingRequests` (welcome/join error frames
+      reject with `StarfishError.code`); verified in `connection.test.ts`.
+- [x] Update TSDoc (on `StarfishClientOptions` / `JoinOptions` / getters) and
+      README with namespace-at-construction + `instance`-on-join examples.
+- [x] Unit tests: `connection.test.ts` (hello namespace, welcome echo, override,
+      deny) + `session.test.ts` (instance present/omitted). 6 new tests.
 
 ## Acceptance Criteria
 

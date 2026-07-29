@@ -9,37 +9,6 @@ import (
 	"nhooyr.io/websocket"
 )
 
-// Config holds server configuration.
-type Config struct {
-	Addr               string
-	HeartbeatInterval  time.Duration
-	HeartbeatTimeout   time.Duration
-	ResumeTimeout      time.Duration
-	PresenceThrottleMs int
-	MaxWSMessageSize   int64
-	ICEServers         []ICEServer
-}
-
-// ICEServer is a STUN/TURN server configuration.
-type ICEServer struct {
-	URLs string `json:"urls"`
-}
-
-// DefaultConfig returns a Config with spec-recommended defaults.
-func DefaultConfig() *Config {
-	return &Config{
-		Addr:               ":8080",
-		HeartbeatInterval:  15 * time.Second,
-		HeartbeatTimeout:   30 * time.Second,
-		ResumeTimeout:      30 * time.Second,
-		PresenceThrottleMs: 50,
-		MaxWSMessageSize:   MaxWSMessageSize,
-		ICEServers: []ICEServer{
-			{URLs: "stun:stun.l.google.com:19302"},
-		},
-	}
-}
-
 // Server is the central coordinator for all clients and sessions.
 type Server struct {
 	mu       sync.RWMutex
@@ -113,35 +82,52 @@ func (h *Server) GetClient(clientID string) *Client {
 	return h.clients[clientID]
 }
 
-// GetSession returns a session by name, or nil.
-func (h *Server) GetSession(name string) *Session {
+// GetSession returns a session by its (namespace, name, instance) identity, or nil.
+func (h *Server) GetSession(name, namespace, instance string) *Session {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	return h.sessions[name]
+	return h.sessions[SessionKey(name, namespace, instance)]
 }
 
-// GetOrCreateSession returns an existing session or creates one.
-func (h *Server) GetOrCreateSession(name string) *Session {
+// GetSessionFor resolves the session a client is joined to by name, using the
+// connection's namespace and the instance recorded at join (§6.1). Returns nil
+// if the client is not a member.
+func (h *Server) GetSessionFor(c *Client, name string) *Session {
+	c.mu.Lock()
+	instance, ok := c.sessions[name]
+	namespace := c.namespace
+	c.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	return h.GetSession(name, namespace, instance)
+}
+
+// GetOrCreateSession returns an existing session or creates one for the
+// (namespace, name, instance) identity.
+func (h *Server) GetOrCreateSession(name, namespace, instance string) *Session {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if s, ok := h.sessions[name]; ok {
+	key := SessionKey(name, namespace, instance)
+	if s, ok := h.sessions[key]; ok {
 		return s
 	}
 
-	s := NewSession(name, h)
-	h.sessions[name] = s
+	s := NewSession(namespace, name, instance, h)
+	h.sessions[key] = s
 	return s
 }
 
-// RemoveSession removes an empty session.
-func (h *Server) RemoveSession(name string) {
+// RemoveSession removes an empty session by its identity.
+func (h *Server) RemoveSession(name, namespace, instance string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	if s, ok := h.sessions[name]; ok {
+	key := SessionKey(name, namespace, instance)
+	if s, ok := h.sessions[key]; ok {
 		s.Close()
-		delete(h.sessions, name)
+		delete(h.sessions, key)
 	}
 }
 

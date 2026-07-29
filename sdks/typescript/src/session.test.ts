@@ -139,6 +139,51 @@ describe("Session", () => {
     );
   });
 
+  it("join() includes instance in the payload when provided", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: {
+        id: "resp_1",
+        resource: "session",
+        method: "join",
+        kind: "response",
+        replyTo: "join_1",
+      },
+      payload: { clients: [] },
+    });
+
+    await session.join("show", { instance: "2026-07-27-evening" });
+
+    expect(conn.sendAndWait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ instance: "2026-07-27-evening" }),
+      }),
+    );
+  });
+
+  it("join() omits instance when not provided", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: {
+        id: "resp_1",
+        resource: "session",
+        method: "join",
+        kind: "response",
+        replyTo: "join_1",
+      },
+      payload: { clients: [] },
+    });
+
+    await session.join("room-1");
+
+    const frame = vi.mocked(conn.sendAndWait).mock.calls[0][0];
+    expect(frame.payload).not.toHaveProperty("instance");
+  });
+
   it("leave() clears session and client state", async () => {
     const conn = mockConnection("me");
     const session = new Session(conn);

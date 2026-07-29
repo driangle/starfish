@@ -4,6 +4,7 @@ import { defaultConfig } from "./config.js";
 import { Session } from "./session.js";
 import { Pool, type PoolMode } from "./pool.js";
 import { ResumeRegistry } from "./resume.js";
+import { DEFAULT_INSTANCE, DEFAULT_NAMESPACE, poolKey, sessionKey } from "./keys.js";
 import type { StarfishFrame } from "./types.js";
 import type { Client, ClientInfo } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
@@ -32,35 +33,43 @@ export function createTestHub(): StarfishServer {
     getClients() {
       return clients.values();
     },
-    getSession(name: string) {
-      return sessions.get(name);
+    getSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
+      return sessions.get(sessionKey(name, namespace, instance));
     },
-    getOrCreateSession(name: string) {
-      let s = sessions.get(name);
+    getSessionFor(client: Client, name: string) {
+      const instance = client.sessions.get(name);
+      if (instance === undefined) return undefined;
+      return sessions.get(sessionKey(name, client.namespace, instance));
+    },
+    getOrCreateSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
+      const key = sessionKey(name, namespace, instance);
+      let s = sessions.get(key);
       if (s) return s;
-      s = new Session(name, hub as unknown as StarfishServer);
-      sessions.set(name, s);
+      s = new Session({ namespace, name, instance }, hub as unknown as StarfishServer);
+      sessions.set(key, s);
       return s;
     },
-    removeSession(name: string) {
-      const s = sessions.get(name);
+    removeSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
+      const key = sessionKey(name, namespace, instance);
+      const s = sessions.get(key);
       if (s) {
         s.destroy();
-        sessions.delete(name);
+        sessions.delete(key);
       }
     },
-    getPool(name: string) {
-      return pools.get(name);
+    getPool(name: string, namespace = DEFAULT_NAMESPACE) {
+      return pools.get(poolKey(name, namespace));
     },
-    getOrCreatePool(name: string, mode: PoolMode, groupSize: number) {
-      let p = pools.get(name);
+    getOrCreatePool(name: string, mode: PoolMode, groupSize: number, namespace = DEFAULT_NAMESPACE) {
+      const key = poolKey(name, namespace);
+      let p = pools.get(key);
       if (p) return p;
       p = new Pool(name, mode, groupSize);
-      pools.set(name, p);
+      pools.set(key, p);
       return p;
     },
-    removePool(name: string) {
-      pools.delete(name);
+    removePool(name: string, namespace = DEFAULT_NAMESPACE) {
+      pools.delete(poolKey(name, namespace));
     },
     handleClientDisconnect(client: Client) {
       (hub.resumes as ResumeRegistry).store(client);
@@ -77,10 +86,11 @@ type TestClient = {
   name: string;
   role: string;
   meta: unknown;
+  namespace: string;
   rtcCapable: boolean;
   authenticated: boolean;
   lastActivity: number;
-  sessions: Set<string>;
+  sessions: Map<string, string>;
   pools: Set<string>;
   topics: Map<string, Set<string>>;
   sent: StarfishFrame[];
@@ -98,10 +108,11 @@ export function createTestClient(
     name: "",
     role: "",
     meta: undefined,
+    namespace: DEFAULT_NAMESPACE,
     rtcCapable: false,
     authenticated: false,
     lastActivity: Date.now(),
-    sessions: new Set<string>(),
+    sessions: new Map<string, string>(),
     pools: new Set<string>(),
     topics: new Map<string, Set<string>>(),
     sent,

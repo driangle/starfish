@@ -71,13 +71,13 @@ func (h *Handler) handlePoolEnter(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		if !payload.Create {
 			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "enter", ErrPoolNotFound, nil))
 			return
 		}
-		pool = h.hub.GetOrCreatePool(payload.Pool, mode, groupSize)
+		pool = h.hub.GetOrCreatePool(payload.Pool, mode, groupSize, c.namespace)
 	}
 
 	members := pool.AddMember(c, payload.Attributes, payload.Filter, role)
@@ -140,7 +140,7 @@ func (h *Handler) handlePoolLeave(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "leave", ErrPoolNotFound, nil))
 		return
@@ -160,6 +160,6 @@ func (h *Handler) handlePoolLeave(c *Client, f *Frame) {
 	h.broadcastMemberLeft(pool, c.id, "left")
 
 	if empty {
-		h.hub.RemovePool(payload.Pool)
+		h.hub.RemovePool(payload.Pool, c.namespace)
 	}
 }

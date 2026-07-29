@@ -43,7 +43,7 @@ func (h *Handler) handleDataSave(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		return
 	}
@@ -127,7 +127,7 @@ func (h *Handler) handleDataGet(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		return
 	}

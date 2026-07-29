@@ -10,7 +10,9 @@ export { parseTo, includeSelf, requireAck } from "./types.js";
 export {
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
+  ERR_NAMESPACE_FORBIDDEN,
   ERR_SESSION_NOT_FOUND,
+  ERR_SESSION_AMBIGUOUS_INSTANCE,
   ERR_CLIENT_NOT_FOUND,
   ERR_TOPIC_INVALID,
   ERR_TOPIC_NOT_SUBSCRIBED,
@@ -24,6 +26,21 @@ export {
   ERR_INTERNAL_ERROR,
   createErrorFrame,
 } from "./errors.js";
+
+export {
+  DEFAULT_NAMESPACE,
+  DEFAULT_INSTANCE,
+  sessionKey,
+  poolKey,
+} from "./keys.js";
+
+export { AllowAllAuthenticator } from "./auth.js";
+export type {
+  Authenticator,
+  AuthRequest,
+  AuthResult,
+  HelloAuth,
+} from "./auth.js";
 
 export {
   MAX_WS_MESSAGE_SIZE,
@@ -42,6 +59,7 @@ export { Client, validateFrame } from "./client.js";
 export type { ClientInfo, FrameValidation } from "./client.js";
 
 export { Session } from "./session.js";
+export type { SessionIdentity } from "./session.js";
 
 export { Handler } from "./handler.js";
 

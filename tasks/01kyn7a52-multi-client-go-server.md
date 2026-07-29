@@ -1,7 +1,7 @@
 ---
 title: "Multi-client: Go server namespace + session instance"
 id: "01kyn7a52"
-status: pending
+status: completed
 priority: high
 effort: medium
 type: feature
@@ -9,6 +9,7 @@ phase: multi-client
 parent: "01kwyst5m"
 tags: ["multi-client", "namespace", "server", "golang"]
 created_at: "2026-07-28"
+completed_at: 2026-07-28
 ---
 
 # Multi-client: Go server namespace + session instance
@@ -33,26 +34,30 @@ own scheme without the protocol prescribing one.
 
 ## Tasks
 
-- [ ] Define an `Authenticator` interface (hello `auth` envelope + declared
-      namespace → `{authenticated, namespace}` or reject); ship an allow-all
-      default.
-- [ ] Resolve the effective namespace at hello in `handler_connection.go`; store
-      it on the client/connection; echo `namespace` in the welcome.
-- [ ] Return `namespace.forbidden` when the authenticator denies the requested
+- [x] Define an `Authenticator` interface (hello `auth` envelope + declared
+      namespace → result or reject); ship an allow-all default (`auth.go`, wired
+      via `Config.Authenticator`).
+- [x] Resolve the effective namespace at hello in `handler_connection.go`; store
+      it on the client; echo `namespace` in the welcome.
+- [x] Return `namespace.forbidden` when the authenticator denies the requested
       namespace.
-- [ ] Change the session map key to the `(namespace, name, instance)` triple
-      (`server.go:47`); add a `sessionKey()` helper; update `GetSession` /
-      `GetOrCreateSession` / `RemoveSession`.
-- [ ] In `handler_session.go`, build the key from connection namespace +
+- [x] Change the session map key to the `(namespace, name, instance)` triple;
+      add `SessionKey()` (`keys.go`); update `GetSession` / `GetOrCreateSession`
+      / `RemoveSession` + new `GetSessionFor(c, name)` read path.
+- [x] In `handler_session.go`, build the key from connection namespace +
       `Header.Session` + `payload.Instance` (default `"default"`).
-- [ ] Return `session.ambiguous_instance` on a second join of the same name with
+- [x] Return `session.ambiguous_instance` on a second join of the same name with
       a different instance on one connection.
-- [ ] Store `namespace` / `name` / `instance` on `Session` (`session.go`).
-- [ ] Scope the pool registry by namespace; mint pool-matched sessions under the
-      client's namespace with the `"default"` instance (`pool_match.go:22`).
-- [ ] Enforce namespace on every session/pool/topic/data lookup (spec §25 rule 10).
-- [ ] Restore the namespace binding on resume (`resume.go`).
-- [ ] Unit tests: isolation, instancing, ambiguous-instance, authenticator hook.
+- [x] Store `namespace` / `name` / `instance` on `Session` (`session.go`); pools
+      carry `namespace` (`pool.go`) for object-based cleanup.
+- [x] Scope the pool registry by namespace; pool-matched sessions land in the
+      client's namespace with the `"default"` instance (joined via normal
+      `session/join`, so no extra code needed).
+- [x] Enforce namespace on every session/pool/topic/data lookup (spec §25 rule
+      10); namespace fixed at handshake, never derived per-message.
+- [x] Restore the namespace binding on resume (`resume.go`, `resume_pool.go`).
+- [x] Unit tests: isolation, instancing, ambiguous-instance, authenticator hook,
+      pool isolation (`multi_client_test.go`, 12 tests).
 
 ## Acceptance Criteria
 

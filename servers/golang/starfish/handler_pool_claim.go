@@ -12,7 +12,7 @@ func (h *Handler) handlePoolClaim(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "claim", ErrPoolNotFound, nil))
 		return
@@ -89,7 +89,7 @@ func (h *Handler) handlePoolAccept(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "accept", ErrPoolNotFound, nil))
 		return
@@ -125,7 +125,7 @@ func (h *Handler) handlePoolReject(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "reject", ErrPoolNotFound, nil))
 		return

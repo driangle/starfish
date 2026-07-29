@@ -13,6 +13,17 @@ func copyStringBoolMap(m map[string]bool) map[string]bool {
 	return cp
 }
 
+func copyStringMap(m map[string]string) map[string]string {
+	if m == nil {
+		return nil
+	}
+	cp := make(map[string]string, len(m))
+	for k, v := range m {
+		cp[k] = v
+	}
+	return cp
+}
+
 func copyTopicsMap(m map[string]map[string]bool) map[string]map[string]bool {
 	if m == nil {
 		return nil

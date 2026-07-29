@@ -1,7 +1,6 @@
-import type { StarfishFrame } from "./types.js";
 import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
-import type { Pool } from "./pool.js";
+import { broadcastMemberLeft } from "./pool_broadcast.js";
 
 export type ResumeEntry = {
   clientId: string;
@@ -9,8 +8,10 @@ export type ResumeEntry = {
   name: string;
   role: string;
   meta: unknown;
+  namespace: string;
   rtcCapable: boolean;
-  sessions: Set<string>;
+  /** Session name -> instance (§6.1). */
+  sessions: Map<string, string>;
   pools: Set<string>;
   topics: Map<string, Set<string>>;
   presence: Map<string, unknown>;
@@ -51,8 +52,8 @@ export class ResumeRegistry {
     }
 
     const presence = new Map<string, unknown>();
-    for (const sessName of client.sessions) {
-      const sess = this.hub.getSession(sessName);
+    for (const [sessName, instance] of client.sessions) {
+      const sess = this.hub.getSession(sessName, client.namespace, instance);
       if (sess) {
         const data = sess.getPresence(client.id);
         if (data !== undefined) presence.set(sessName, data);
@@ -65,8 +66,9 @@ export class ResumeRegistry {
       name: client.name,
       role: client.role,
       meta: client.meta,
+      namespace: client.namespace,
       rtcCapable: client.rtcCapable,
-      sessions: new Set(client.sessions),
+      sessions: new Map(client.sessions),
       pools: new Set(client.pools),
       topics,
       presence,
@@ -76,8 +78,8 @@ export class ResumeRegistry {
     this.byToken.set(token, entry);
 
     // Remove client from sessions without broadcasting
-    for (const sessName of client.sessions) {
-      const sess = this.hub.getSession(sessName);
+    for (const [sessName, instance] of client.sessions) {
+      const sess = this.hub.getSession(sessName, client.namespace, instance);
       if (sess) sess.removeClient(client.id);
     }
     client.sessions.clear();
@@ -103,8 +105,8 @@ export class ResumeRegistry {
     this.byToken.delete(token);
     this.byClient.delete(entry.clientId);
 
-    for (const sessName of entry.sessions) {
-      const sess = this.hub.getSession(sessName);
+    for (const [sessName, instance] of entry.sessions) {
+      const sess = this.hub.getSession(sessName, entry.namespace, instance);
       if (!sess) continue;
 
       sess.broadcast({
@@ -120,18 +122,18 @@ export class ResumeRegistry {
     }
 
     for (const poolName of entry.pools) {
-      const pool = this.hub.getPool(poolName);
+      const pool = this.hub.getPool(poolName, entry.namespace);
       if (!pool) continue;
 
-      this.broadcastPoolMemberLeft(pool, entry.clientId, "timeout");
+      broadcastMemberLeft(this.hub, pool, entry.clientId, "timeout");
       pool.removeMember(entry.clientId);
-      if (pool.isEmpty) this.hub.removePool(poolName);
+      if (pool.isEmpty) this.hub.removePool(poolName, entry.namespace);
     }
   }
 
   private expireClient(client: Client): void {
-    for (const sessName of client.sessions) {
-      const sess = this.hub.getSession(sessName);
+    for (const [sessName, instance] of client.sessions) {
+      const sess = this.hub.getSession(sessName, client.namespace, instance);
       if (!sess) continue;
 
       const empty = sess.removeClient(client.id);
@@ -148,51 +150,19 @@ export class ResumeRegistry {
       });
 
       if (empty) {
-        this.hub.removeSession(sessName);
+        this.hub.removeSession(sessName, client.namespace, instance);
       }
     }
     client.sessions.clear();
 
     for (const poolName of client.pools) {
-      const pool = this.hub.getPool(poolName);
+      const pool = this.hub.getPool(poolName, client.namespace);
       if (!pool) continue;
 
-      this.broadcastPoolMemberLeft(pool, client.id, "left");
+      broadcastMemberLeft(this.hub, pool, client.id, "left");
       pool.removeMember(client.id);
-      if (pool.isEmpty) this.hub.removePool(poolName);
+      if (pool.isEmpty) this.hub.removePool(poolName, client.namespace);
     }
     client.pools.clear();
-  }
-
-  private broadcastPoolMemberLeft(
-    pool: Pool,
-    memberId: string,
-    reason: string,
-  ): void {
-    const frame: StarfishFrame = {
-      header: {
-        id: this.hub.idGen.messageId(),
-        resource: "pool",
-        method: "member-left",
-        kind: "event",
-      },
-      payload: { pool: pool.name, memberId, reason },
-    };
-
-    if (pool.isClaimBased()) {
-      for (const member of pool.getMembers()) {
-        if (member.clientId !== memberId) {
-          const c = this.hub.getClient(member.clientId);
-          if (c) c.sendFrame(frame);
-        }
-      }
-    } else if (pool.mode === "delegated") {
-      for (const member of pool.getMembers()) {
-        if (member.clientId !== memberId && pool.isMatchmaker(member.clientId)) {
-          const c = this.hub.getClient(member.clientId);
-          if (c) c.sendFrame(frame);
-        }
-      }
-    }
   }
 }

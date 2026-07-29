@@ -6,7 +6,9 @@ import "encoding/json"
 const (
 	ErrAuthRequired           = "auth.required"
 	ErrAuthFailed             = "auth.failed"
+	ErrNamespaceForbidden     = "namespace.forbidden"
 	ErrSessionNotFound        = "session.not_found"
+	ErrSessionAmbiguousInst   = "session.ambiguous_instance"
 	ErrClientNotFound         = "client.not_found"
 	ErrTopicInvalid           = "topic.invalid"
 	ErrTopicNotSubscribed     = "topic.not_subscribed"
@@ -39,7 +41,9 @@ type errorInfo struct {
 var errorRegistry = map[string]errorInfo{
 	ErrAuthRequired:           {"Authentication required.", "client", false},
 	ErrAuthFailed:             {"Authentication failed.", "client", false},
+	ErrNamespaceForbidden:     {"Requested namespace not granted.", "client", false},
 	ErrSessionNotFound:        {"Session does not exist.", "session", false},
+	ErrSessionAmbiguousInst:   {"Session name already joined with another instance on this connection.", "session", false},
 	ErrClientNotFound:         {"Target client not found.", "message", false},
 	ErrTopicInvalid:           {"Invalid topic name.", "topic", false},
 	ErrTopicNotSubscribed:     {"Client not subscribed to topic.", "topic", false},

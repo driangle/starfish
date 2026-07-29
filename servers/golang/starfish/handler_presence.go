@@ -19,7 +19,7 @@ func (h *Handler) handlePresenceSet(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		return
 	}

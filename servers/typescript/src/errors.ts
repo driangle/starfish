@@ -3,7 +3,9 @@ import type { IDGenerator } from "./id.js";
 
 export const ERR_AUTH_REQUIRED = "auth.required";
 export const ERR_AUTH_FAILED = "auth.failed";
+export const ERR_NAMESPACE_FORBIDDEN = "namespace.forbidden";
 export const ERR_SESSION_NOT_FOUND = "session.not_found";
+export const ERR_SESSION_AMBIGUOUS_INSTANCE = "session.ambiguous_instance";
 export const ERR_CLIENT_NOT_FOUND = "client.not_found";
 export const ERR_TOPIC_INVALID = "topic.invalid";
 export const ERR_TOPIC_NOT_SUBSCRIBED = "topic.not_subscribed";
@@ -25,7 +27,9 @@ export const ERR_INTERNAL_ERROR = "internal_error";
 const errorMessages: Record<string, string> = {
   [ERR_AUTH_REQUIRED]: "Authentication required.",
   [ERR_AUTH_FAILED]: "Authentication failed.",
+  [ERR_NAMESPACE_FORBIDDEN]: "Requested namespace not granted.",
   [ERR_SESSION_NOT_FOUND]: "Session does not exist.",
+  [ERR_SESSION_AMBIGUOUS_INSTANCE]: "Session name already joined with another instance on this connection.",
   [ERR_CLIENT_NOT_FOUND]: "Target client not found.",
   [ERR_TOPIC_INVALID]: "Invalid topic name.",
   [ERR_TOPIC_NOT_SUBSCRIBED]: "Client not subscribed to topic.",
@@ -48,7 +52,9 @@ const errorMessages: Record<string, string> = {
 const errorResources: Record<string, string> = {
   [ERR_AUTH_REQUIRED]: "client",
   [ERR_AUTH_FAILED]: "client",
+  [ERR_NAMESPACE_FORBIDDEN]: "client",
   [ERR_SESSION_NOT_FOUND]: "session",
+  [ERR_SESSION_AMBIGUOUS_INSTANCE]: "session",
   [ERR_CLIENT_NOT_FOUND]: "message",
   [ERR_TOPIC_INVALID]: "topic",
   [ERR_TOPIC_NOT_SUBSCRIBED]: "topic",

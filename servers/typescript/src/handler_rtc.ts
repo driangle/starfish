@@ -44,7 +44,7 @@ function relayRTC(hub: StarfishServer, client: Client, frame: StarfishFrame): vo
 
   const targetId = targets[0];
 
-  const session = hub.getSession(frame.header.session!);
+  const session = hub.getSessionFor(client, frame.header.session!);
   if (!session) {
     client.sendFrame(
       createErrorFrame(hub.idGen, frame.header.id, ERR_SESSION_NOT_FOUND, "rtc", frame.header.method),

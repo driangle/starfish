@@ -16,7 +16,7 @@ func (h *Handler) handleClientSend(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "message", "send", ErrSessionNotFound, nil))
 		return
@@ -54,7 +54,7 @@ func (h *Handler) handleSessionBroadcast(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "broadcast", ErrSessionNotFound, nil))
 		return

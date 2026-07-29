@@ -4,13 +4,16 @@ import type { StarfishServer } from "./starfish_server.js";
 import {
   createErrorFrame,
   ERR_PROTOCOL_INVALID_FRAME,
+  ERR_SESSION_AMBIGUOUS_INSTANCE,
   ERR_SESSION_NOT_FOUND,
 } from "./errors.js";
+import { DEFAULT_INSTANCE } from "./keys.js";
 
 type HandlerFunc = (client: Client, frame: StarfishFrame) => void;
 
 type JoinPayload = {
   create?: boolean;
+  instance?: string;
   name?: string;
   role?: string;
   meta?: unknown;
@@ -40,8 +43,20 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
   }
 
   const payload = (frame.payload ?? {}) as JoinPayload;
+  const name = frame.header.session;
+  const instance = payload.instance || DEFAULT_INSTANCE;
 
-  let session = hub.getSession(frame.header.session);
+  // A connection routes subsequent frames by session name (header.session), so
+  // it cannot hold two instances of the same name at once (§6.1).
+  const existingInstance = client.sessions.get(name);
+  if (existingInstance !== undefined && existingInstance !== instance) {
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_SESSION_AMBIGUOUS_INSTANCE, "session", "join"),
+    );
+    return;
+  }
+
+  let session = hub.getSession(name, client.namespace, instance);
   if (!session) {
     if (!payload.create) {
       client.sendFrame(
@@ -49,11 +64,11 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
       );
       return;
     }
-    session = hub.getOrCreateSession(frame.header.session);
+    session = hub.getOrCreateSession(name, client.namespace, instance);
   }
 
   const clients = session.addClient(client);
-  client.sessions.add(frame.header.session);
+  client.sessions.set(name, instance);
 
   if (payload.name) client.name = payload.name;
   if (payload.role) client.role = payload.role;
@@ -122,10 +137,11 @@ export function removeClientFromSession(
   sessionName: string,
   reason: string,
 ): void {
-  const session = hub.getSession(sessionName);
-  if (!session) return;
-
+  const instance = client.sessions.get(sessionName);
+  const session = hub.getSessionFor(client, sessionName);
   client.sessions.delete(sessionName);
+  if (!session || instance === undefined) return;
+
   const empty = session.removeClient(client.id);
 
   session.broadcast({
@@ -140,6 +156,6 @@ export function removeClientFromSession(
   });
 
   if (empty) {
-    hub.removeSession(sessionName);
+    hub.removeSession(sessionName, client.namespace, instance);
   }
 }

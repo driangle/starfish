@@ -1,7 +1,7 @@
 ---
 title: "Multi-client: TypeScript server namespace + session instance"
 id: "01kyn79z9"
-status: pending
+status: completed
 priority: high
 effort: medium
 type: feature
@@ -9,6 +9,7 @@ phase: multi-client
 parent: "01kwyst4k"
 tags: ["multi-client", "namespace", "server", "typescript"]
 created_at: "2026-07-28"
+completed_at: 2026-07-28
 ---
 
 # Multi-client: TypeScript server namespace + session instance
@@ -37,28 +38,32 @@ client's declared value (or `"default"`), preserving current behavior.
 
 ## Tasks
 
-- [ ] Add a pluggable `Authenticator` interface: given the hello `auth` envelope
+- [x] Add a pluggable `Authenticator` interface: given the hello `auth` envelope
       + declared `namespace`, return `{ authenticated, namespace }` or reject.
-      Ship an allow-all default (namespace = declared-or-`"default"`).
-- [ ] Resolve the effective namespace at hello in `handler_connection.ts`; store
+      Ship an allow-all default (namespace = declared-or-`"default"`). → `auth.ts`,
+      wired via `config.authenticator`.
+- [x] Resolve the effective namespace at hello in `handler_connection.ts`; store
       it on the connection/client; echo it as `namespace` in the welcome.
-- [ ] Reject a client requesting a namespace the authenticator does not grant
+- [x] Reject a client requesting a namespace the authenticator does not grant
       with `namespace.forbidden`.
-- [ ] Change the session registry key from `string` to the
-      `(namespace, name, instance)` triple (`starfish_server.ts:19`); add a
-      `sessionKey()` helper. Update `getSession` / `getOrCreateSession` /
-      `removeSession`.
-- [ ] In `handler_session.ts`, build the key from connection namespace +
+- [x] Change the session registry key from `string` to the
+      `(namespace, name, instance)` triple; add a `sessionKey()` helper (`keys.ts`).
+      Updated `getSession` / `getOrCreateSession` / `removeSession` + new
+      `getSessionFor(client, name)` read path.
+- [x] In `handler_session.ts`, build the key from connection namespace +
       `header.session` + `payload.instance` (default `"default"`).
-- [ ] Reject a second join of the same name with a different instance on one
+- [x] Reject a second join of the same name with a different instance on one
       connection with `session.ambiguous_instance`.
-- [ ] Store `namespace` / `name` / `instance` on the `Session` (`session.ts`).
-- [ ] Scope the pool registry by namespace; mint pool-matched sessions under the
-      client's namespace with the `"default"` instance (`handler_pool_match.ts`).
-- [ ] Ensure all session/pool/topic/data lookups resolve within the connection
-      namespace (spec §25 rule 10); never derive namespace from a per-message field.
-- [ ] Restore the namespace binding on resume (`resume.ts`).
-- [ ] Unit tests: isolation, instancing, ambiguous-instance, authenticator hook.
+- [x] Store `namespace` / `name` / `instance` on the `Session` (`session.ts`).
+- [x] Scope the pool registry by namespace; pool-matched sessions land in the
+      client's namespace with the `"default"` instance (joined via normal
+      `session/join`, so no extra code needed).
+- [x] Ensure all session/pool/topic/data lookups resolve within the connection
+      namespace (spec §25 rule 10); namespace is fixed at handshake, never derived
+      from a per-message field.
+- [x] Restore the namespace binding on resume (`resume.ts`).
+- [x] Unit tests: isolation, instancing, ambiguous-instance, authenticator hook
+      (`multi_client.test.ts`, 12 tests).
 
 ## Acceptance Criteria
 

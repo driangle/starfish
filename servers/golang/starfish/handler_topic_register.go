@@ -22,7 +22,7 @@ func (h *Handler) handleTopicRegister(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	sess.Register(f.Header.Topic, c)
 
 	// Track on the client so leave/disconnect can clean up.
@@ -48,7 +48,7 @@ func (h *Handler) handleTopicUnregister(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	sess.Unregister(f.Header.Topic, c.id)
 
 	c.mu.Lock()

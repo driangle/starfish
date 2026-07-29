@@ -12,7 +12,7 @@ func (h *Handler) handlePoolAssign(c *Client, f *Frame) {
 		return
 	}
 
-	pool := h.hub.GetPool(payload.Pool)
+	pool := h.hub.GetPool(payload.Pool, c.namespace)
 	if pool == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "pool", "assign", ErrPoolNotFound, nil))
 		return
@@ -88,7 +88,7 @@ func (h *Handler) executePoolMatch(pool *Pool, memberIDs []string, replyTo strin
 	}
 
 	if pool.IsEmpty() {
-		h.hub.RemovePool(pool.name)
+		h.hub.RemovePool(pool.name, pool.namespace)
 	}
 }
 

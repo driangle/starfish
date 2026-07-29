@@ -24,8 +24,11 @@ type Client struct {
 	meta       json.RawMessage
 	rtcCapable bool
 
-	// Session memberships: sessionName -> true
-	sessions map[string]bool
+	// Connection-scoped isolation namespace (§3.5), fixed at hello.
+	namespace string
+
+	// Session memberships: sessionName -> instance (§6.1)
+	sessions map[string]string
 
 	// Topic subscriptions per session: sessionName -> set of topic names
 	topics map[string]map[string]bool
@@ -56,7 +59,8 @@ func NewClient(hub *Server, conn *websocket.Conn) *Client {
 		conn:         conn,
 		send:         make(chan []byte, 256),
 		hub:          hub,
-		sessions:     make(map[string]bool),
+		namespace:    DefaultNamespace,
+		sessions:     make(map[string]string),
 		topics:       make(map[string]map[string]bool),
 		publishers:   make(map[string]map[string]bool),
 		presence:     make(map[string]json.RawMessage),

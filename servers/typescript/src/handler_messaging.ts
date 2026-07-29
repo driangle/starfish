@@ -5,7 +5,7 @@ import type { StarfishServer } from "./starfish_server.js";
 import { createErrorFrame, ERR_CLIENT_NOT_FOUND } from "./errors.js";
 
 export function handleClientSend(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   const targets = parseTo(frame.header.to);
 
   for (const targetId of targets) {
@@ -32,7 +32,7 @@ export function handleClientSend(hub: StarfishServer, client: Client, frame: Sta
 }
 
 export function handleSessionBroadcast(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   const excludeId = includeSelf(frame) ? undefined : client.id;
 
   session.broadcast(

@@ -8,6 +8,7 @@ import { Session } from "./session.js";
 import { Pool, type PoolMode } from "./pool.js";
 import { ResumeRegistry } from "./resume.js";
 import { HeartbeatChecker } from "./heartbeat.js";
+import { DEFAULT_INSTANCE, DEFAULT_NAMESPACE, poolKey, sessionKey } from "./keys.js";
 
 export class StarfishServer {
   readonly config: StarfishConfig;
@@ -79,42 +80,70 @@ export class StarfishServer {
     return this.clients.values();
   }
 
-  getSession(name: string): Session | undefined {
-    return this.sessions.get(name);
+  getSession(
+    name: string,
+    namespace: string = DEFAULT_NAMESPACE,
+    instance: string = DEFAULT_INSTANCE,
+  ): Session | undefined {
+    return this.sessions.get(sessionKey(name, namespace, instance));
   }
 
-  getOrCreateSession(name: string): Session {
-    let session = this.sessions.get(name);
+  /** Resolve the session a client is joined to by name, using the connection's
+   * namespace and the instance recorded at join (§6.1). */
+  getSessionFor(client: Client, name: string): Session | undefined {
+    const instance = client.sessions.get(name);
+    if (instance === undefined) return undefined;
+    return this.getSession(name, client.namespace, instance);
+  }
+
+  getOrCreateSession(
+    name: string,
+    namespace: string = DEFAULT_NAMESPACE,
+    instance: string = DEFAULT_INSTANCE,
+  ): Session {
+    const key = sessionKey(name, namespace, instance);
+    let session = this.sessions.get(key);
     if (session) return session;
 
-    session = new Session(name, this);
-    this.sessions.set(name, session);
+    session = new Session({ namespace, name, instance }, this);
+    this.sessions.set(key, session);
     return session;
   }
 
-  removeSession(name: string): void {
-    const session = this.sessions.get(name);
+  removeSession(
+    name: string,
+    namespace: string = DEFAULT_NAMESPACE,
+    instance: string = DEFAULT_INSTANCE,
+  ): void {
+    const key = sessionKey(name, namespace, instance);
+    const session = this.sessions.get(key);
     if (session) {
       session.destroy();
-      this.sessions.delete(name);
+      this.sessions.delete(key);
     }
   }
 
-  getPool(name: string): Pool | undefined {
-    return this.pools.get(name);
+  getPool(name: string, namespace: string = DEFAULT_NAMESPACE): Pool | undefined {
+    return this.pools.get(poolKey(name, namespace));
   }
 
-  getOrCreatePool(name: string, mode: PoolMode, groupSize: number): Pool {
-    let pool = this.pools.get(name);
+  getOrCreatePool(
+    name: string,
+    mode: PoolMode,
+    groupSize: number,
+    namespace: string = DEFAULT_NAMESPACE,
+  ): Pool {
+    const key = poolKey(name, namespace);
+    let pool = this.pools.get(key);
     if (pool) return pool;
 
     pool = new Pool(name, mode, groupSize);
-    this.pools.set(name, pool);
+    this.pools.set(key, pool);
     return pool;
   }
 
-  removePool(name: string): void {
-    this.pools.delete(name);
+  removePool(name: string, namespace: string = DEFAULT_NAMESPACE): void {
+    this.pools.delete(poolKey(name, namespace));
   }
 
   handleClientDisconnect(client: Client): void {

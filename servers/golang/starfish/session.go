@@ -4,10 +4,13 @@ import (
 	"sync"
 )
 
-// Session represents a named realtime room.
+// Session represents a realtime room, identified within its namespace by a
+// (name, instance) pair (§3.5, §6.1).
 type Session struct {
 	mu         sync.RWMutex
+	namespace  string
 	name       string
+	instance   string
 	clients    map[string]*Client            // clientId -> *Client
 	topics     map[string]map[string]*Client // topicName -> clientId -> *Client (subscribers)
 	publishers map[string]map[string]*Client // topicName -> clientId -> *Client (registered publishers)
@@ -15,10 +18,12 @@ type Session struct {
 	presence   *PresenceThrottle
 }
 
-// NewSession creates a new session with the given name.
-func NewSession(name string, hub *Server) *Session {
+// NewSession creates a new session for the given (namespace, name, instance) identity.
+func NewSession(namespace, name, instance string, hub *Server) *Session {
 	s := &Session{
+		namespace:  namespace,
 		name:       name,
+		instance:   instance,
 		clients:    make(map[string]*Client),
 		topics:     make(map[string]map[string]*Client),
 		publishers: make(map[string]map[string]*Client),

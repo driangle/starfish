@@ -41,7 +41,7 @@ export function handleDataSave(hub: StarfishServer, client: Client, frame: Starf
     return;
   }
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
 
   let entry;
   try {
@@ -122,7 +122,7 @@ export function handleDataGet(hub: StarfishServer, client: Client, frame: Starfi
     return;
   }
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   const entry = session.data.get(payload.key, payload.scope, client.id);
 
   client.sendFrame({

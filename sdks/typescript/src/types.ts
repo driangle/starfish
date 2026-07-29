@@ -83,6 +83,12 @@ export interface ClientIdentity {
 export interface StarfishClientOptions {
   server: string;
   ws?: WebSocketFactory;
+  /**
+   * Isolation namespace for this connection (§3.5). All sessions and pools
+   * resolve within it. Omit for the `"default"` namespace. The effective
+   * namespace assigned by the server is exposed on `StarfishClient.namespace`.
+   */
+  namespace?: string;
   client?: ClientIdentity;
   auth?: { type: string; token?: string };
   reconnect?: ReconnectOptions;
@@ -119,6 +125,12 @@ export interface JoinOptions {
   role?: string;
   meta?: Record<string, unknown>;
   create?: boolean;
+  /**
+   * Instantiation discriminator for the session name (§6.1). Lets a stable
+   * session name be reused for distinct rooms over time. Omit for the
+   * `"default"` instance.
+   */
+  instance?: string;
 }
 
 export interface ClientInfo {

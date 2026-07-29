@@ -23,7 +23,7 @@ export function handleTopicSubscribe(hub: StarfishServer, client: Client, frame:
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   session.subscribe(topic, client);
 
   let sessionTopics = client.topics.get(frame.header.session!);
@@ -53,7 +53,7 @@ export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, fram
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
 
   // Unsubscribing from a topic the client never subscribed to is an error.
   const sessionTopics = client.topics.get(frame.header.session!);
@@ -93,7 +93,7 @@ export function handleTopicRegister(hub: StarfishServer, client: Client, frame: 
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   session.register(topic, client);
 
   sendTopicPeers(hub, session, topic);
@@ -104,7 +104,7 @@ export function handleTopicUnregister(hub: StarfishServer, client: Client, frame
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   session.unregister(topic, client.id);
 }
 
@@ -112,7 +112,7 @@ export function handleTopicPublish(hub: StarfishServer, client: Client, frame: S
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
 
   const subscribers = session.getSubscribers(topic);
   for (const sub of subscribers) {

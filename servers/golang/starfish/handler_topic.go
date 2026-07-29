@@ -15,7 +15,7 @@ func (h *Handler) handleTopicSubscribe(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 
 	subscribers := sess.Subscribe(f.Header.Topic, c)
 
@@ -66,7 +66,7 @@ func (h *Handler) handleTopicUnsubscribe(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 
 	subscribers := sess.Unsubscribe(f.Header.Topic, c.id)
 
@@ -109,7 +109,7 @@ func (h *Handler) handleTopicPublish(c *Client, f *Frame) {
 		return
 	}
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 
 	subscribers := sess.GetSubscribers(f.Header.Topic)
 	for _, sub := range subscribers {
@@ -157,7 +157,7 @@ func (h *Handler) sendTopicPeers(sess *Session, sessionName string, topicName st
 // requireSession checks that the client is in the specified session.
 func (h *Handler) requireSession(c *Client, f *Frame) bool {
 	c.mu.Lock()
-	inSession := c.sessions[f.Header.Session]
+	_, inSession := c.sessions[f.Header.Session]
 	c.mu.Unlock()
 
 	if !inSession {

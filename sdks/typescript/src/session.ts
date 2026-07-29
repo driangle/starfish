@@ -31,6 +31,18 @@ export class Session {
   }
 
   async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
+    const payload: Record<string, unknown> = {
+      create: options?.create ?? true,
+      name: options?.name ?? this.connection.clientId ?? "client",
+      role: options?.role ?? "default",
+      meta: options?.meta ?? {},
+    };
+    // Send instance only when set; the server defaults a missing instance to
+    // "default" (§6.1).
+    if (options?.instance !== undefined) {
+      payload.instance = options.instance;
+    }
+
     const frame: StarfishFrame = {
       header: {
         id: nextId("join"),
@@ -39,12 +51,7 @@ export class Session {
         kind: "request",
         session,
       },
-      payload: {
-        create: options?.create ?? true,
-        name: options?.name ?? this.connection.clientId ?? "client",
-        role: options?.role ?? "default",
-        meta: options?.meta ?? {},
-      },
+      payload,
     };
 
     const response = await this.connection.sendAndWait(frame);

@@ -13,6 +13,6 @@ export function handlePresenceSet(hub: StarfishServer, client: Client, frame: St
     return;
   }
 
-  const session = hub.getSession(frame.header.session!)!;
+  const session = hub.getSessionFor(client, frame.header.session!)!;
   session.setPresence(client.id, frame.payload);
 }

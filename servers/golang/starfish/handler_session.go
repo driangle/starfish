@@ -1,10 +1,11 @@
 package starfish
 
 type joinPayload struct {
-	Create bool           `json:"create"`
-	Name   string         `json:"name"`
-	Role   string         `json:"role"`
-	Meta   map[string]any `json:"meta"`
+	Create   bool           `json:"create"`
+	Instance string         `json:"instance"`
+	Name     string         `json:"name"`
+	Role     string         `json:"role"`
+	Meta     map[string]any `json:"meta"`
 }
 
 func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
@@ -19,21 +20,38 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 		return
 	}
 
+	name := f.Header.Session
+	instance := payload.Instance
+	if instance == "" {
+		instance = DefaultInstance
+	}
+
+	// A connection routes subsequent frames by session name (header.session), so
+	// it cannot hold two instances of the same name at once (§6.1).
+	c.mu.Lock()
+	existing, joined := c.sessions[name]
+	namespace := c.namespace
+	c.mu.Unlock()
+	if joined && existing != instance {
+		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "join", ErrSessionAmbiguousInst, nil))
+		return
+	}
+
 	// Check if session exists
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSession(name, namespace, instance)
 	if sess == nil {
 		if !payload.Create {
 			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "join", ErrSessionNotFound, nil))
 			return
 		}
-		sess = h.hub.GetOrCreateSession(f.Header.Session)
+		sess = h.hub.GetOrCreateSession(name, namespace, instance)
 	}
 
 	// Add client to session
 	clients := sess.AddClient(c)
 
 	c.mu.Lock()
-	c.sessions[f.Header.Session] = true
+	c.sessions[name] = instance
 	if payload.Name != "" {
 		c.name = payload.Name
 	}
@@ -84,7 +102,7 @@ func (h *Handler) handleSessionLeave(c *Client, f *Frame) {
 	}
 
 	c.mu.Lock()
-	inSession := c.sessions[f.Header.Session]
+	_, inSession := c.sessions[f.Header.Session]
 	c.mu.Unlock()
 
 	if !inSession {
@@ -112,17 +130,22 @@ func (h *Handler) handleSessionLeave(c *Client, f *Frame) {
 
 // removeClientFromSession removes a client from a session and broadcasts the disconnect.
 func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason string) {
-	sess := h.hub.GetSession(sessionName)
-	if sess == nil {
-		return
-	}
-
 	c.mu.Lock()
+	instance, ok := c.sessions[sessionName]
+	namespace := c.namespace
 	delete(c.sessions, sessionName)
 	delete(c.topics, sessionName)
 	delete(c.publishers, sessionName)
 	delete(c.presence, sessionName)
 	c.mu.Unlock()
+
+	if !ok {
+		return
+	}
+	sess := h.hub.GetSession(sessionName, namespace, instance)
+	if sess == nil {
+		return
+	}
 
 	empty := sess.RemoveClient(c.id)
 
@@ -142,6 +165,6 @@ func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason 
 	}, "")
 
 	if empty {
-		h.hub.RemoveSession(sessionName)
+		h.hub.RemoveSession(sessionName, namespace, instance)
 	}
 }

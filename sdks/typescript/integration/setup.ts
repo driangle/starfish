@@ -11,10 +11,11 @@ export function uniqueSession(): string {
   return `sdk-test-${workerId}-${Date.now()}-${++counter}`;
 }
 
-export function createClient(name = "sdk-test"): StarfishClient {
+export function createClient(name = "sdk-test", namespace?: string): StarfishClient {
   return new StarfishClient({
     server: SERVER_URL,
     ws: (url) => new WebSocket(url) as unknown as WebSocketLike,
+    namespace,
     client: { name, role: "test" },
     auth: { type: "none" },
     reconnect: { enabled: false },

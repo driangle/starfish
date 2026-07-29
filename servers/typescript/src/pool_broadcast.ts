@@ -6,7 +6,7 @@ import { createErrorFrame, ERR_POOL_NOT_FOUND, ERR_POOL_NOT_MEMBER } from "./err
 
 export function resolvePool(hub: StarfishServer, client: Client, frame: StarfishFrame): Pool | undefined {
   const payload = frame.payload as { pool?: string } | undefined;
-  const pool = payload?.pool ? hub.getPool(payload.pool) : undefined;
+  const pool = payload?.pool ? hub.getPool(payload.pool, client.namespace) : undefined;
   if (!pool) {
     client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", frame.header.method));
   }

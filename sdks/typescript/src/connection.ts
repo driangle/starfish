@@ -22,6 +22,8 @@ export class Connection {
   private intentionalClose = false;
   clientId: string | null = null;
   resumeToken: string | null = null;
+  /** Effective isolation namespace assigned by the server (§3.5). */
+  namespace: string | null = null;
   heartbeatInterval = 15_000;
   serverTime: number | null = null;
   readonly state$ = new Observable<ConnectionState>("disconnected");
@@ -128,6 +130,7 @@ export class Connection {
 
     this.clientId = welcome.payload!.clientId as string;
     this.resumeToken = welcome.payload!.resumeToken as string;
+    this.namespace = (welcome.payload!.namespace as string) ?? this.namespace;
     this.heartbeatInterval =
       (welcome.payload!.heartbeatInterval as number) ?? this.heartbeatInterval;
     this.serverTime = (welcome.payload!.serverTime as number) ?? null;
@@ -138,8 +141,10 @@ export class Connection {
 
   private buildHelloPayload(): any {
     const capabilities = { rtc: !!this.options.rtc };
+    // A resume hello does not resend namespace — the resumeToken already binds
+    // the connection to its namespace (§3.5.1).
     if (this.resumeToken) return { versions: [1], resumeToken: this.resumeToken, capabilities };
-    return {
+    const payload: any = {
       versions: [1],
       client: {
         name: this.options.client?.name ?? "starfish-client",
@@ -149,6 +154,12 @@ export class Connection {
       capabilities,
       auth: this.options.auth ?? { type: "none" },
     };
+    // Omit when undefined — the frame validator rejects undefined values, and
+    // the server treats a missing namespace as "default".
+    if (this.options.namespace !== undefined) {
+      payload.namespace = this.options.namespace;
+    }
+    return payload;
   }
 
   private handleClose(): void {

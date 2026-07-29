@@ -44,7 +44,7 @@ func (h *Handler) relayRTC(c *Client, f *Frame) {
 
 	targetID := targets[0]
 
-	sess := h.hub.GetSession(f.Header.Session)
+	sess := h.hub.GetSessionFor(c, f.Header.Session)
 	if sess == nil {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "rtc", f.Header.Method, ErrSessionNotFound, nil))
 		return

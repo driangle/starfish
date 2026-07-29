@@ -1,13 +1,11 @@
 package starfish
 
-import (
-	"encoding/json"
-	"time"
-)
+import "time"
 
 type helloPayload struct {
-	Versions []int `json:"versions"`
-	Client   *struct {
+	Versions  []int  `json:"versions"`
+	Namespace string `json:"namespace"`
+	Client    *struct {
 		Name string         `json:"name"`
 		Role string         `json:"role"`
 		Meta map[string]any `json:"meta"`
@@ -15,7 +13,8 @@ type helloPayload struct {
 	Capabilities *struct {
 		RTC bool `json:"rtc"`
 	} `json:"capabilities"`
-	ResumeToken string `json:"resumeToken"`
+	Auth        map[string]any `json:"auth"`
+	ResumeToken string         `json:"resumeToken"`
 }
 
 func (h *Handler) handleClientHello(c *Client, f *Frame) {
@@ -44,6 +43,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 			c.name = entry.name
 			c.role = entry.role
 			c.meta = entry.meta
+			c.namespace = entry.namespace
 			c.rtcCapable = entry.rtcCapable
 			c.sessions = entry.sessions
 			c.topics = entry.topics
@@ -60,7 +60,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 
 			// Re-add client to pools
 			for poolName, poolEntry := range entry.pools {
-				pool := h.hub.GetPool(poolName)
+				pool := h.hub.GetPool(poolName, c.namespace)
 				if pool != nil {
 					pool.RestoreMember(c, poolEntry.Attributes, poolEntry.Filter, poolEntry.Role)
 				}
@@ -68,8 +68,8 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 
 			// Re-add client to sessions
 			sessionNames := make([]string, 0, len(c.sessions))
-			for sessName := range c.sessions {
-				sess := h.hub.GetSession(sessName)
+			for sessName, instance := range c.sessions {
+				sess := h.hub.GetSession(sessName, c.namespace, instance)
 				if sess != nil {
 					sess.AddClient(c)
 					// Re-subscribe to topics
@@ -88,6 +88,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 				"status":            "ok",
 				"version":           1,
 				"clientId":          c.id,
+				"namespace":         c.namespace,
 				"resumed":           true,
 				"resumeToken":       newToken,
 				"resumeTimeout":     h.hub.config.ResumeTimeout.Milliseconds(),
@@ -113,12 +114,36 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		}
 	}
 
+	// Resolve the effective namespace and enforce auth policy (§3.4.6, §3.5).
+	// The authenticator may honor, override, or reject the declared namespace.
+	declaredNamespace := payload.Namespace
+	if declaredNamespace == "" {
+		declaredNamespace = DefaultNamespace
+	}
+	authResult := h.hub.config.Authenticator.Authenticate(AuthRequest{
+		Auth:      payload.Auth,
+		Namespace: declaredNamespace,
+	})
+	if !authResult.OK {
+		code := authResult.Code
+		if code == "" {
+			code = ErrAuthFailed
+		}
+		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "client", "welcome", code, nil))
+		return
+	}
+	namespace := authResult.Namespace
+	if namespace == "" {
+		namespace = DefaultNamespace
+	}
+
 	// Fresh connection
 	clientID := h.hub.idGen.ClientID()
 	resumeToken := h.hub.idGen.ResumeToken()
 
 	c.mu.Lock()
 	c.id = clientID
+	c.namespace = namespace
 	if payload.Client != nil {
 		c.name = payload.Client.Name
 		c.role = payload.Client.Role
@@ -139,6 +164,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		"status":            "ok",
 		"version":           1,
 		"clientId":          clientID,
+		"namespace":         namespace,
 		"resumeToken":       resumeToken,
 		"resumeTimeout":     h.hub.config.ResumeTimeout.Milliseconds(),
 		"serverTime":        ts,
@@ -150,47 +176,4 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 
 	// Register resume token
 	h.hub.resumes.RegisterToken(c, resumeToken)
-}
-
-// sendWelcome attaches ICE server config (if any) and sends a client.welcome
-// response addressed to the given request id.
-func (h *Handler) sendWelcome(c *Client, replyTo string, ts int64, wp map[string]any) {
-	if len(h.hub.config.ICEServers) > 0 {
-		wp["rtc"] = map[string]any{
-			"iceServers": h.hub.config.ICEServers,
-		}
-	}
-
-	c.SendFrame(&Frame{
-		Header: Header{
-			ID:       h.hub.idGen.MessageID(),
-			Resource: "client",
-			Method:   "welcome",
-			Kind:     "response",
-			V:        1,
-			Ts:       &ts,
-			ReplyTo:  replyTo,
-		},
-		Payload: wp,
-	})
-}
-
-// versionSupported checks if the client's version list includes v1.
-// If no versions are provided, we accept (backwards compat during transition).
-func versionSupported(versions []int) bool {
-	if len(versions) == 0 {
-		return true
-	}
-	for _, v := range versions {
-		if v == 1 {
-			return true
-		}
-	}
-	return false
-}
-
-// marshalRaw converts a map to json.RawMessage for storage.
-func marshalRaw(v any) []byte {
-	data, _ := json.Marshal(v)
-	return data
 }

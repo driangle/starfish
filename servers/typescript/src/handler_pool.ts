@@ -28,13 +28,13 @@ export function handlePoolEnter(hub: StarfishServer, client: Client, frame: Star
     return;
   }
 
-  let pool = hub.getPool(poolName);
+  let pool = hub.getPool(poolName, client.namespace);
   if (!pool) {
     if (!(payload.create ?? false)) {
       client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", "enter"));
       return;
     }
-    pool = hub.getOrCreatePool(poolName, payload.mode ?? "auto", payload.groupSize ?? 2);
+    pool = hub.getOrCreatePool(poolName, payload.mode ?? "auto", payload.groupSize ?? 2, client.namespace);
   }
 
   const attributes = payload.attributes ?? {};
@@ -79,5 +79,5 @@ export function handlePoolLeave(hub: StarfishServer, client: Client, frame: Star
   pool.removeMember(client.id);
   client.pools.delete(pool.name);
 
-  if (pool.isEmpty) hub.removePool(pool.name);
+  if (pool.isEmpty) hub.removePool(pool.name, client.namespace);
 }

@@ -5,6 +5,7 @@ import {
   createErrorFrame,
   ERR_PROTOCOL_INVALID_FRAME,
 } from "./errors.js";
+import { DEFAULT_NAMESPACE } from "./keys.js";
 
 export type ClientInfo = {
   id: string;
@@ -56,7 +57,10 @@ export class Client {
   rtcCapable = false;
   authenticated = false;
   lastActivity = Date.now();
-  sessions = new Set<string>();
+  /** Connection-scoped isolation namespace (§3.5), fixed at hello. */
+  namespace = DEFAULT_NAMESPACE;
+  /** Joined sessions: session name -> instance (§6.1). */
+  sessions = new Map<string, string>();
   pools = new Set<string>();
   topics = new Map<string, Set<string>>();
 

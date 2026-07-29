@@ -8,10 +8,10 @@ type ResumePoolEntry struct {
 }
 
 // snapshotPoolState copies pool member data for a disconnecting client.
-func (r *ResumeRegistry) snapshotPoolState(clientID string, poolNames map[string]bool) map[string]*ResumePoolEntry {
+func (r *ResumeRegistry) snapshotPoolState(clientID, namespace string, poolNames map[string]bool) map[string]*ResumePoolEntry {
 	entries := make(map[string]*ResumePoolEntry)
 	for poolName := range poolNames {
-		pool := r.hub.GetPool(poolName)
+		pool := r.hub.GetPool(poolName, namespace)
 		if pool == nil {
 			continue
 		}
@@ -28,9 +28,9 @@ func (r *ResumeRegistry) snapshotPoolState(clientID string, poolNames map[string
 }
 
 // expirePoolMemberships cleans up pool memberships for an expired or disconnected client.
-func (r *ResumeRegistry) expirePoolMemberships(clientID string, pools map[string]*ResumePoolEntry, reason string) {
+func (r *ResumeRegistry) expirePoolMemberships(clientID, namespace string, pools map[string]*ResumePoolEntry, reason string) {
 	for poolName := range pools {
-		pool := r.hub.GetPool(poolName)
+		pool := r.hub.GetPool(poolName, namespace)
 		if pool == nil {
 			continue
 		}
@@ -52,16 +52,16 @@ func (r *ResumeRegistry) expirePoolMemberships(clientID string, pools map[string
 		}, "")
 
 		if empty {
-			r.hub.RemovePool(poolName)
+			r.hub.RemovePool(poolName, namespace)
 		}
 	}
 }
 
 // expirePoolMembershipsByName cleans up pool memberships using a name-only map.
-func (r *ResumeRegistry) expirePoolMembershipsByName(clientID string, poolNames map[string]bool, reason string) {
+func (r *ResumeRegistry) expirePoolMembershipsByName(clientID, namespace string, poolNames map[string]bool, reason string) {
 	entries := make(map[string]*ResumePoolEntry, len(poolNames))
 	for name := range poolNames {
 		entries[name] = nil
 	}
-	r.expirePoolMemberships(clientID, entries, reason)
+	r.expirePoolMemberships(clientID, namespace, entries, reason)
 }
