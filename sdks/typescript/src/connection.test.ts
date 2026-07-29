@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Connection } from "./connection.js";
 import type { WebSocketLike, StarfishFrame } from "./types.js";
 import { resetIdCounter } from "./id.js";
+import { MAX_WS_MESSAGE_SIZE } from "./limits.js";
 
 type WelcomeBuilder = (helloPayload: any) => Record<string, unknown>;
 
@@ -119,5 +120,131 @@ describe("Connection namespace handshake", () => {
     });
 
     await expect(conn.connect()).rejects.toMatchObject({ code: "namespace.forbidden" });
+  });
+});
+
+/** A socket that never fires any lifecycle event — simulates a hung connect. */
+class SilentWS implements WebSocketLike {
+  readyState = 0;
+  onopen: ((ev: any) => void) | null = null;
+  onclose: ((ev: any) => void) | null = null;
+  onmessage: ((ev: any) => void) | null = null;
+  onerror: ((ev: any) => void) | null = null;
+  closed = false;
+
+  send(): void {}
+  close(): void {
+    this.closed = true;
+    this.readyState = 3;
+  }
+}
+
+describe("Connection establishment hardening", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("rejects a hung connect with CONNECTION_TIMEOUT and cleans up the socket", async () => {
+    vi.useFakeTimers();
+    try {
+      const silent = new SilentWS();
+      const conn = new Connection({ server: "ws://test", ws: () => silent });
+
+      const pending = conn.connect();
+      const expectation = expect(pending).rejects.toMatchObject({ code: "CONNECTION_TIMEOUT" });
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expectation;
+
+      expect(silent.closed).toBe(true);
+      expect(conn.state$.value).toBe("disconnected");
+      // Handlers detached so the orphaned socket can no longer mutate state.
+      expect(silent.onopen).toBeNull();
+      expect(silent.onmessage).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("throws ALREADY_CONNECTED on a concurrent connect without orphaning a socket", async () => {
+    let created = 0;
+    let fake!: FakeWS;
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => {
+        created++;
+        return (fake = new FakeWS(okWelcome()));
+      },
+    });
+
+    const first = conn.connect();
+    await expect(conn.connect()).rejects.toMatchObject({ code: "ALREADY_CONNECTED" });
+    await first;
+
+    expect(created).toBe(1);
+    expect(conn.state$.value).toBe("connected");
+    void fake;
+  });
+
+  it("throws ALREADY_CONNECTED when connecting on top of a live connection", async () => {
+    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(okWelcome()) });
+    await conn.connect();
+
+    await expect(conn.connect()).rejects.toMatchObject({ code: "ALREADY_CONNECTED" });
+  });
+});
+
+describe("Connection inbound-frame handling", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("drops malformed inbound frames without throwing and keeps dispatching", async () => {
+    let fake!: FakeWS;
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => (fake = new FakeWS(okWelcome())),
+    });
+    await conn.connect();
+
+    const received: StarfishFrame[] = [];
+    conn.frames$.subscribe((frame) => received.push(frame));
+
+    // Non-JSON and shape-less frames must not throw out of the WS callback.
+    expect(() => fake.onmessage?.({ data: "not json{" })).not.toThrow();
+    expect(() => fake.onmessage?.({ data: "42" })).not.toThrow();
+    expect(() => fake.onmessage?.({ data: JSON.stringify({ header: null }) })).not.toThrow();
+    expect(received).toHaveLength(0);
+
+    // A well-formed event frame is still dispatched.
+    const event: StarfishFrame = {
+      header: { id: "e1", resource: "test", method: "ping", kind: "event" },
+    };
+    fake.onmessage?.({ data: JSON.stringify(event) });
+    expect(received).toEqual([event]);
+  });
+});
+
+describe("Connection outbound size enforcement", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("rejects an oversized WS message with PAYLOAD_TOO_LARGE", async () => {
+    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(okWelcome()) });
+    await conn.connect();
+
+    const oversized: StarfishFrame = {
+      header: { id: "e1", resource: "test", method: "ping", kind: "event" },
+      payload: { blob: "x".repeat(MAX_WS_MESSAGE_SIZE) },
+    };
+
+    expect(() => conn.send(oversized)).toThrow("exceeds size limit");
+    let code: string | undefined;
+    try {
+      conn.send(oversized);
+    } catch (err) {
+      code = (err as { code?: string }).code;
+    }
+    expect(code).toBe("PAYLOAD_TOO_LARGE");
   });
 });

@@ -9,9 +9,15 @@ import { nextId } from "./id.js";
 import { Observable, EventStream } from "./emitter.js";
 import { PendingRequests } from "./pending.js";
 import { validateSerializable } from "./validate.js";
+import { MAX_WS_MESSAGE_SIZE, validatePayloadSize } from "./limits.js";
 import { computeReconnectDelay } from "./reconnect.js";
+import { establishConnection } from "./establish.js";
+import { parseInboundFrame } from "./inbound-frame.js";
+import { buildHelloPayload } from "./hello-payload.js";
 
 const DEFAULT_REQUEST_TIMEOUT = 10_000;
+/** How long a socket has to open and complete the handshake before we give up. */
+const CONNECT_TIMEOUT = 10_000;
 
 export class Connection {
   private options: StarfishClientOptions;
@@ -34,41 +40,54 @@ export class Connection {
   }
 
   async connect(): Promise<StarfishFrame> {
+    // Guard against opening a second socket while one is connecting or live.
+    // Without this, a manual connect() racing an auto-reconnect would orphan a
+    // socket whose handlers keep mutating shared state.
+    if (this.ws) {
+      throw new StarfishError(
+        "ALREADY_CONNECTED",
+        "A connection is already established or in progress; call disconnect() first",
+      );
+    }
+    // A manual connect supersedes any pending auto-reconnect timer.
+    this.cancelReconnect();
     this.intentionalClose = false;
     this.state$.set("connecting");
 
-    return new Promise<StarfishFrame>((resolve, reject) => {
-      try {
-        this.ws = this.createWebSocket();
-      } catch (err) {
+    let ws: WebSocketLike;
+    try {
+      ws = this.ws = this.createWebSocket();
+    } catch (err) {
+      this.ws = null;
+      this.state$.set("disconnected");
+      throw err;
+    }
+
+    try {
+      return await establishConnection({
+        ws,
+        timeoutMs: CONNECT_TIMEOUT,
+        handshake: () => this.doHandshake(),
+        onMessage: (ev) => this.handleMessage(ev),
+        onClose: () => this.handleClose(),
+      });
+    } catch (err) {
+      // Only clear state if this socket is still the active one — a racing
+      // reconnect may already have installed a newer socket and its own state.
+      if (this.ws === ws) {
+        this.ws = null;
         this.state$.set("disconnected");
-        reject(err);
-        return;
       }
+      throw err;
+    }
+  }
 
-      this.ws.onopen = () => {
-        this.doHandshake().then(resolve).catch(reject);
-      };
-
-      this.ws.onerror = (ev: any) => {
-        if (this.state$.value === "connecting") {
-          this.state$.set("disconnected");
-          reject(new StarfishError("CONNECTION_FAILED", "WebSocket connection failed"));
-        }
-      };
-
-      this.ws.onclose = () => {
-        this.handleClose();
-      };
-
-      this.ws.onmessage = (ev: any) => {
-        const data = typeof ev.data === "string" ? ev.data : String(ev.data);
-        const frame: StarfishFrame = JSON.parse(data);
-        if (!this.pending.resolve(frame)) {
-          this.frames$.emit(frame);
-        }
-      };
-    });
+  private handleMessage(ev: any): void {
+    const frame = parseInboundFrame(ev);
+    if (!frame) return;
+    if (!this.pending.resolve(frame)) {
+      this.frames$.emit(frame);
+    }
   }
 
   async disconnect(): Promise<void> {
@@ -92,7 +111,9 @@ export class Connection {
       throw new StarfishError("NOT_CONNECTED", "Not connected");
     }
     validateSerializable(frame, "Frame");
-    this.ws.send(JSON.stringify(frame));
+    const json = JSON.stringify(frame);
+    validatePayloadSize(json, MAX_WS_MESSAGE_SIZE, "WebSocket message");
+    this.ws.send(json);
   }
 
   sendAndWait(frame: StarfishFrame, timeout = DEFAULT_REQUEST_TIMEOUT): Promise<StarfishFrame> {
@@ -125,7 +146,7 @@ export class Connection {
         kind: "request",
         ts: Date.now(),
       },
-      payload: this.buildHelloPayload(),
+      payload: buildHelloPayload({ options: this.options, resumeToken: this.resumeToken }),
     });
 
     this.clientId = welcome.payload!.clientId as string;
@@ -137,29 +158,6 @@ export class Connection {
     this.reconnectAttempt = 0;
     this.state$.set("connected");
     return welcome;
-  }
-
-  private buildHelloPayload(): any {
-    const capabilities = { rtc: !!this.options.rtc };
-    // A resume hello does not resend namespace — the resumeToken already binds
-    // the connection to its namespace (§3.5.1).
-    if (this.resumeToken) return { versions: [1], resumeToken: this.resumeToken, capabilities };
-    const payload: any = {
-      versions: [1],
-      client: {
-        name: this.options.client?.name ?? "starfish-client",
-        role: this.options.client?.role ?? "default",
-        meta: this.options.client?.meta ?? {},
-      },
-      capabilities,
-      auth: this.options.auth ?? { type: "none" },
-    };
-    // Omit when undefined — the frame validator rejects undefined values, and
-    // the server treats a missing namespace as "default".
-    if (this.options.namespace !== undefined) {
-      payload.namespace = this.options.namespace;
-    }
-    return payload;
   }
 
   private handleClose(): void {

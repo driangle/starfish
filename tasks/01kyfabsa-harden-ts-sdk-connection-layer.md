@@ -1,11 +1,12 @@
 ---
 id: "01kyfabsa"
 title: "Harden TS SDK connection layer"
-status: pending
+status: completed
 priority: high
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "bug", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-07-29
 ---
 
 # Harden TS SDK connection layer
@@ -30,18 +31,18 @@ layer currently surfaces failures as hangs or crashes rather than typed
 
 ## Tasks
 
-- [ ] Add a connect-establishment timeout that rejects with a `StarfishError`
+- [x] Add a connect-establishment timeout that rejects with a `StarfishError`
       (`CONNECTION_TIMEOUT`) and cleans up the socket/handlers
-- [ ] Guard `connect()` against concurrent/duplicate connects (short-circuit or
+- [x] Guard `connect()` against concurrent/duplicate connects (short-circuit or
       cancel the in-flight reconnect before opening a new socket); ensure orphaned
       sockets can't mutate live state
-- [ ] Wrap inbound `JSON.parse` in try/catch; drop or emit a typed error on invalid
+- [x] Wrap inbound `JSON.parse` in try/catch; drop or emit a typed error on invalid
       frames (optionally validate basic frame shape before dispatch)
-- [ ] Enforce `MAX_WS_MESSAGE_SIZE` in `connection.send` via `validatePayloadSize`
+- [x] Enforce `MAX_WS_MESSAGE_SIZE` in `connection.send` via `validatePayloadSize`
       for parity with the RTC/data/presence paths
-- [ ] Add tests: hung-connect times out; double-connect doesn't orphan a socket;
+- [x] Add tests: hung-connect times out; double-connect doesn't orphan a socket;
       malformed inbound frame doesn't crash; oversized WS send throws `PAYLOAD_TOO_LARGE`
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
 
 ## Acceptance Criteria
 
