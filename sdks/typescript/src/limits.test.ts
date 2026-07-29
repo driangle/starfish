@@ -25,7 +25,19 @@ describe("validateTopicName", () => {
     expect(() => validateTopicName("a".repeat(128))).not.toThrow();
   });
 
-  it("rejects topic names exceeding max length", () => {
-    expect(() => validateTopicName("a".repeat(129))).toThrow("exceeds 128 characters");
+  it("rejects topic names exceeding max length (measured in bytes)", () => {
+    expect(() => validateTopicName("a".repeat(129))).toThrow("exceeds 128 bytes");
+  });
+
+  it("measures byte length, not UTF-16 length, for multibyte topics", () => {
+    // 43 emoji × 4 UTF-8 bytes = 172 bytes > 128, but .length is only 86.
+    const emoji = "😀".repeat(43);
+    expect(emoji.length).toBeLessThanOrEqual(MAX_TOPIC_NAME_LENGTH);
+    expect(() => validateTopicName(emoji)).toThrow("exceeds 128 bytes");
+  });
+
+  it("rejects empty and whitespace-only topic names", () => {
+    expect(() => validateTopicName("")).toThrow("non-empty string");
+    expect(() => validateTopicName("   ")).toThrow("non-empty string");
   });
 });

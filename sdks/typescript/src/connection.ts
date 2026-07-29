@@ -14,6 +14,8 @@ import { computeReconnectDelay } from "./reconnect.js";
 import { establishConnection } from "./establish.js";
 import { parseInboundFrame } from "./inbound-frame.js";
 import { buildHelloPayload } from "./hello-payload.js";
+import { requirePayload, requireString, optionalString, optionalNumber } from "./parse.js";
+import { validateMetaSize } from "./limits.js";
 
 const DEFAULT_REQUEST_TIMEOUT = 10_000;
 /** How long a socket has to open and complete the handshake before we give up. */
@@ -36,6 +38,8 @@ export class Connection {
   readonly frames$ = new EventStream<StarfishFrame>();
 
   constructor(options: StarfishClientOptions) {
+    // Fail fast at construction: an oversized client.meta can never be sent.
+    validateMetaSize(options.client?.meta, "Client meta");
     this.options = options;
   }
 
@@ -149,12 +153,13 @@ export class Connection {
       payload: buildHelloPayload({ options: this.options, resumeToken: this.resumeToken }),
     });
 
-    this.clientId = welcome.payload!.clientId as string;
-    this.resumeToken = welcome.payload!.resumeToken as string;
-    this.namespace = (welcome.payload!.namespace as string) ?? this.namespace;
+    const payload = requirePayload(welcome, "Handshake");
+    this.clientId = requireString(payload, "clientId", "Handshake");
+    this.resumeToken = requireString(payload, "resumeToken", "Handshake");
+    this.namespace = optionalString(payload, "namespace", "Handshake") ?? this.namespace;
     this.heartbeatInterval =
-      (welcome.payload!.heartbeatInterval as number) ?? this.heartbeatInterval;
-    this.serverTime = (welcome.payload!.serverTime as number) ?? null;
+      optionalNumber(payload, "heartbeatInterval", "Handshake") ?? this.heartbeatInterval;
+    this.serverTime = optionalNumber(payload, "serverTime", "Handshake") ?? null;
     this.reconnectAttempt = 0;
     this.state$.set("connected");
     return welcome;

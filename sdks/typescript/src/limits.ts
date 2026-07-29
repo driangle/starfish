@@ -19,10 +19,27 @@ export function validatePayloadSize(json: string, limit: number, label: string):
 }
 
 export function validateTopicName(topic: string): void {
-  if (topic.length > MAX_TOPIC_NAME_LENGTH) {
+  if (typeof topic !== "string" || topic.trim().length === 0) {
+    throw new StarfishError("VALIDATION_ERROR", "Topic name must be a non-empty string");
+  }
+  // Measure UTF-8 bytes, matching every other limit and the byte-based server
+  // limit — a multibyte topic valid client-side must not be rejected server-side.
+  const size = new TextEncoder().encode(topic).byteLength;
+  if (size > MAX_TOPIC_NAME_LENGTH) {
     throw new StarfishError(
       "TOPIC_NAME_TOO_LONG",
-      `Topic name exceeds ${MAX_TOPIC_NAME_LENGTH} characters: "${topic}"`,
+      `Topic name exceeds ${MAX_TOPIC_NAME_LENGTH} bytes: "${topic}"`,
     );
   }
+}
+
+/**
+ * Enforces {@link MAX_CLIENT_META_SIZE} on a client/join metadata bag at the
+ * boundary. A no-op when meta is omitted. The whole-frame WS limit (64 KB) is
+ * far larger, so meta needs its own dedicated check.
+ */
+export function validateMetaSize(meta: Record<string, unknown> | undefined, label: string): void {
+  if (meta === undefined) return;
+  const json = JSON.stringify(meta);
+  validatePayloadSize(json, MAX_CLIENT_META_SIZE, label);
 }

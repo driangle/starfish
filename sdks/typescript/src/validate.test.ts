@@ -86,4 +86,63 @@ describe("validateSerializable", () => {
       "data.users[0].settings.notify is a function and cannot be serialized",
     );
   });
+
+  // --- M4: non-plain objects and non-finite numbers ---
+
+  it("rejects NaN", () => {
+    expect(() => validateSerializable({ x: NaN }, "val")).toThrow(
+      "val.x is NaN and cannot be serialized (only finite numbers are allowed)",
+    );
+  });
+
+  it("rejects Infinity and -Infinity", () => {
+    expect(() => validateSerializable({ x: Infinity }, "val")).toThrow(
+      "val.x is Infinity and cannot be serialized",
+    );
+    expect(() => validateSerializable(-Infinity, "val")).toThrow(
+      "val is -Infinity and cannot be serialized",
+    );
+  });
+
+  it("rejects a Map (would serialize to {})", () => {
+    expect(() => validateSerializable({ m: new Map([["a", 1]]) }, "val")).toThrow(
+      "val.m is a Map and cannot be serialized",
+    );
+  });
+
+  it("rejects a Set (would serialize to {})", () => {
+    expect(() => validateSerializable(new Set([1, 2]), "val")).toThrow(
+      "val is a Set and cannot be serialized",
+    );
+  });
+
+  it("rejects a Date (round-trips asymmetrically)", () => {
+    expect(() => validateSerializable({ when: new Date(0) }, "val")).toThrow(
+      "val.when is a Date and cannot be serialized",
+    );
+  });
+
+  it("rejects a typed array", () => {
+    expect(() => validateSerializable({ buf: new Uint8Array([1, 2, 3]) }, "val")).toThrow(
+      "val.buf is a Uint8Array and cannot be serialized",
+    );
+  });
+
+  it("rejects a class instance (non-plain prototype)", () => {
+    class Point {
+      constructor(
+        public x = 0,
+        public y = 0,
+      ) {}
+    }
+    expect(() => validateSerializable(new Point(), "val")).toThrow(
+      "val is a Point and cannot be serialized",
+    );
+  });
+
+  it("accepts a null-prototype object as plain", () => {
+    const obj = Object.create(null);
+    obj.a = 1;
+    expect(() => validateSerializable(obj, "val")).not.toThrow();
+  });
 });

@@ -108,7 +108,7 @@ describe("Topics", () => {
   it("subscribe() validates topic name length", async () => {
     await expect(
       new Topics(mockConnection(), mockSession()).subscribe("x".repeat(200)),
-    ).rejects.toThrow("exceeds 128 characters");
+    ).rejects.toThrow("exceeds 128 bytes");
   });
 
   it("unsubscribe() sends topic.unsubscribe", async () => {

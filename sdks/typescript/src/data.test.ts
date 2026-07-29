@@ -190,6 +190,59 @@ describe("Data", () => {
     await expect(data.get({ key: "k", scope: "self" })).rejects.toThrow("Not in a session");
   });
 
+  // --- boundary + response validation ---
+
+  it("save()/get() reject an empty key before sending", async () => {
+    const conn = mockConnection();
+    const data = new Data(conn, mockSession());
+
+    await expect(data.save({ key: "", scope: "self", op: "replace", data: 1 })).rejects.toThrow(
+      "Data key must be a non-empty string",
+    );
+    await expect(data.get({ key: "  ", scope: "self" })).rejects.toThrow(
+      "Data key must be a non-empty string",
+    );
+    expect(conn.sendAndWait).not.toHaveBeenCalled();
+  });
+
+  it("save() surfaces a malformed response as MALFORMED_RESPONSE, not a TypeError", async () => {
+    const conn = mockConnection();
+    const data = new Data(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: { id: "r", resource: "data", method: "save", kind: "response" },
+    });
+
+    await expect(
+      data.save({ key: "score", scope: "self", op: "replace", data: 1 }),
+    ).rejects.toThrow("server response had no payload");
+  });
+
+  it("get() rejects a response with a wrong-typed version field", async () => {
+    const conn = mockConnection();
+    const data = new Data(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: { id: "r", resource: "data", method: "get", kind: "response" },
+      payload: { key: "score", scope: "session", data: 1, version: "not-a-number" },
+    });
+
+    await expect(data.get({ key: "score", scope: "session" })).rejects.toThrow(
+      'expected "version" to be a number',
+    );
+  });
+
+  it("get() rejects a response with an unexpected scope value", async () => {
+    const conn = mockConnection();
+    const data = new Data(conn, mockSession());
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: { id: "r", resource: "data", method: "get", kind: "response" },
+      payload: { key: "score", scope: "global", data: 1, version: 1 },
+    });
+
+    await expect(data.get({ key: "score", scope: "session" })).rejects.toThrow(
+      'unexpected scope "global"',
+    );
+  });
+
   // --- data.changed handling ---
 
   it("handleFrame emits data.changed to changed$", () => {

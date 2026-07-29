@@ -363,4 +363,53 @@ describe("Pool", () => {
     expect(updates[0]).toEqual([{ id: "alice" }]);
     expect(updates[1]).toEqual([{ id: "alice" }, { id: "bob" }]);
   });
+
+  describe("input validation", () => {
+    it("enter() rejects an empty pool name without sending", async () => {
+      const conn = mockConnection();
+      const pool = new Pool(conn, mockSession());
+
+      await expect(pool.enter("", { groupSize: 2 })).rejects.toThrow(
+        "Pool name must be a non-empty string",
+      );
+      expect(conn.sendAndWait).not.toHaveBeenCalled();
+    });
+
+    it("enter() rejects an invalid groupSize", async () => {
+      const conn = mockConnection();
+      const pool = new Pool(conn, mockSession());
+
+      await expect(pool.enter("lobby", { groupSize: 1 })).rejects.toThrow(
+        "groupSize must be an integer of at least 2",
+      );
+      await expect(pool.enter("lobby", { groupSize: 2.5 })).rejects.toThrow(
+        "groupSize must be an integer of at least 2",
+      );
+      expect(conn.sendAndWait).not.toHaveBeenCalled();
+    });
+
+    it("assign() rejects empty groups", async () => {
+      const conn = mockConnection();
+      const pool = new Pool(conn, mockSession());
+
+      await expect(pool.assign("lobby", [])).rejects.toThrow(
+        "groups must be a non-empty array of member-id groups",
+      );
+      await expect(pool.assign("lobby", [[]])).rejects.toThrow(
+        "groups groups must each be non-empty",
+      );
+      expect(conn.sendAndWait).not.toHaveBeenCalled();
+    });
+
+    it("leave()/claim()/accept()/reject() reject an empty pool name", () => {
+      const conn = mockConnection();
+      const pool = new Pool(conn, mockSession());
+
+      expect(() => pool.leave("")).toThrow("Pool name must be a non-empty string");
+      expect(() => pool.claim("", "alice")).toThrow("Pool name must be a non-empty string");
+      expect(() => pool.accept("lobby", "")).toThrow("From id must be a non-empty string");
+      expect(() => pool.reject("", "alice")).toThrow("Pool name must be a non-empty string");
+      expect(conn.send).not.toHaveBeenCalled();
+    });
+  });
 });

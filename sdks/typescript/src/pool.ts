@@ -3,15 +3,16 @@ import type { PoolEnterOptions, PoolMatchedEvent, PoolMember } from "./pool-type
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
-import { Observable, EventStream, type ReadonlyObservable } from "./emitter.js";
+import { EventStream, type ReadonlyObservable } from "./emitter.js";
+import { PoolRoster } from "./pool-roster.js";
+import { requireIdentifier, requireGroupSize, requireGroups } from "./identifiers.js";
 
 export class Pool {
   private connection: Connection;
   private session: Session;
   private currentPool: string | null = null;
-  private membersMap = new Map<string, PoolMember>();
+  private roster = new PoolRoster();
 
-  private readonly _members$ = new Observable<PoolMember[]>([]);
   readonly matched$ = new EventStream<PoolMatchedEvent>();
   readonly proposal$ = new EventStream<{
     pool: string;
@@ -27,11 +28,13 @@ export class Pool {
 
   /** Read-only view of the current pool's members. */
   get members$(): ReadonlyObservable<PoolMember[]> {
-    return this._members$;
+    return this.roster.members$;
   }
 
   async enter(poolName: string, options: PoolEnterOptions): Promise<StarfishFrame> {
     this.requireSession();
+    requireIdentifier(poolName, "Pool name");
+    requireGroupSize(options.groupSize, "groupSize");
 
     // Only include optional fields when defined — the frame serializer rejects
     // explicit `undefined` values.
@@ -63,10 +66,7 @@ export class Pool {
     const response = await this.connection.sendAndWait(frame);
 
     if (response.payload?.members) {
-      for (const member of response.payload.members as PoolMember[]) {
-        this.membersMap.set(member.id, member);
-      }
-      this._members$.set([...this.membersMap.values()]);
+      this.roster.addAll(response.payload.members as PoolMember[]);
     }
 
     return response;
@@ -74,6 +74,7 @@ export class Pool {
 
   leave(poolName: string): void {
     this.requireSession();
+    requireIdentifier(poolName, "Pool name");
 
     const frame: StarfishFrame = {
       header: {
@@ -93,19 +94,27 @@ export class Pool {
   }
 
   claim(poolName: string, targetId: string): void {
+    requireIdentifier(poolName, "Pool name");
+    requireIdentifier(targetId, "Target id");
     this.sendPoolRequest("claim", { pool: poolName, target: targetId });
   }
 
   accept(poolName: string, fromId: string): void {
+    requireIdentifier(poolName, "Pool name");
+    requireIdentifier(fromId, "From id");
     this.sendPoolRequest("accept", { pool: poolName, from: fromId });
   }
 
   reject(poolName: string, fromId: string): void {
+    requireIdentifier(poolName, "Pool name");
+    requireIdentifier(fromId, "From id");
     this.sendPoolRequest("reject", { pool: poolName, from: fromId });
   }
 
   async assign(poolName: string, groups: string[][]): Promise<StarfishFrame> {
     this.requireSession();
+    requireIdentifier(poolName, "Pool name");
+    requireGroups(groups, "groups");
 
     const frame: StarfishFrame = {
       header: {
@@ -127,18 +136,12 @@ export class Pool {
     if (!pool || pool !== this.currentPool) return;
 
     switch (frame.header.method) {
-      case "member-joined": {
-        const member = frame.payload!.member as PoolMember;
-        this.membersMap.set(member.id, member);
-        this._members$.set([...this.membersMap.values()]);
+      case "member-joined":
+        this.roster.add(frame.payload!.member as PoolMember);
         break;
-      }
-      case "member-left": {
-        const memberId = frame.payload!.memberId as string;
-        this.membersMap.delete(memberId);
-        this._members$.set([...this.membersMap.values()]);
+      case "member-left":
+        this.roster.remove(frame.payload!.memberId as string);
         break;
-      }
       case "matched":
         this.matched$.emit({
           pool,
@@ -177,8 +180,7 @@ export class Pool {
 
   private clearState(): void {
     this.currentPool = null;
-    this.membersMap.clear();
-    this._members$.set([]);
+    this.roster.clear();
   }
 
   private requireSession(): string {

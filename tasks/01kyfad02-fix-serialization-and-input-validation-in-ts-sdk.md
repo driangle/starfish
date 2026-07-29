@@ -1,11 +1,12 @@
 ---
 id: "01kyfad02"
 title: "Fix serialization and input validation in TS SDK"
-status: pending
+status: completed
 priority: high
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "bug", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-07-29
 ---
 
 # Fix serialization and input validation in TS SDK
@@ -19,23 +20,23 @@ corruption and raw `TypeError`s to escape instead of typed `StarfishError`s.
 
 ## Tasks
 
-- [ ] **M4** `validateSerializable` (`validate.ts`) accepts any keyless object, so
+- [x] **M4** `validateSerializable` (`validate.ts`) accepts any keyless object, so
       `Map`/`Set` serialize to `{}` (data loss), `Date` round-trips asymmetrically,
       and `NaN`/`Infinity` become `null`. Reject non-plain objects (Map/Set/Date/
       TypedArray) and non-finite numbers with an actionable message
-- [ ] **M12** `validateTopicName` (`limits.ts:21`) measures UTF-16 `.length`; switch
+- [x] **M12** `validateTopicName` (`limits.ts:21`) measures UTF-16 `.length`; switch
       to `new TextEncoder().encode(topic).byteLength` for parity with the other limits
       (and fix the "characters" wording); also reject empty/whitespace/non-string topics
-- [ ] **M17** `Data.save`/`get` (`data.ts:76-104`) build `DataResult` from
+- [x] **M17** `Data.save`/`get` (`data.ts:76-104`) build `DataResult` from
       `response.payload!.x as T` casts; validate the response shape and throw a
       `StarfishError` on malformed/absent payloads. Apply the same to the handshake
       non-null assertions in `connection.ts:129-133`
-- [ ] Boundary validation (Low): reject empty-string required IDs (session, data
+- [x] Boundary validation (Low): reject empty-string required IDs (session, data
       `key`, `send` `to`, pool names); validate `pool.enter` `groupSize` and
       `pool.assign` `groups`; clamp negative delays in `computeReconnectDelay`
-- [ ] Enforce `MAX_CLIENT_META_SIZE` on `client.meta` / `JoinOptions.meta` at the boundary
-- [ ] Add tests covering each rejection/validation path
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] Enforce `MAX_CLIENT_META_SIZE` on `client.meta` / `JoinOptions.meta` at the boundary
+- [x] Add tests covering each rejection/validation path
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
 
 ## Acceptance Criteria
 

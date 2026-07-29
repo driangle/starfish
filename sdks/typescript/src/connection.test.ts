@@ -248,3 +248,27 @@ describe("Connection outbound size enforcement", () => {
     expect(code).toBe("PAYLOAD_TOO_LARGE");
   });
 });
+
+describe("Connection handshake + meta validation", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("rejects the handshake when the welcome payload is missing required fields", async () => {
+    const badWelcome: WelcomeBuilder = () => ({ status: "ok" });
+    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(badWelcome) });
+
+    await expect(conn.connect()).rejects.toMatchObject({ code: "MALFORMED_RESPONSE" });
+    expect(conn.state$.value).toBe("disconnected");
+  });
+
+  it("rejects construction when client.meta exceeds MAX_CLIENT_META_SIZE", () => {
+    expect(
+      () =>
+        new Connection({
+          server: "ws://test",
+          client: { meta: { blob: "x".repeat(20 * 1024) } },
+        }),
+    ).toThrow("exceeds size limit");
+  });
+});

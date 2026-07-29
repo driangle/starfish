@@ -5,6 +5,7 @@ import type { RTC } from "./rtc.js";
 import { selectTransport, type RTCState } from "./transport.js";
 import { EventStream } from "./emitter.js";
 import { nextId } from "./id.js";
+import { requireRecipients } from "./identifiers.js";
 
 export class Messaging {
   private connection: Connection;
@@ -45,6 +46,7 @@ export class Messaging {
 
   send(to: string | string[], payload: any, options?: HeaderOptions): void {
     const sessionName = this.requireSession();
+    requireRecipients(to, "send to");
     const frame: StarfishFrame = {
       header: {
         id: nextId("send"),

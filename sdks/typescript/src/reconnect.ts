@@ -12,8 +12,11 @@ export function computeReconnectDelay(attempt: number, options?: ReconnectOption
 
   if (!opts.enabled || attempt >= opts.maxRetries) return null;
 
-  return Math.min(
+  const delay = Math.min(
     opts.baseDelay * Math.pow(2, attempt) + Math.random() * opts.baseDelay,
     opts.maxDelay,
   );
+  // Clamp: a misconfigured negative baseDelay/maxDelay must never yield a
+  // negative setTimeout delay.
+  return Math.max(0, delay);
 }

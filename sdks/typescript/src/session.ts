@@ -2,6 +2,8 @@ import { StarfishError, type StarfishFrame, type JoinOptions, type ClientInfo } 
 import type { Connection } from "./connection.js";
 import { nextId } from "./id.js";
 import { Observable } from "./emitter.js";
+import { requireIdentifier } from "./identifiers.js";
+import { validateMetaSize } from "./limits.js";
 
 export class Session {
   private connection: Connection;
@@ -31,6 +33,9 @@ export class Session {
   }
 
   async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
+    requireIdentifier(session, "Session name");
+    validateMetaSize(options?.meta, "Join meta");
+
     const payload: Record<string, unknown> = {
       create: options?.create ?? true,
       name: options?.name ?? this.connection.clientId ?? "client",

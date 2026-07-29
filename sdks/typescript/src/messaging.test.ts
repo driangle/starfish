@@ -330,4 +330,36 @@ describe("Messaging", () => {
       expect(conn.send).toHaveBeenCalled();
     });
   });
+
+  describe("recipient validation", () => {
+    it("rejects an empty recipient id without sending", () => {
+      const conn = mockConnection();
+      const messaging = new Messaging(conn, mockSession());
+
+      expect(() => messaging.send("", { text: "hi" })).toThrow(
+        "send to recipient must be a non-empty string",
+      );
+      expect(conn.send).not.toHaveBeenCalled();
+    });
+
+    it("rejects an empty recipient list", () => {
+      const conn = mockConnection();
+      const messaging = new Messaging(conn, mockSession());
+
+      expect(() => messaging.send([], { text: "hi" })).toThrow(
+        "send to must include at least one recipient",
+      );
+      expect(conn.send).not.toHaveBeenCalled();
+    });
+
+    it("rejects a list containing an empty id", () => {
+      const conn = mockConnection();
+      const messaging = new Messaging(conn, mockSession());
+
+      expect(() => messaging.send(["alice", ""], { text: "hi" })).toThrow(
+        "send to recipient must be a non-empty string",
+      );
+      expect(conn.send).not.toHaveBeenCalled();
+    });
+  });
 });

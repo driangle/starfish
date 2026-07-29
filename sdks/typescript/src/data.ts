@@ -5,6 +5,8 @@ import { nextId } from "./id.js";
 import { EventStream } from "./emitter.js";
 import { MAX_DATA_VALUE_SIZE, validatePayloadSize } from "./limits.js";
 import { validateSerializable } from "./validate.js";
+import { requireIdentifier } from "./identifiers.js";
+import { requirePayload, requireString, requireNumber } from "./parse.js";
 
 export class Data {
   private connection: Connection;
@@ -46,6 +48,7 @@ export class Data {
 
   async save(options: SaveOptions): Promise<DataResult> {
     const sessionName = this.requireSession();
+    requireIdentifier(options.key, "Data key");
 
     if (options.data !== undefined) {
       validateSerializable(options.data, "Data value");
@@ -73,16 +76,12 @@ export class Data {
     };
 
     const response = await this.connection.sendAndWait(frame);
-    return {
-      key: response.payload!.key as string,
-      scope: response.payload!.scope as "self" | "session",
-      data: response.payload!.data,
-      version: response.payload!.version as number,
-    };
+    return this.toDataResult(response, "Data save");
   }
 
   async get(options: { key: string; scope: "self" | "session" }): Promise<DataResult> {
     const sessionName = this.requireSession();
+    requireIdentifier(options.key, "Data key");
     const frame: StarfishFrame = {
       header: {
         id: nextId("dget"),
@@ -95,11 +94,21 @@ export class Data {
     };
 
     const response = await this.connection.sendAndWait(frame);
+    return this.toDataResult(response, "Data get");
+  }
+
+  /** Validates an untrusted data response into a typed {@link DataResult}. */
+  private toDataResult(response: StarfishFrame, context: string): DataResult {
+    const payload = requirePayload(response, context);
+    const scope = requireString(payload, "scope", context);
+    if (scope !== "self" && scope !== "session") {
+      throw new StarfishError("MALFORMED_RESPONSE", `${context}: unexpected scope "${scope}"`);
+    }
     return {
-      key: response.payload!.key as string,
-      scope: response.payload!.scope as "self" | "session",
-      data: response.payload!.data,
-      version: response.payload!.version as number,
+      key: requireString(payload, "key", context),
+      scope,
+      data: payload.data,
+      version: requireNumber(payload, "version", context),
     };
   }
 

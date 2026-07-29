@@ -362,4 +362,24 @@ describe("Session", () => {
     expect(clientUpdates[1]).toHaveLength(2);
     expect(peerUpdates[1]).toHaveLength(1);
   });
+
+  // --- boundary validation ---
+
+  it("join() rejects an empty session name before sending", async () => {
+    const conn = mockConnection();
+    const session = new Session(conn);
+
+    await expect(session.join("")).rejects.toThrow("Session name must be a non-empty string");
+    await expect(session.join("   ")).rejects.toThrow("Session name must be a non-empty string");
+    expect(conn.sendAndWait).not.toHaveBeenCalled();
+  });
+
+  it("join() rejects meta exceeding MAX_CLIENT_META_SIZE", async () => {
+    const conn = mockConnection();
+    const session = new Session(conn);
+    const meta = { blob: "x".repeat(20 * 1024) };
+
+    await expect(session.join("room-1", { meta })).rejects.toThrow("exceeds size limit");
+    expect(conn.sendAndWait).not.toHaveBeenCalled();
+  });
 });
