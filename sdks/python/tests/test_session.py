@@ -85,6 +85,34 @@ class TestSession:
         assert sent_frame.payload["role"] == "admin"
 
     @pytest.mark.asyncio
+    async def test_join_includes_instance_when_set(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("show", JoinOptions(instance="2026-07-27-evening"))
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert sent_frame.payload["instance"] == "2026-07-27-evening"
+
+    @pytest.mark.asyncio
+    async def test_join_omits_instance_when_unset(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("room-1")
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert "instance" not in sent_frame.payload
+
+    @pytest.mark.asyncio
     async def test_leave_clears_session(self):
         conn = make_connection()
         conn.send_and_wait.return_value = StarfishFrame(

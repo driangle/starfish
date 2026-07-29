@@ -37,6 +37,7 @@ class Connection:
         self._intentional_close = False
 
         self.client_id: str | None = None
+        self.namespace: str | None = None
         self.resume_token: str | None = None
         self.heartbeat_interval: int = 15_000
         self.server_time: int | None = None
@@ -143,6 +144,10 @@ class Connection:
                     else {"type": "none"}
                 ),
             }
+            # Send the namespace only when set; the server defaults a missing
+            # namespace to "default" (spec 3.5).
+            if self._options.namespace is not None:
+                payload["namespace"] = self._options.namespace
 
         ts = int(time.time() * 1000)
         hello = StarfishFrame(
@@ -160,6 +165,7 @@ class Connection:
 
         welcome_payload = welcome.payload or {}
         self.client_id = welcome_payload.get("clientId")
+        self.namespace = welcome_payload.get("namespace", self.namespace)
         self.resume_token = welcome_payload.get("resumeToken")
         self.heartbeat_interval = welcome_payload.get("heartbeatInterval", self.heartbeat_interval)
         self.server_time = welcome_payload.get("serverTime")

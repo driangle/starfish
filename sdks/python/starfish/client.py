@@ -81,6 +81,12 @@ class StarfishClient:
         return self._connection.client_id
 
     @property
+    def namespace(self) -> str | None:
+        """The effective isolation namespace assigned by the server (spec 3.5),
+        or None before the handshake completes."""
+        return self._connection.namespace
+
+    @property
     def session(self) -> Session:
         return self._session
 

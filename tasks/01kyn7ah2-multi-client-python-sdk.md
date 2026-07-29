@@ -1,7 +1,7 @@
 ---
 title: "Multi-client: Python SDK namespace + instance"
 id: "01kyn7ah2"
-status: pending
+status: completed
 priority: medium
 effort: small
 type: feature
@@ -10,6 +10,7 @@ parent: "01kwyst2r"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "python"]
 created_at: "2026-07-28"
+completed_at: 2026-07-29
 ---
 
 # Multi-client: Python SDK namespace + instance
@@ -27,13 +28,19 @@ from the welcome. Both default so existing usage is unaffected.
 
 ## Tasks
 
-- [ ] Add a `namespace` client option; send it in the `client/hello` payload
-      (default `"default"` / omit).
-- [ ] Parse the effective `namespace` from the welcome; expose it on the client.
-- [ ] Add an `instance` argument to `join`; send it in the `session/join` payload.
-- [ ] Map `namespace.forbidden` and `session.ambiguous_instance` to exceptions.
-- [ ] Update docstrings / examples.
-- [ ] Unit tests for hello/join payload shaping and welcome namespace parsing.
+- [x] Add `StarfishClientOptions.namespace`; send it in the `client/hello` payload
+      (omitted when unset; server defaults to `"default"`). Not resent on resume.
+- [x] Parse the effective `namespace` from the welcome (`Connection.namespace`);
+      expose `StarfishClient.namespace`.
+- [x] Add `JoinOptions.instance`; send it in the `session/join` payload only when set.
+- [x] Map `namespace.forbidden` and `session.ambiguous_instance` to exceptions —
+      handled centrally: `PendingRequests` raises `StarfishError(code=…)` on any
+      error frame (welcome and join responses), so both surface without special code.
+- [x] Docstrings on `StarfishClientOptions.namespace`, `JoinOptions.instance`, and
+      `StarfishClient.namespace`; README gains a Namespaces section (and its
+      quick-start `url` bug fixed to `server`).
+- [x] Unit tests: `test_connection_handshake.py` (hello namespace present/omitted +
+      welcome echo) + `test_session.py` (join instance present/omitted). 4 new.
 
 ## Acceptance Criteria
 

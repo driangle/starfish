@@ -33,6 +33,10 @@ class FakeWebSocket:
             }
             if self._welcome_rtc is not None:
                 welcome_payload["rtc"] = self._welcome_rtc
+            # Echo the declared namespace, mirroring the real server (spec 3.5).
+            namespace = frame["payload"].get("namespace")
+            if namespace is not None:
+                welcome_payload["namespace"] = namespace
             welcome = {
                 "header": {
                     "id": "welcome_1",
@@ -121,5 +125,34 @@ class TestHandshakeCapability:
         conn, _ws = await do_handshake(rtc=None)
         try:
             assert conn.ice_servers is None
+        finally:
+            await conn.disconnect()
+
+
+@pytest.mark.asyncio
+class TestHandshakeNamespace:
+    async def _connect(self, namespace: str | None) -> tuple[Connection, FakeWebSocket]:
+        ws = FakeWebSocket()
+        opts = StarfishClientOptions(
+            server="ws://localhost:9999",
+            ws_factory=lambda _server: ws,
+            namespace=namespace,
+        )
+        conn = Connection(opts)
+        await conn.connect()
+        return conn, ws
+
+    async def test_hello_includes_namespace_when_set(self):
+        conn, ws = await self._connect("studio-42")
+        try:
+            assert hello_payload(ws)["namespace"] == "studio-42"
+            assert conn.namespace == "studio-42"
+        finally:
+            await conn.disconnect()
+
+    async def test_hello_omits_namespace_when_unset(self):
+        conn, ws = await self._connect(None)
+        try:
+            assert "namespace" not in hello_payload(ws)
         finally:
             await conn.disconnect()

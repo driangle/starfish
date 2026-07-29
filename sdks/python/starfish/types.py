@@ -92,6 +92,10 @@ class AuthOptions:
 class StarfishClientOptions:
     server: str
     ws_factory: Callable[..., Any] | None = None
+    # Isolation namespace for this connection (spec 3.5). All sessions and pools
+    # resolve within it. None means the "default" namespace. The effective
+    # namespace assigned by the server is available via StarfishClient.namespace.
+    namespace: str | None = None
     client: ClientIdentity | None = None
     auth: AuthOptions | None = None
     reconnect: ReconnectOptions | None = None

@@ -15,6 +15,10 @@ class JoinOptions:
     role: str | None = None
     meta: dict[str, Any] | None = None
     create: bool = True
+    # Instantiation discriminator for the session name (spec 6.1). Lets a stable
+    # session name be reused for distinct rooms over time. None means the
+    # "default" instance.
+    instance: str | None = None
 
 
 @dataclass
@@ -44,6 +48,16 @@ class Session:
 
     async def join(self, session: str, options: JoinOptions | None = None) -> StarfishFrame:
         opts = options or JoinOptions()
+        payload: dict[str, Any] = {
+            "create": opts.create,
+            "name": opts.name or self._connection.client_id or "client",
+            "role": opts.role or "default",
+            "meta": opts.meta or {},
+        }
+        # Send instance only when set; the server defaults a missing instance to
+        # "default" (spec 6.1).
+        if opts.instance is not None:
+            payload["instance"] = opts.instance
         frame = StarfishFrame(
             header=StarfishHeader(
                 id=next_id("join"),
@@ -52,12 +66,7 @@ class Session:
                 kind="request",
                 session=session,
             ),
-            payload={
-                "create": opts.create,
-                "name": opts.name or self._connection.client_id or "client",
-                "role": opts.role or "default",
-                "meta": opts.meta or {},
-            },
+            payload=payload,
         )
 
         response = await self._connection.send_and_wait(frame)
