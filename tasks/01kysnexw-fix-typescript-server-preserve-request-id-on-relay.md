@@ -1,13 +1,14 @@
 ---
 id: "01kysnexw"
 title: "Fix TypeScript server: preserve request id on relayed events"
-status: pending
+status: completed
 priority: medium
 effort: small
 phase: v0.1
 dependencies: []
 tags: ["server", "typescript", "conformance", "bug"]
 created_at: 2026-07-30
+completed_at: 2026-07-30
 ---
 
 # Fix TypeScript server: preserve request id on relayed events
@@ -31,19 +32,19 @@ broadcast delivered shape (`01kysm6xt`).
 
 ## Tasks
 
-- [ ] `servers/typescript/src/handler_messaging.ts` — `handleClientSend`: use the
+- [x] `servers/typescript/src/handler_messaging.ts` — `handleClientSend`: use the
       incoming `frame.header.id` instead of `hub.idGen.messageId()` on the delivered
       `message/message` event
-- [ ] `servers/typescript/src/handler_messaging.ts` — `handleSessionBroadcast`: use
+- [x] `servers/typescript/src/handler_messaging.ts` — `handleSessionBroadcast`: use
       `frame.header.id` on the delivered `session/broadcast` event
-- [ ] `servers/typescript/src/handler_topic.ts` — topic publish path (`topic/message`
+- [x] `servers/typescript/src/handler_topic.ts` — topic publish path (`topic/message`
       delivery, ~line 121): use `frame.header.id`
-- [ ] Confirm subscribe/unsubscribe **responses** and `topic/peers` events keep a
+- [x] Confirm subscribe/unsubscribe **responses** and `topic/peers` events keep a
       server-generated id (those are not relays of a client request and should NOT
       change)
-- [ ] Add/adjust a server test asserting the delivered event's `id` equals the
+- [x] Add/adjust a server test asserting the delivered event's `id` equals the
       request `id` for send, publish, and broadcast
-- [ ] Run `servers/typescript` verification: `npm run check`, `npm run lint`, `npm run test`
+- [x] Run `servers/typescript` verification: `npm run check`, `npm run lint`, `npm run test`
 
 ## Acceptance Criteria
 

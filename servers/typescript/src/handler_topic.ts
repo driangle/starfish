@@ -118,7 +118,7 @@ export function handleTopicPublish(hub: StarfishServer, client: Client, frame: S
   for (const sub of subscribers) {
     sub.sendFrame({
       header: {
-        id: hub.idGen.messageId(),
+        id: frame.header.id,
         resource: "topic",
         method: "message",
         kind: "event",

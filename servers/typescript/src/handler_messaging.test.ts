@@ -44,6 +44,8 @@ describe("client.send", () => {
     expect(c2.sent[0].header.to).toBe(c2.id);
     expect(c2.sent[0].header.session).toBe("room1");
     expect(c2.sent[0].payload).toEqual({ text: "hi" });
+    // Delivered event preserves the originating request id (§9.1).
+    expect(c2.sent[0].header.id).toBe("m1");
   });
 
   it("delivers to multiple targets", () => {
@@ -135,6 +137,8 @@ describe("session.broadcast", () => {
     expect(c2.sent[0].header.from).toBe(c1.id);
     expect(c2.sent[0].header.session).toBe("room1");
     expect(c2.sent[0].payload).toEqual({ text: "hello all" });
+    // Delivered broadcast event preserves the originating request id (§10).
+    expect(c2.sent[0].header.id).toBe("b1");
     expect(c3.sent).toHaveLength(1);
     expect(c3.sent[0].header.resource).toBe("session");
     expect(c3.sent[0].header.method).toBe("broadcast");

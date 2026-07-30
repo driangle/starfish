@@ -18,7 +18,7 @@ export function handleClientSend(hub: StarfishServer, client: Client, frame: Sta
     }
     target.sendFrame({
       header: {
-        id: hub.idGen.messageId(),
+        id: frame.header.id,
         resource: "message",
         method: "message",
         kind: "event",
@@ -38,7 +38,7 @@ export function handleSessionBroadcast(hub: StarfishServer, client: Client, fram
   session.broadcast(
     {
       header: {
-        id: hub.idGen.messageId(),
+        id: frame.header.id,
         resource: "session",
         method: "broadcast",
         kind: "event",

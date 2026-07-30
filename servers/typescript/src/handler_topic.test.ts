@@ -227,6 +227,9 @@ describe("topic.publish", () => {
     expect(c2.sent[0].header.from).toBe(c1.id);
     expect(c2.sent[0].header.session).toBe("room1");
     expect(c2.sent[0].payload).toEqual({ text: "hello" });
+    // Delivered topic.message event preserves the originating request id (§8.3).
+    expect(c1.sent[0].header.id).toBe("p1");
+    expect(c2.sent[0].header.id).toBe("p1");
   });
 
   it("publish when not subscribed delivers to subscribers without error", () => {
