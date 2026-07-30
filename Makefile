@@ -1,23 +1,31 @@
-.PHONY: help check check-lite check-golang check-golang-lite check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-server-typescript check-server-typescript-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
+.PHONY: help check check-lite check-golang check-golang-lite check-bridge check-bridge-lite lint-bridge format-check-bridge check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-server-typescript check-server-typescript-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
 # --- Check-lite (lint + compile only, no tests) ---
 
-check-lite: lint format-check check-golang-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-server-typescript-lite check-integration ## Lint, format-check, and compile all projects (no tests)
+check-lite: lint format-check check-golang-lite check-bridge-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-server-typescript-lite check-integration ## Lint, format-check, and compile all projects (no tests)
 
 check-golang-lite: ## Vet the Go server (no tests)
 	@echo "==> go vet (servers/golang)"
 	@cd servers/golang && go vet ./...
 
+check-bridge-lite: ## Vet and compile the signal bridge CLI (no tests)
+	@echo "==> go vet + build (bridges/bridge)"
+	@cd bridges/bridge && go vet ./... && go build -o starfish-bridge .
+
 # --- Check (lint, compile, unit test — no servers needed) ---
 
-check: check-lite check-golang check-sdk-typescript check-sdk-python check-server-typescript ## Run all lint, compile, and unit test checks
+check: check-lite check-golang check-bridge check-sdk-typescript check-sdk-python check-server-typescript ## Run all lint, compile, and unit test checks
 
 check-golang: check-golang-lite ## Vet and unit-test the Go server
 	@echo "==> go test (servers/golang)"
 	@cd servers/golang && go test ./...
+
+check-bridge: check-bridge-lite ## Vet, compile, and unit-test the signal bridge CLI
+	@echo "==> go test (bridges/bridge)"
+	@cd bridges/bridge && go test ./...
 
 check-sdk-typescript-lite: ## Type-check the TypeScript SDK (no tests)
 	@cd sdks/typescript && npm install --silent 2>/dev/null && echo "==> tsc --noEmit (sdks/typescript)" && npx tsc --noEmit
@@ -115,7 +123,7 @@ test-integration: test-golang test-typescript test-python test-sdk ## Run all in
 
 # --- Lint (file-length rules) ---
 
-lint: lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang ## Run file-length linting across all projects
+lint: lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang lint-bridge ## Run file-length linting across all projects
 
 lint-sdk-typescript: ## Lint the TypeScript SDK
 	@cd sdks/typescript && npm install --silent 2>/dev/null && echo "==> eslint (sdks/typescript)" && npx eslint .
@@ -139,6 +147,10 @@ lint-golang: ## Lint the Go server (file length)
 	@echo "==> check-file-length (servers/golang)"
 	@./scripts/check-file-length.sh servers/golang
 
+lint-bridge: ## Lint the signal bridge CLI (file length)
+	@echo "==> check-file-length (bridges/bridge)"
+	@./scripts/check-file-length.sh bridges/bridge
+
 # --- Format (auto-fix) ---
 
 format: format-sdk-python ## Auto-format all projects
@@ -152,10 +164,12 @@ format: format-sdk-python ## Auto-format all projects
 	@cd examples/typescript && npx prettier --write .
 	@echo "==> gofmt -w (servers/golang)"
 	@gofmt -w servers/golang/
+	@echo "==> gofmt -w (bridges/bridge)"
+	@gofmt -w bridges/bridge/
 
 # --- Format check (CI-safe, no writes) ---
 
-format-check: format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang ## Check formatting across all projects
+format-check: format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang format-check-bridge ## Check formatting across all projects
 
 format-sdk-python: ## Format the Python SDK
 	@cd sdks/python && pip install -e ".[dev]" --quiet 2>/dev/null && echo "==> ruff format (sdks/python)" && ruff format starfish/ tests/
@@ -178,6 +192,10 @@ format-check-examples-typescript: ## Check formatting for the TypeScript example
 format-check-golang: ## Check Go formatting via gofmt
 	@echo "==> gofmt -l (servers/golang)"
 	@test -z "$$(gofmt -l servers/golang/)" || (echo "Go files need formatting:"; gofmt -l servers/golang/; exit 1)
+
+format-check-bridge: ## Check bridge Go formatting via gofmt
+	@echo "==> gofmt -l (bridges/bridge)"
+	@test -z "$$(gofmt -l bridges/bridge/)" || (echo "Go files need formatting:"; gofmt -l bridges/bridge/; exit 1)
 
 # --- Hooks ---
 

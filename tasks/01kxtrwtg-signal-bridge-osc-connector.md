@@ -14,7 +14,7 @@ created_at: "2026-07-18"
 
 ## Objective
 
-Implement the OSC `BridgeConnector` for the signal bridge CLI. Supports `in` (listen on a UDP port and forward incoming OSC to a starfish topic), `out` (send topic messages as OSC to a target host/port), and `both`. Because listening and sending need distinct config, `in` uses `--in-port` and `out` uses `--out-host`/`--out-port`. See the core task (`01kxtrwnb`) for the shared direction convention.
+Implement the OSC `bridge.Connector` for the signal bridge CLI. Supports `in` (listen on a UDP port and forward incoming OSC to a starfish topic), `out` (send topic messages as OSC to a target host/port), and `both`. Because listening and sending need distinct config, `in` uses `--in-port` and `out` uses `--out-host`/`--out-port`. See the core task (`01kxtrwnb`) for the shared direction convention.
 
 ### CLI Usage
 
@@ -31,7 +31,7 @@ starfish-bridge osc both --server ws://localhost:8080/starfish --session visuals
 
 ## Tasks
 
-- [ ] Implement OSC connector in `connectors/osc.ts` conforming to `BridgeConnector` interface, advertising support for `in`, `out`, and `both`
+- [ ] Implement OSC connector in `connectors/osc.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
 - [ ] `in`: listen on `--in-port` (UDP) and parse OSC messages into structured payloads (address, args with types), publishing to the topic
 - [ ] `out`: subscribe to the starfish topic and serialize payloads back into OSC messages sent to `--out-host`/`--out-port`
 - [ ] Handle OSC bundles (timetag + multiple messages) in both directions

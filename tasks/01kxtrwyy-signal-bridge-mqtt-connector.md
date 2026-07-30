@@ -14,7 +14,7 @@ created_at: "2026-07-18"
 
 ## Objective
 
-Implement the MQTT `BridgeConnector` for the signal bridge CLI. Connects to an MQTT broker and bridges with a starfish topic: `in` subscribes to broker topic patterns (`--subscribe`) and forwards to starfish; `out` subscribes to the starfish topic and publishes to a broker topic (`--publish-to`); `both` does both. See the core task (`01kxtrwnb`) for the shared direction convention.
+Implement the MQTT `bridge.Connector` for the signal bridge CLI. Connects to an MQTT broker and bridges with a starfish topic: `in` subscribes to broker topic patterns (`--subscribe`) and forwards to starfish; `out` subscribes to the starfish topic and publishes to a broker topic (`--publish-to`); `both` does both. See the core task (`01kxtrwnb`) for the shared direction convention.
 
 ### CLI Usage
 
@@ -31,7 +31,7 @@ starfish-bridge mqtt both --server ws://localhost:8080/starfish --session instal
 
 ## Tasks
 
-- [ ] Implement MQTT connector in `connectors/mqtt.ts` conforming to `BridgeConnector` interface, advertising support for `in`, `out`, and `both`
+- [ ] Implement MQTT connector in `connectors/mqtt.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
 - [ ] Connect to configurable MQTT broker (--broker flag, support mqtt:// and mqtts://)
 - [ ] `in`: subscribe to one or more MQTT topic patterns (--subscribe, supports wildcards) and forward to the starfish topic with metadata (original MQTT topic, QoS, retain flag)
 - [ ] `out`: subscribe to the starfish topic and publish messages to the MQTT broker (--publish-to)

@@ -14,7 +14,7 @@ created_at: "2026-07-18"
 
 ## Objective
 
-Implement the Serial `BridgeConnector` for the signal bridge CLI. Opens a serial port (USB/UART) and bridges framed messages with a starfish topic: `in` reads framed messages from the port to a topic, `out` writes topic messages to the port, `both` runs both on the same port. This covers Arduinos, custom microcontrollers, and any hardware that communicates over serial. See the core task (`01kxtrwnb`) for the shared direction convention.
+Implement the Serial `bridge.Connector` for the signal bridge CLI. Opens a serial port (USB/UART) and bridges framed messages with a starfish topic: `in` reads framed messages from the port to a topic, `out` writes topic messages to the port, `both` runs both on the same port. This covers Arduinos, custom microcontrollers, and any hardware that communicates over serial. See the core task (`01kxtrwnb`) for the shared direction convention.
 
 ### CLI Usage
 
@@ -28,7 +28,7 @@ starfish-bridge serial both --server ws://localhost:8080/starfish --session sens
 
 ## Tasks
 
-- [ ] Implement Serial connector in `connectors/serial.ts` conforming to `BridgeConnector` interface, advertising support for `in`, `out`, and `both`
+- [ ] Implement Serial connector in `connectors/serial.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
 - [ ] Open configurable serial port (--port) with configurable baud rate (--baud, default 9600)
 - [ ] Support multiple framing modes (--framing): newline (default), null-byte, length-prefixed, raw
 - [ ] `in`: parse framed messages — attempt JSON parse, fall back to raw string payload — and publish to the topic

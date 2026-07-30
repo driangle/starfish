@@ -12,3 +12,4 @@ adapters/threejs/dist/
 servers/typescript/dist/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+bridges/bridge/starfish-bridge

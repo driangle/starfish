@@ -14,7 +14,7 @@ created_at: "2026-07-18"
 
 ## Objective
 
-Implement the DMX/Art-Net `BridgeConnector` for the signal bridge CLI. Sends and receives DMX512 universe data over Art-Net (UDP), bridging channel values between starfish topics and physical lighting fixtures. `out` drives fixtures from a topic; `in` reads a lighting console into a topic; `both` does both on the same universe. See the core task (`01kxtrwnb`) for the shared direction convention.
+Implement the DMX/Art-Net `bridge.Connector` for the signal bridge CLI. Sends and receives DMX512 universe data over Art-Net (UDP), bridging channel values between starfish topics and physical lighting fixtures. `out` drives fixtures from a topic; `in` reads a lighting console into a topic; `both` does both on the same universe. See the core task (`01kxtrwnb`) for the shared direction convention.
 
 ### CLI Usage
 
@@ -28,7 +28,7 @@ starfish-bridge artnet in  --server ws://localhost:8080/starfish --session show 
 
 ## Tasks
 
-- [ ] Implement Art-Net connector in `connectors/artnet.ts` conforming to `BridgeConnector` interface, advertising support for `in`, `out`, and `both`
+- [ ] Implement Art-Net connector in `connectors/artnet.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
 - [ ] `out`: subscribe to starfish topic and send DMX channel data as Art-Net ArtDmx packets
 - [ ] `in`: listen for Art-Net ArtDmx packets and publish channel data to starfish topic
 - [ ] Configure universe number (--universe), network interface (--interface), and target node (--node for unicast)

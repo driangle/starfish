@@ -13,7 +13,9 @@ created_at: "2026-07-14"
 
 ## Objective
 
-Create a `@starfish/bridge` CLI package that bridges external signals (MIDI, OSC, MQTT, DMX/Art-Net, Serial) with starfish topics **in either direction**. The bridge acts as a protocol translator — it connects to a starfish session on one side and an external endpoint on the other, forwarding external signals into topic publishes (`in`), driving external endpoints from topic messages (`out`), or both.
+Create a `starfish-bridge` CLI (Go module `github.com/driangle/starfish/bridges/bridge`) that bridges external signals (MIDI, OSC, MQTT, DMX/Art-Net, Serial) with starfish topics **in either direction**. The bridge acts as a protocol translator — it connects to a starfish session on one side and an external endpoint on the other, forwarding external signals into topic publishes (`in`), driving external endpoints from topic messages (`out`), or both.
+
+**Runtime: Go.** The bridge runs on-site next to hardware (laptops, Mac Mini/NUC/Raspberry Pi), operated by lighting/AV/installation people, at real-time signal rates. That makes a single static, cross-compilable binary and Go's goroutine concurrency the right fit. It reuses the complete Go SDK (`github.com/driangle/starfish/sdks/golang`) as its starfish client. (The tasks were originally worded for TypeScript; the runtime was changed to Go after evaluating deployment and performance.)
 
 This is distinct from existing adapters (p5.js, Three.js), which are framework wrappers. Bridges live in a new top-level `bridges/` directory.
 
@@ -55,33 +57,38 @@ starfish-bridge serial both --server ws://localhost:8080/starfish --session sens
 ```
 bridges/
 └── bridge/
-    ├── package.json
-    ├── tsconfig.json
-    ├── src/
-    │   ├── main.ts               # CLI entry point (arg parsing, orchestration)
-    │   ├── types.ts              # BridgeConnector interface + Direction type
-    │   ├── connectors/
-    │   │   ├── midi.ts           # MIDI connector
-    │   │   ├── osc.ts            # OSC connector
-    │   │   ├── mqtt.ts           # MQTT connector
-    │   │   ├── artnet.ts         # DMX/Art-Net connector
-    │   │   └── serial.ts         # Serial (USB/UART) connector
-    │   └── starfish.ts           # Shared connect/join/publish/subscribe logic
-    └── bin/
-        └── starfish-bridge.js    # Shebang entry point
+    ├── go.mod                    # module github.com/driangle/starfish/bridges/bridge
+    ├── main.go                   # CLI entry point (parse, signal handling, orchestration)
+    ├── Makefile                  # build / test / lint / format
+    ├── bridge/                   # core package (importable by connectors + main)
+    │   ├── connector.go          # Connector interface + Direction/Flag model
+    │   ├── registry.go           # connector registry (self-registration)
+    │   ├── flags.go              # common flags + flag parsing
+    │   ├── validate.go           # direction + flag validation
+    │   ├── parse.go              # <connector> <direction> arg splitting
+    │   ├── help.go               # help rendering
+    │   └── starfish.go           # shared connect/join/publish/subscribe logic
+    └── connectors/               # protocol connectors (one file each)
+        ├── midi.go               # MIDI connector
+        ├── osc.go                # OSC connector
+        ├── mqtt.go               # MQTT connector
+        ├── artnet.go             # DMX/Art-Net connector
+        └── serial.go             # Serial (USB/UART) connector
 ```
+
+The binary is produced by `go build -o starfish-bridge .` — no shebang wrapper needed.
 
 ## Tasks
 
-- [ ] Scaffold `bridges/bridge/` project (package.json, tsconfig, eslint, bin entry point)
-- [ ] Define `Direction` type (`in | out | both`) and the `BridgeConnector` interface (name, supported directions, flags, start/stop lifecycle)
+- [ ] Scaffold `bridges/bridge/` project (go.mod with a `replace` to the local Go SDK, `main.go`, `bridge`/`connectors` packages)
+- [ ] Define `Direction` type (`in | out | both`) and the `bridge.Connector` interface (name, supported directions, flags, start/stop lifecycle)
 - [ ] Implement shared starfish connection logic (connect, join session, publish helper for the `in` path, subscribe helper for the `out` path)
 - [ ] Implement CLI arg parsing with a two-level positional structure — `<connector> <direction>` — and common flags (--server, --session, --topic, --create-session, --reliability, --transport); direction is a required positional with no default
-- [ ] Implement MIDI connector using a Node.js MIDI library (list devices, open device; `in` forwards notes/CC/etc to a topic, `out` sends topic messages back to the device, `both` runs both)
-- [ ] Implement OSC connector using an OSC library (`in` listens on `--in-port` and forwards to a topic; `out` sends topic messages as OSC to `--out-host`/`--out-port`)
-- [ ] Implement MQTT connector using an MQTT client library (`in` subscribes to broker `--subscribe` patterns; `out` publishes topic messages to `--publish-to`; `both` bridges both ways)
-- [ ] Implement Art-Net connector using an Art-Net/DMX library (`out` sends DMX universe data over UDP, `in` receives it; map channels to topic payloads)
-- [ ] Implement Serial connector using a serial port library (open port, configure baud/framing; `in` reads framed messages to a topic, `out` writes topic messages to the port, `both` runs both on the same port)
+- [ ] Implement MIDI connector using a Go MIDI library (e.g. `gitlab.com/gomidi/midi`) (list devices, open device; `in` forwards notes/CC/etc to a topic, `out` sends topic messages back to the device, `both` runs both)
+- [ ] Implement OSC connector using a Go OSC library (e.g. `github.com/hypebeast/go-osc`) (`in` listens on `--in-port` and forwards to a topic; `out` sends topic messages as OSC to `--out-host`/`--out-port`)
+- [ ] Implement MQTT connector using a Go MQTT client library (e.g. `github.com/eclipse/paho.mqtt.golang`) (`in` subscribes to broker `--subscribe` patterns; `out` publishes topic messages to `--publish-to`; `both` bridges both ways)
+- [ ] Implement Art-Net connector using a Go Art-Net/DMX library (e.g. `github.com/jsimonetti/go-artnet`) (`out` sends DMX universe data over UDP, `in` receives it; map channels to topic payloads)
+- [ ] Implement Serial connector using a Go serial port library (e.g. `go.bug.st/serial`) (open port, configure baud/framing; `in` reads framed messages to a topic, `out` writes topic messages to the port, `both` runs both on the same port)
 - [ ] Add Makefile targets for build, lint, test, format
 - [ ] Add a README with usage examples covering the direction convention
 
@@ -97,7 +104,7 @@ bridges/
 - `starfish-bridge serial both ...` bridges framed messages both ways on the same port
 - Common flags (--server, --session, --topic) and the direction positional work consistently across all connectors
 - The CLI prints helpful errors when required args are missing or a device/port can't be opened
-- Adding a new connector requires only implementing the `BridgeConnector` interface and registering it — no changes to core CLI logic
+- Adding a new connector requires only implementing the `bridge.Connector` interface and registering it (via `bridge.Register` in an `init()`) — no changes to core CLI logic
 - The project builds, lints, and passes validation via Makefile targets
 
 ## Sub-tasks

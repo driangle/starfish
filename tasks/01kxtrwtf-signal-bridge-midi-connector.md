@@ -14,7 +14,7 @@ created_at: "2026-07-18"
 
 ## Objective
 
-Implement the MIDI `BridgeConnector` for the signal bridge CLI. Supports all three directions (relative to starfish): `in` forwards incoming MIDI messages (note on/off, CC, pitch bend, etc.) from a device to a starfish topic; `out` sends topic messages back to the device; `both` runs both on the same device. See the core task (`01kxtrwnb`) for the shared direction convention.
+Implement the MIDI `bridge.Connector` for the signal bridge CLI. Supports all three directions (relative to starfish): `in` forwards incoming MIDI messages (note on/off, CC, pitch bend, etc.) from a device to a starfish topic; `out` sends topic messages back to the device; `both` runs both on the same device. See the core task (`01kxtrwnb`) for the shared direction convention.
 
 ### CLI Usage
 
@@ -31,7 +31,7 @@ starfish-bridge midi both --server ws://localhost:8080/starfish --session jam --
 
 ## Tasks
 
-- [ ] Implement MIDI connector in `connectors/midi.ts` conforming to `BridgeConnector` interface, advertising support for `in`, `out`, and `both`
+- [ ] Implement MIDI connector in `connectors/midi.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
 - [ ] Add device listing/selection (--device flag, list available devices if omitted); open the input port for `in`, the output port for `out`, both for `both`
 - [ ] `in`: parse incoming MIDI messages into structured payloads (type, channel, note, velocity, cc, value) and publish to the topic
 - [ ] `out`: subscribe to the starfish topic and translate structured payloads back into MIDI messages sent to the device
