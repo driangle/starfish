@@ -14,6 +14,7 @@ Starfish provides sessions, presence, topic pub/sub, direct and broadcast messag
 | [sdks/](sdks/) | Client libraries (TypeScript, Python, Go) |
 | [servers/](servers/) | Server implementations (TypeScript, Go) |
 | [adapters/](adapters/) | Framework integrations (p5.js, Three.js, TouchDesigner) |
+| [bridges/](bridges/) | Signal bridge CLI proxying external protocols (MIDI, OSC, …) into topics |
 | [examples/](examples/) | Demo applications for each SDK and adapter |
 | [tests/](tests/) | Integration test suite |
 | [scripts/](scripts/) | Build and CI utility scripts |

@@ -206,3 +206,17 @@ Connectors live in [`connectors/`](./connectors). Each implements the
 and self-registers from an `init()` via `bridge.Register` — so adding one
 requires no changes to the core CLI. The MIDI, OSC, MQTT, DMX/Art-Net, and Serial
 connectors are added by their own tasks.
+
+A connector may also implement two optional conventions:
+
+- **`Prelude` hook** — an optional capability (`bridge.Prelude`) that runs
+  *before* the starfish connection is established and *before* flag validation,
+  giving a connector a chance to fully handle the invocation on its own. Returning
+  `handled=true` exits the CLI cleanly (exit 0) without connecting. MIDI uses it to
+  list the available devices and quit when `--device` is omitted — the pattern for
+  any "discover, then exit" behavior.
+- **Integration suite** — each connector should ship an end-to-end suite under
+  `integration/<name>/` that drives the real connector against a running server
+  with a fake device or transport (via the connector's `NewWith…` seam). See the
+  Testing section in [`CLAUDE.md`](./CLAUDE.md) for the harness and the
+  `make test-bridge*` targets.
