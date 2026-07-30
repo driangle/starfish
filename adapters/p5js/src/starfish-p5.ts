@@ -1,13 +1,11 @@
-import {
-  StarfishClient,
-  type StarfishFrame,
-  type Unsubscribe,
-  type DataResult,
-} from "@driangle/starfish-client";
+import { StarfishClient, type StarfishFrame, type Unsubscribe } from "@driangle/starfish-client";
 import type { StarfishP5Options, PeerPresence, PoolOptions, PoolMatchCallback } from "./types.js";
 import { hookRemove } from "./p5-lifecycle.js";
 import { StarfishMedia } from "./media.js";
 import { resolveRtcOptions } from "./rtc-options.js";
+import { PresenceThrottle } from "./presence-throttle.js";
+import { SharedData } from "./shared-data.js";
+import { PoolManager } from "./pool-manager.js";
 
 const DEFAULT_THROTTLE_MS = 50;
 
@@ -21,14 +19,14 @@ export class StarfishP5 {
     topic: string;
     cb: (payload: any, from: string) => void;
   }> = [];
-  private sharedCache = new Map<string, unknown>();
-  private lastPresenceTime = 0;
-  private readonly throttleMs: number;
+  private readonly presence: PresenceThrottle;
+  private readonly shared: SharedData;
+  private readonly pools: PoolManager;
   private readonly _media: StarfishMedia | null;
 
   constructor(options: StarfishP5Options) {
     this.options = options;
-    this.throttleMs = options.presence?.throttleMs ?? DEFAULT_THROTTLE_MS;
+    const throttleMs = options.presence?.throttleMs ?? DEFAULT_THROTTLE_MS;
 
     const rtc = resolveRtcOptions(options.media);
     this.client = new StarfishClient({
@@ -44,6 +42,13 @@ export class StarfishP5 {
         ? new StarfishMedia({ client: this.client, media: options.media, p5: options.p5 })
         : null;
 
+    this.presence = new PresenceThrottle(throttleMs, (data) => this.client.presence.set(data));
+    this.shared = new SharedData(
+      () => this.client,
+      () => this._connected,
+    );
+    this.pools = new PoolManager(() => this.client);
+
     this.subscriptions.push(
       this.client.connection$.subscribe((state) => {
         this._connected = state === "connected";
@@ -56,30 +61,27 @@ export class StarfishP5 {
       }),
     );
 
-    this.subscriptions.push(
-      this.client.changed$.subscribe((result: DataResult) => {
-        if (result.scope === "session") {
-          this.sharedCache.set(result.key, result.data);
-        }
-      }),
-    );
-
     hookRemove(options.p5, () => this.stop());
   }
 
   async start(): Promise<void> {
     await this.client.connect();
     await this.client.join(this.options.session);
+    this.shared.start();
 
     for (const { topic, cb } of this.pendingSubscriptions) {
       await this.subscribeInternal(topic, cb);
     }
     this.pendingSubscriptions = [];
+
     this._media?.start();
   }
 
   async stop(): Promise<void> {
     this._media?.stop();
+    this.presence.stop();
+    this.shared.stop();
+    this.pools.stop();
     for (const unsub of this.subscriptions) {
       unsub();
     }
@@ -112,10 +114,7 @@ export class StarfishP5 {
   }
 
   setPresence(data: Record<string, unknown>): void {
-    const now = Date.now();
-    if (now - this.lastPresenceTime < this.throttleMs) return;
-    this.lastPresenceTime = now;
-    this.client.presence.set(data);
+    this.presence.set(data);
   }
 
   on(topic: string, cb: (payload: any, from: string) => void): void {
@@ -146,35 +145,19 @@ export class StarfishP5 {
   }
 
   getShared(key: string): unknown {
-    return this.sharedCache.get(key);
+    return this.shared.get(key);
   }
 
   onShared(key: string, cb: (data: unknown) => void): void {
-    const unsub = this.client.key$(key).subscribe((result: DataResult) => {
-      if (result.scope === "session") {
-        cb(result.data);
-      }
-    });
-    this.subscriptions.push(unsub);
+    this.shared.watch(key, cb);
   }
 
   async joinPool(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
-    const { groupSize = 2, mode = "auto", ...rest } = options;
-    await this.client.pool.enter(pool, { create: true, groupSize, mode, ...rest });
-    const unsub = this.client.pool.matched$.subscribe((event) => {
-      if (event.pool === pool) {
-        onMatch({
-          pool: event.pool,
-          peers: event.peers.map((p) => p.id),
-          session: event.session,
-        });
-      }
-    });
-    this.subscriptions.push(unsub);
+    await this.pools.join(pool, options, onMatch);
   }
 
   async leavePool(pool: string): Promise<void> {
-    this.client.pool.leave(pool);
+    this.pools.leave(pool);
   }
 
   sendTo(peerId: string, payload: any): void {
