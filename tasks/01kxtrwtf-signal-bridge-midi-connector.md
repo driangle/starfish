@@ -5,6 +5,8 @@ status: pending
 priority: medium
 type: feature
 tags: ["bridge", "midi"]
+parent: "01kxfmdyt"
+dependencies: ["01kxtrwnb"]
 created_at: "2026-07-18"
 ---
 
