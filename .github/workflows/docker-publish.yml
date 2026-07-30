@@ -1,0 +1,67 @@
+# Reusable workflow: build a Docker image and push it to ghcr.io.
+#
+# Centralizes the ghcr.io login → version extraction → build/push steps that
+# every dockerized project's release workflow would otherwise duplicate.
+#
+# Usage — add a job to a release workflow that triggers on a `v*` tag:
+#
+#   jobs:
+#     publish-docker:
+#       needs: check
+#       permissions:
+#         packages: write
+#       uses: ./.github/workflows/docker-publish.yml
+#       with:
+#         context: servers/golang                       # build context (Dockerfile dir)
+#         image: ghcr.io/driangle/starfish-server        # image repo (no tag)
+#         tag-prefix: servers/golang/v                    # stripped from the tag to get the version
+#
+# For a tag `servers/golang/v1.2.3` this pushes:
+#   ghcr.io/driangle/starfish-server:1.2.3
+#   ghcr.io/driangle/starfish-server:latest
+name: Docker Publish
+
+on:
+  workflow_call:
+    inputs:
+      context:
+        description: Build context directory (contains the Dockerfile)
+        required: true
+        type: string
+      image:
+        description: Target image repository without a tag (e.g. ghcr.io/driangle/starfish-server)
+        required: true
+        type: string
+      tag-prefix:
+        description: Prefix stripped from the triggering tag to derive the version (e.g. servers/golang/v)
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract version from tag
+        id: version
+        run: echo "tag=${GITHUB_REF_NAME#${{ inputs.tag-prefix }}}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          push: true
+          tags: |
+            ${{ inputs.image }}:${{ steps.version.outputs.tag }}
+            ${{ inputs.image }}:latest

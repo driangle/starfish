@@ -1,13 +1,14 @@
 ---
 id: "01kyrzm6f"
 title: "Standardize Docker build/publish CI with a reusable workflow"
-status: pending
+status: completed
 priority: low
 type: chore
 dependencies: ["01kxgjazj", "01kyrxw49", "01kyrxw48"]
 tags: ["docker", "ci", "deployment"]
 phase: "v0.2"
 created_at: 2026-07-30
+completed_at: 2026-07-30
 ---
 
 # Standardize Docker build/publish CI with a reusable workflow
@@ -35,19 +36,19 @@ which registry, or on which tags.
 
 ## Tasks
 
-- [ ] Create a reusable workflow at `.github/workflows/docker-publish.yml`
+- [x] Create a reusable workflow at `.github/workflows/docker-publish.yml`
       (`on: workflow_call`) that takes inputs for the build `context` and the
       target `image` name, logs in to `ghcr.io`, derives the version from the
       triggering tag, and pushes `<image>:<version>` and `<image>:latest`
-- [ ] Migrate `release-server-golang.yml`, `release-server-python.yml`, and
+- [x] Migrate `release-server-golang.yml`, `release-server-python.yml`, and
       `release-server-typescript.yml` to call the reusable workflow via
       `uses:` + `with:` instead of inlining the login/build/push steps
-- [ ] Ensure each caller keeps its own `v*` tag trigger and passes
+- [x] Ensure each caller keeps its own `v*` tag trigger and passes
       `packages: write` / `secrets: inherit` as needed for the reusable job
-- [ ] Point the pending bridge image task (`01kxgjd4y`) and any future
+- [x] Point the pending bridge image task (`01kxgjd4y`) and any future
       dockerized-project release workflows at the same reusable workflow rather
       than re-inlining the steps
-- [ ] Verify a tag push (or `act`/dry run) still builds and pushes each image
+- [x] Verify a tag push (or `act`/dry run) still builds and pushes each image
       to the correct `ghcr.io/driangle/...` repo with `<version>` + `latest`
 
 ## Acceptance Criteria

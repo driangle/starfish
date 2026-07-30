@@ -48,8 +48,11 @@ supplied as `docker run` arguments (or via env vars mapped to flags).
 - [ ] Add a `.dockerignore` to exclude the built binary and dev/test artifacts
 - [ ] Set the entrypoint to `starfish-bridge` so connector/direction/flags are
       passed as container args
-- [ ] Add or extend a GitHub Actions workflow to build and push the image to
-      `ghcr.io` on version tags; tag with the git version and `latest`
+- [ ] Add a GitHub Actions release workflow that triggers on the bridge's own
+      `v*` tag and builds/pushes the image by **calling the reusable workflow**
+      `.github/workflows/docker-publish.yml` (`uses:` + `with: {context, image,
+      tag-prefix}`) rather than re-inlining the ghcr.io login/version/build steps
+      — see the server release workflows for the caller pattern
 - [ ] Ensure the container is configurable via CLI args (and/or env vars mapped to
       the common flags: `--server`, `--session`, `--topic`, …)
 - [ ] Document `--device` passthrough for the MIDI/Serial connectors in the README
@@ -61,7 +64,9 @@ supplied as `docker run` arguments (or via env vars mapped to flags).
 - A `Dockerfile` exists in `bridges/bridge/` that produces a minimal image from
   the static Go binary (multi-stage; `scratch`/`distroless` runtime)
 - A GitHub Actions workflow builds and pushes the image to
-  `ghcr.io/driangle/starfish-bridge` on `v*` tag pushes
+  `ghcr.io/driangle/starfish-bridge` on `v*` tag pushes, reusing the shared
+  `.github/workflows/docker-publish.yml` reusable workflow (task `01kyrzm6f`)
+  instead of duplicating the login/version/build/push steps
 - The container runs `starfish-bridge` as its entrypoint and accepts the
   connector, direction, and flags as `docker run` arguments (server/session/topic
   configurable via flags or env vars)
