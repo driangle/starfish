@@ -19,6 +19,7 @@ export default defineConfig({
       { text: "Scenarios", link: "/scenarios/" },
       { text: "Reference", link: "/reference/" },
       { text: "Adapters", link: "/adapters/" },
+      { text: "Bridge", link: "/bridge/" },
     ],
 
     sidebar: {
@@ -130,6 +131,14 @@ export default defineConfig({
           text: "Adapters",
           items: [
             { text: "Overview", link: "/adapters/" },
+          ],
+        },
+      ],
+      "/bridge/": [
+        {
+          text: "Signal Bridge",
+          items: [
+            { text: "Overview", link: "/bridge/" },
           ],
         },
       ],

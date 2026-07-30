@@ -35,6 +35,7 @@ client.publish("cursor", { x: 100, y: 200 });`;
 
 const guideLink = withBase("/guide/");
 const cookbookLink = withBase("/cookbook/");
+const bridgeLink = withBase("/bridge/");
 </script>
 
 <template>
@@ -110,6 +111,9 @@ const cookbookLink = withBase("/cookbook/");
           <div class="sf-tags">
             <span v-for="s in bridgeSources" :key="s" class="sf-tag">{{ s }}</span>
           </div>
+          <a :href="bridgeLink" class="sf-bridge-link">
+            Signal bridge <span class="sf-mono">→</span>
+          </a>
         </div>
         <div class="sf-bridge-code">
           <div class="sf-code-label">MIDI → starfish topic</div>
@@ -355,6 +359,20 @@ const cookbookLink = withBase("/cookbook/");
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 5px 10px;
+}
+.sf-bridge-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 20px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--accent);
+}
+.sf-bridge-link:hover {
+  color: var(--accent);
+  text-decoration: none;
+  filter: brightness(1.05);
 }
 .sf-bridge-code {
   padding: 26px 30px;

@@ -1,13 +1,14 @@
 ---
 id: "01kysg1vq"
 title: "Add a docs site (VitePress) page for the signal bridge"
-status: pending
+status: completed
 priority: low
 effort: small
 parent: "01kxfmdyt"
 dependencies: []
 tags: ["bridge", "docs"]
 created_at: 2026-07-30
+completed_at: 2026-07-30
 ---
 
 # Add a docs site (VitePress) page for the signal bridge
@@ -32,16 +33,16 @@ the README, and fit the docs site's voice rather than duplicate it.
 
 ## Tasks
 
-- [ ] Add a bridge page under `docs/` (e.g. `docs/bridge/index.md` or a
+- [x] Add a bridge page under `docs/` (e.g. `docs/bridge/index.md` or a
       top-level `docs/bridge.md`, matching how the site organizes other sections):
       what the bridge is, the `<connector> <in|out|both>` model, the direction
       convention, and short per-connector pointers — linking to
       `bridges/bridge/README.md` for the full reference rather than duplicating it.
-- [ ] Wire the page into the site nav and/or sidebar in
+- [x] Wire the page into the site nav and/or sidebar in
       `docs/.vitepress/config.ts`.
-- [ ] Cross-link: add a docs-site link from `bridges/bridge/README.md` and ensure
+- [x] Cross-link: add a docs-site link from `bridges/bridge/README.md` and ensure
       the page is reachable from the docs landing/index.
-- [ ] Match the docs site's existing voice and the nearest analogous section
+- [x] Match the docs site's existing voice and the nearest analogous section
       (e.g. how the SDKs/servers are introduced).
 
 ## Acceptance Criteria

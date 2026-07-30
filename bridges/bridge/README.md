@@ -8,6 +8,10 @@ once.
 
 It ships as a single self-contained binary — no runtime to install.
 
+For an introduction to the bridge in the context of the wider project, see the
+[Signal Bridge page](https://driangle.github.io/starfish/bridge/) on the docs
+site. This README is the exhaustive per-connector reference.
+
 ## Build
 
 ```bash
