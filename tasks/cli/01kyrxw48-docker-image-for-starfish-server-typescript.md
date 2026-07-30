@@ -1,12 +1,13 @@
 ---
 title: "Docker image for Starfish server (TypeScript)"
 id: "01kyrxw48"
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["docker", "ci", "deployment"]
 phase: "v0.1"
 created_at: "2026-07-30"
+completed_at: 2026-07-30
 ---
 
 # Docker image for Starfish server (TypeScript)
@@ -20,15 +21,15 @@ reference for structure and the CI wiring.
 
 ## Tasks
 
-- [ ] Create a `Dockerfile` in `servers/typescript/` with a multi-stage build
+- [x] Create a `Dockerfile` in `servers/typescript/` with a multi-stage build
       (build stage on `node:22-alpine` running `npm ci` + `npm run build`;
       runtime stage on `node:22-alpine` with only production deps + `dist/`)
-- [ ] Add a `.dockerignore` to exclude `node_modules/`, `dist/`, tests, and dev artifacts
-- [ ] Set the container entry point to the built server (`node dist/main.js`,
+- [x] Add a `.dockerignore` to exclude `node_modules/`, `dist/`, tests, and dev artifacts
+- [x] Set the container entry point to the built server (`node dist/main.js`,
       exposed by the `starfish-server` bin) listening on port 8080
-- [ ] Extend the release CI to build and push the image to `ghcr.io` on `v*` tags,
+- [x] Extend the release CI to build and push the image to `ghcr.io` on `v*` tags,
       tagging with the git version and `latest`
-- [ ] Verify the image runs: listens on port 8080, serves WebSocket at `/starfish`
+- [x] Verify the image runs: listens on port 8080, serves WebSocket at `/starfish`
 
 ## Acceptance Criteria
 

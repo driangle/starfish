@@ -1,0 +1,9 @@
+node_modules/
+dist/
+**/*.test.ts
+.git
+README.md
+LICENSE
+CLAUDE.md
+eslint.config.mjs
+vitest.config.ts

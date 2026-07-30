@@ -1,12 +1,13 @@
 ---
 title: "Docker image for Starfish server (Python)"
 id: "01kyrxw49"
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["docker", "ci", "deployment"]
 phase: "v0.2"
 created_at: "2026-07-30"
+completed_at: 2026-07-30
 ---
 
 # Docker image for Starfish server (Python)
@@ -22,14 +23,14 @@ The Python server is a v0.2 deliverable, so this Dockerization sits in v0.2.
 
 ## Tasks
 
-- [ ] Create a `Dockerfile` in `servers/python/` with a multi-stage build
+- [x] Create a `Dockerfile` in `servers/python/` with a multi-stage build
       (build/deps stage installs from `pyproject.toml` into a venv; slim runtime
       stage on `python:3.12-slim` copies the venv + `src/`)
-- [ ] Add a `.dockerignore` to exclude `__pycache__/`, `.ruff_cache/`, tests, and dev artifacts
-- [ ] Set the container entry point to start the server listening on port 8080
-- [ ] Extend the release CI to build and push the image to `ghcr.io` on `v*` tags,
+- [x] Add a `.dockerignore` to exclude `__pycache__/`, `.ruff_cache/`, tests, and dev artifacts
+- [x] Set the container entry point to start the server listening on port 8080
+- [x] Extend the release CI to build and push the image to `ghcr.io` on `v*` tags,
       tagging with the git version and `latest`
-- [ ] Verify the image runs: listens on port 8080, serves WebSocket at `/starfish`
+- [x] Verify the image runs: listens on port 8080, serves WebSocket at `/starfish`
 
 ## Acceptance Criteria
 
