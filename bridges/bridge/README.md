@@ -135,6 +135,70 @@ MIDI messages are carried as structured JSON payloads keyed by `type`:
 A note-on with velocity 0 is normalized to `noteOff`. All fields are 7-bit
 (`0..127`) except `channel` (`0..15`) and the signed 14-bit `pitchBend` value.
 
+### OSC
+
+Bridges OSC (Open Sound Control) over UDP to a topic. Because listening and
+sending need distinct configuration, the directions take different flags: `in`
+listens on a local UDP port, `out` targets a remote host/port, and `both` runs
+the two at once.
+
+```bash
+# Ingest OSC arriving on UDP 9000 into the `osc` topic
+starfish-bridge osc in   --server ws://localhost:8080/starfish --session visuals --topic osc --in-port 9000
+
+# Send topic messages as OSC to 127.0.0.1:9000
+starfish-bridge osc out  --server ws://localhost:8080/starfish --session visuals --topic osc --out-host 127.0.0.1 --out-port 9000
+
+# Listen on 9000 and forward the topic out to 9001, simultaneously
+starfish-bridge osc both --server ws://localhost:8080/starfish --session visuals --topic osc --in-port 9000 --out-host 127.0.0.1 --out-port 9001
+```
+
+| flag         | direction | required | description                            |
+| ------------ | --------- | -------- | -------------------------------------- |
+| `--in-port`  | `in`      | yes      | UDP port to listen on for incoming OSC |
+| `--out-host` | `out`     | yes      | host to send OSC to                    |
+| `--out-port` | `out`     | yes      | UDP port to send OSC to                |
+
+OSC messages are carried as structured JSON — an `address` and an `args` array
+whose entries are self-describing `{ type, value }` objects:
+
+```json
+{ "address": "/synth/freq", "args": [ { "type": "f", "value": 440.0 } ] }
+```
+
+`type` is the OSC type tag:
+
+| tag | OSC type  | JSON value    |
+| --- | --------- | ------------- |
+| `i` | int32     | number        |
+| `h` | int64     | number        |
+| `f` | float32   | number        |
+| `d` | float64   | number        |
+| `s` | string    | string        |
+| `b` | blob      | base64 string |
+| `T` | true      | `true`        |
+| `F` | false     | `false`       |
+| `N` | nil       | `null`        |
+| `I` | infinitum | `null`        |
+
+On the `in` path, bundles are unpacked — each contained message is published as
+its own frame (the bundle timetag is dropped). On the `out` path you can send a
+bundle by publishing an `elements` array (each element a message, nested bundles
+allowed) with an optional NTP `timetag` (default: immediate):
+
+```json
+{ "elements": [
+    { "address": "/light/1", "args": [ { "type": "i", "value": 255 } ] },
+    { "address": "/light/2", "args": [ { "type": "i", "value": 128 } ] }
+] }
+```
+
+The `out` path is lenient about types: an `args` entry that is a bare scalar
+rather than a `{ type, value }` object has its type inferred — `true`/`false` →
+`T`/`F`, string → `s`, `null` → `N`, an integral number → `i`, a fractional
+number → `f`. The `in` path always emits the explicit `{ type, value }` form, so
+a payload round-trips losslessly.
+
 ## Adding a connector
 
 Connectors live in [`connectors/`](./connectors). Each implements the

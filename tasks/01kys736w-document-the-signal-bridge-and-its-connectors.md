@@ -1,6 +1,6 @@
 ---
 id: "01kys736w"
-title: "Document the signal bridge and MIDI connector"
+title: "Document the signal bridge and its connectors"
 status: pending
 priority: medium
 effort: small
@@ -10,17 +10,18 @@ tags: ["bridge", "docs"]
 created_at: 2026-07-30
 ---
 
-# Document the signal bridge and MIDI connector
+# Document the signal bridge and its connectors
 
 ## Objective
 
-Close the documentation gaps left after the MIDI connector landed (task
-`01kxtrwtf`). The per-project `bridges/bridge/README.md` already covers MIDI
-usage, the common flags (`--device`, `--label`, `--log-level`), the payload
-schema, and source identification. What's missing is **developer-facing** and
-**discovery** documentation: how to run/extend the bridge integration tests, the
-`Prelude` extension point for connector authors, and surfacing the bridge where
-users look first.
+Close the **bridge-level** documentation gaps that remain now that connectors
+have started landing (MIDI, `01kxtrwtf`; OSC, `01kxtrwtg`). Per-connector *usage*
+docs land with each connector's own task in `bridges/bridge/README.md` (the MIDI
+and OSC sections already do this — usage, flags, payload schema, source
+identification). What's missing is the **shared developer-facing and discovery**
+documentation that every connector relies on but none owns: how to run/extend the
+bridge integration tests, the `Prelude` extension point for connector authors,
+and surfacing the bridge where users look first.
 
 ## Tasks
 

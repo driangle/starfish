@@ -1,13 +1,14 @@
 ---
 title: "Signal bridge: OSC connector"
 id: "01kxtrwtg"
-status: pending
+status: completed
 priority: medium
 type: feature
 tags: ["bridge", "osc"]
 parent: "01kxfmdyt"
 dependencies: ["01kxtrwnb"]
 created_at: "2026-07-18"
+completed_at: 2026-07-30
 ---
 
 # Signal bridge: OSC connector
@@ -31,11 +32,11 @@ starfish-bridge osc both --server ws://localhost:8080/starfish --session visuals
 
 ## Tasks
 
-- [ ] Implement OSC connector in `connectors/osc.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
-- [ ] `in`: listen on `--in-port` (UDP) and parse OSC messages into structured payloads (address, args with types), publishing to the topic
-- [ ] `out`: subscribe to the starfish topic and serialize payloads back into OSC messages sent to `--out-host`/`--out-port`
-- [ ] Handle OSC bundles (timetag + multiple messages) in both directions
-- [ ] Add tests with mocked OSC input and output
+- [x] Implement OSC connector in `connectors/osc.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
+- [x] `in`: listen on `--in-port` (UDP) and parse OSC messages into structured payloads (address, args with types), publishing to the topic
+- [x] `out`: subscribe to the starfish topic and serialize payloads back into OSC messages sent to `--out-host`/`--out-port`
+- [x] Handle OSC bundles (timetag + multiple messages) in both directions
+- [x] Add tests with mocked OSC input and output
 
 ## Acceptance Criteria
 
