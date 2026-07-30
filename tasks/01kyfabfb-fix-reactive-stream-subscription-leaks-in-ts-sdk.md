@@ -13,7 +13,7 @@ completed_at: 2026-07-29
 
 ## Objective
 
-Fix finding **H2** from the API review (`sdks/typescript/docs/api-review.md`).
+Fix finding **H2** from the API review (`docs/internal/api-reviews/ts-sdk.md`).
 `Messaging.messagesFrom$(peerId)` (`messaging.ts:28-36`) and `Events.events$(filter)`
 (`events.ts:11-25`) each create a **new** `EventStream` and permanently
 `subscribe()` to the parent with no teardown. The `Unsubscribe` returned to the

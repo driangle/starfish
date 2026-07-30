@@ -13,7 +13,7 @@ created_at: 2026-07-26
 ## Objective
 
 Apply the low-severity naming/polish findings (**L1–L11**) from the API review
-(`sdks/typescript/docs/api-review.md`). Individually minor, but collectively they
+(`docs/internal/api-reviews/ts-sdk.md`). Individually minor, but collectively they
 make the surface read more predictably. Best batched into passes that already touch
 these files. Project is pre-release, so renames are free.
 

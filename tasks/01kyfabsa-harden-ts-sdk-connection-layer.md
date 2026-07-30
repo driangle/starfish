@@ -14,7 +14,7 @@ completed_at: 2026-07-29
 ## Objective
 
 Fix findings **H4, H5, H6** from the API review
-(`sdks/typescript/docs/api-review.md`), all in `connection.ts`. The connection
+(`docs/internal/api-reviews/ts-sdk.md`), all in `connection.ts`. The connection
 layer currently surfaces failures as hangs or crashes rather than typed
 `StarfishError`s:
 

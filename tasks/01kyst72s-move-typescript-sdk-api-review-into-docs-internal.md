@@ -1,11 +1,12 @@
 ---
 title: "Move TypeScript SDK API review into docs/internal"
 id: "01kyst72s"
-status: pending
+status: completed
 priority: low
 type: chore
 tags: ["docs", "internal", "ts-api-review"]
 created_at: "2026-07-30"
+completed_at: 2026-07-30
 ---
 
 # Move TypeScript SDK API review into docs/internal
@@ -20,16 +21,16 @@ move for consistency so all API reviews share one internal location and conventi
 
 ## Tasks
 
-- [ ] `git mv sdks/typescript/docs/api-review.md docs/internal/api-reviews/ts-sdk.md`
+- [x] `git mv sdks/typescript/docs/api-review.md docs/internal/api-reviews/ts-sdk.md`
       (remove the now-empty `sdks/typescript/docs/` dir if nothing else lives there)
-- [ ] Update the `_Task: … · Scope: …_` header line in the moved file if it names the
+- [x] Update the `_Task: … · Scope: …_` header line in the moved file if it names the
       old path
-- [ ] Update references to `sdks/typescript/docs/api-review.md` in the TS SDK
+- [x] Update references to `sdks/typescript/docs/api-review.md` in the TS SDK
       remediation tasks (`01kyfabsa`, `01kyfad01`, `01kyfad04`, `01kyfad06`) to point
       at the new path
-- [ ] Grep the repo for any remaining links to the old path and fix them
+- [x] Grep the repo for any remaining links to the old path and fix them
       (`grep -rn "typescript/docs/api-review" .`)
-- [ ] Run `taskmd validate`
+- [x] Run `taskmd validate`
 
 ## Acceptance Criteria
 

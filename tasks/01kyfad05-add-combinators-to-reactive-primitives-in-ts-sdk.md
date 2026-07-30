@@ -12,7 +12,7 @@ created_at: 2026-07-26
 
 ## Objective
 
-Address finding **M9** from the API review (`sdks/typescript/docs/api-review.md`).
+Address finding **M9** from the API review (`docs/internal/api-reviews/ts-sdk.md`).
 `Observable`/`EventStream` (`emitter.ts`) expose only `subscribe`/`set`/`emit` — no
 `map`/`filter`/`combineLatest` — so every derivation must be hand-rolled. The SDK
 itself hand-rolls `filter` in `messagesFrom$` and `events$`, which is the root cause

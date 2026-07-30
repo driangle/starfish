@@ -12,7 +12,7 @@ created_at: 2026-07-26
 
 ## Objective
 
-Fix finding **H1** from the API review (`sdks/typescript/docs/api-review.md`). The
+Fix finding **H1** from the API review (`docs/internal/api-reviews/ts-sdk.md`). The
 "participant" concept is modeled by four overlapping, hand-duplicated types with no
 shared structure: `ClientIdentity {name,role,meta}` (`types.ts:77`), `JoinOptions
 {name,role,meta,create}` (`types.ts:117`), `ClientInfo {id,name,role,meta}`

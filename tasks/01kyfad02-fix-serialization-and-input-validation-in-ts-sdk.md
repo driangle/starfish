@@ -14,7 +14,7 @@ completed_at: 2026-07-29
 ## Objective
 
 Close the validation/serialization gaps from the API review
-(`sdks/typescript/docs/api-review.md`): findings **M4, M12, M17** plus the
+(`docs/internal/api-reviews/ts-sdk.md`): findings **M4, M12, M17** plus the
 low-severity boundary-validation items. These currently allow silent data
 corruption and raw `TypeError`s to escape instead of typed `StarfishError`s.
 
