@@ -116,6 +116,14 @@ run_sdk_swift() {
   STARFISH_SERVER_URL="ws://localhost:$port/starfish" swift test --filter StarfishIntegrationTests
 }
 
+run_sdk_jvm() {
+  local port=$1
+  echo "Running JVM SDK integration tests..."
+  cd "$ROOT_DIR/sdks/jvm"
+
+  STARFISH_SERVER_URL="ws://localhost:$port/starfish" ./gradlew integrationTest
+}
+
 # --- Main ---
 
 if [[ "$PORT" -eq 0 ]]; then
@@ -156,9 +164,12 @@ case "$SDK_TYPE" in
   swift)
     run_sdk_swift "$PORT"
     ;;
+  jvm)
+    run_sdk_jvm "$PORT"
+    ;;
   *)
     echo "Unknown SDK type: $SDK_TYPE" >&2
-    echo "Supported SDK types: typescript, python, golang, swift" >&2
+    echo "Supported SDK types: typescript, python, golang, swift, jvm" >&2
     exit 1
     ;;
 esac

@@ -3,7 +3,8 @@
 # Usage: check-file-length.sh <directory> [--source-max N] [--test-max N]
 #
 # Defaults: 200 lines for source files, 500 for test files.
-# Test files are detected by suffix: _test.go, .test.ts, .spec.ts
+# Test files are detected by suffix (_test.go, .test.ts, .spec.ts) or, for
+# Kotlin, by living under a src/test or src/integrationTest source set.
 
 set -euo pipefail
 
@@ -29,6 +30,7 @@ while IFS= read -r -d '' file; do
   is_test=false
   case "$file" in
     *_test.go|*.test.ts|*.spec.ts) is_test=true ;;
+    */src/test/*|*/src/integrationTest/*) is_test=true ;;
   esac
 
   if $is_test; then
@@ -41,11 +43,12 @@ while IFS= read -r -d '' file; do
     echo "FAIL: $file has $lines lines (max $max)"
     violations=$((violations + 1))
   fi
-done < <(find "$dir" -type f \( -name '*.go' -o -name '*.ts' \) \
+done < <(find "$dir" -type f \( -name '*.go' -o -name '*.ts' -o -name '*.kt' \) \
   -not -path '*/vendor/*' \
   -not -path '*/node_modules/*' \
   -not -path '*/dist/*' \
   -not -path '*/.build/*' \
+  -not -path '*/build/*' \
   -print0)
 
 if (( violations > 0 )); then

@@ -1,12 +1,13 @@
 ---
 title: "Implement JVM SDK"
 id: "01kxbrhex"
-status: pending
+status: completed
 priority: low
 type: feature
 tags: ["sdk", "jvm"]
 created_at: "2026-07-12"
 phase: v0.2
+completed_at: 2026-07-30
 ---
 
 # Implement JVM SDK
@@ -17,27 +18,27 @@ Implement a JVM-based client SDK for the Starfish protocol (v0.1) as defined in 
 
 ## Tasks
 
-- [ ] Evaluate JVM language choice (Kotlin, Java, Scala) and document decision
-- [ ] Set up project with build tooling (Gradle/Maven, dependencies, package structure)
-- [ ] Define core types: `StarfishFrame`, `StarfishError`, `Options`, `Delivery`
-- [ ] Implement `StarfishClient` class with WebSocket connection lifecycle
-- [ ] Implement `client.hello` / `server.welcome` handshake
-- [ ] Implement reconnection with `resumeToken` support
-- [ ] Implement session management (`join`, `leave`)
-- [ ] Implement topic pub/sub (`subscribe`, `unsubscribe`, `publish`)
-- [ ] Implement direct messaging (`send`)
-- [ ] Implement broadcast (`broadcast` with `includeSelf` option)
-- [ ] Implement presence (`presenceSet`, presence callbacks/reactive streams)
-- [ ] Implement shared data operations (`save`, `get` with all ops and optimistic concurrency)
-- [ ] Implement heartbeat (application-level `ping`/`pong`)
-- [ ] Implement clock sync (`clockSync`, `clockNow`, `clockOffset`)
-- [ ] Implement event filtering (reactive streams or callback-based)
-- [ ] Implement message ID generation and `replyTo` correlation
-- [ ] Implement transport selection logic
-- [ ] Add payload size validation per protocol limits
-- [ ] Write unit tests for message framing and type rewriting
-- [ ] Write integration tests for session lifecycle and pub/sub
-- [ ] Write integration tests for data operations
+- [x] Evaluate JVM language choice (Kotlin, Java, Scala) and document decision
+- [x] Set up project with build tooling (Gradle/Maven, dependencies, package structure)
+- [x] Define core types: `StarfishFrame`, `StarfishError`, `Options`, `Delivery`
+- [x] Implement `StarfishClient` class with WebSocket connection lifecycle
+- [x] Implement `client.hello` / `server.welcome` handshake
+- [x] Implement reconnection with `resumeToken` support
+- [x] Implement session management (`join`, `leave`)
+- [x] Implement topic pub/sub (`subscribe`, `unsubscribe`, `publish`)
+- [x] Implement direct messaging (`send`)
+- [x] Implement broadcast (`broadcast` with `includeSelf` option)
+- [x] Implement presence (`presenceSet`, presence callbacks/reactive streams)
+- [x] Implement shared data operations (`save`, `get` with all ops and optimistic concurrency)
+- [x] Implement heartbeat (application-level `ping`/`pong`)
+- [x] Implement clock sync (`clockSync`, `clockNow`, `clockOffset`)
+- [x] Implement event filtering (reactive streams or callback-based)
+- [x] Implement message ID generation and `replyTo` correlation
+- [x] Implement transport selection logic
+- [x] Add payload size validation per protocol limits
+- [x] Write unit tests for message framing and type rewriting
+- [x] Write integration tests for session lifecycle and pub/sub
+- [x] Write integration tests for data operations
 
 ## Acceptance Criteria
 

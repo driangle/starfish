@@ -15,6 +15,7 @@ jobs:
     outputs:
       sdk-typescript: ${{ steps.filter.outputs.sdk-typescript }}
       sdk-python: ${{ steps.filter.outputs.sdk-python }}
+      sdk-jvm: ${{ steps.filter.outputs.sdk-jvm }}
       server-golang: ${{ steps.filter.outputs.server-golang }}
       server-typescript: ${{ steps.filter.outputs.server-typescript }}
       bridge: ${{ steps.filter.outputs.bridge }}
@@ -33,6 +34,8 @@ jobs:
               - 'sdks/typescript/**'
             sdk-python:
               - 'sdks/python/**'
+            sdk-jvm:
+              - 'sdks/jvm/**'
             server-golang:
               - 'servers/golang/**'
             server-typescript:
@@ -86,6 +89,21 @@ jobs:
           cache-dependency-path: sdks/python/pyproject.toml
 
       - run: make check-sdk-python format-check-sdk-python
+
+  check-sdk-jvm:
+    needs: changes
+    if: needs.changes.outputs.sdk-jvm == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - run: make check-sdk-jvm lint-sdk-jvm format-check-sdk-jvm
 
   check-server-golang:
     needs: changes
@@ -209,6 +227,9 @@ jobs:
           - { name: "go-sdk × go", target: test-sdk-golang-golang }
           - { name: "go-sdk × ts", target: test-sdk-golang-typescript }
           - { name: "go-sdk × python", target: test-sdk-golang-python }
+          - { name: "jvm-sdk × go", target: test-sdk-jvm-golang }
+          - { name: "jvm-sdk × ts", target: test-sdk-jvm-typescript }
+          - { name: "jvm-sdk × python", target: test-sdk-jvm-python }
           # Bridge connectors: one row per input type, against the Go server.
           # The bridge reaches servers only via the (already matrix-tested) Go SDK.
           - { name: "bridge / midi", target: test-bridge-midi }
@@ -231,6 +252,12 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: "**/pyproject.toml"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
 
       # The bridge's MIDI connector binds rtmidi (cgo), which needs ALSA headers.
       - name: Install MIDI system deps (bridge)

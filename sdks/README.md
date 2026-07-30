@@ -6,7 +6,9 @@ Client libraries for connecting to a Starfish server. Each SDK implements the fu
 |-----|----------|--------|
 | [typescript/](typescript/) | TypeScript / JavaScript | Implemented |
 | [python/](python/) | Python 3.10+ | Implemented |
-| [golang/](golang/) | Go | Planned |
+| [golang/](golang/) | Go | Implemented |
+| [swift/](swift/) | Swift | Implemented |
+| [jvm/](jvm/) | Kotlin / JVM | Implemented |
 
 ## Features
 
