@@ -55,8 +55,10 @@ export class Media {
   }
 
   async unsubscribe(topic: string): Promise<void> {
-    this.mediaSubscriptions.delete(topic);
+    // Mirror subscribe(): mutate the local set only after the await resolves, so
+    // the tracked set reflects confirmed server state on both sides.
     await this.topics.unsubscribe(topic);
+    this.mediaSubscriptions.delete(topic);
   }
 
   on(event: "stream" | "streamended", callback: (stream: RemoteStream) => void): Unsubscribe {

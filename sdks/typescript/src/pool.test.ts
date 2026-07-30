@@ -114,6 +114,19 @@ describe("Pool", () => {
     await expect(pool.enter("lobby", { groupSize: 2 })).rejects.toThrow("Not in a session");
   });
 
+  it("enter() restores currentPool on failure so stray events are ignored (M7)", async () => {
+    const conn = mockConnection();
+    vi.mocked(conn.sendAndWait).mockRejectedValue(new Error("timeout"));
+
+    const pool = new Pool(conn, mockSession());
+    await expect(pool.enter("lobby", { groupSize: 2 })).rejects.toThrow("timeout");
+
+    // The optimistic currentPool was rolled back to null, so a late event for
+    // the never-entered pool must be dropped rather than mutating the roster.
+    pool.handleFrame(poolEvent("member-joined", { pool: "lobby", member: { id: "ghost" } }));
+    expect(pool.members$.value).toEqual([]);
+  });
+
   it("leave() sends pool.leave frame", () => {
     const conn = mockConnection();
     const pool = new Pool(conn, mockSession());

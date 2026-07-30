@@ -61,6 +61,33 @@ describe("Clock", () => {
     expect(clock.offset).toBe(100);
   });
 
+  it("sync() throws when no sample yields a server time (M15)", async () => {
+    const conn = mockConnection();
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: { id: "clock_1", resource: "clock", method: "sync", kind: "response" as const },
+      payload: {},
+    });
+
+    const clock = new Clock(conn);
+    await expect(clock.sync(3)).rejects.toThrow("Clock sync failed");
+  });
+
+  it("sync() honors a legitimate serverTime of 0 (M15)", async () => {
+    const conn = mockConnection();
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: { id: "clock_1", resource: "clock", method: "sync", kind: "response" as const },
+      payload: { serverTime: 0 },
+    });
+
+    const clock = new Clock(conn);
+    vi.setSystemTime(1000);
+    // serverTime 0 with ~0ms RTT → offset -1000, and it must NOT be discarded as
+    // a missing sample (the old `if (serverTime)` dropped a real 0).
+    const offset = await clock.sync(1);
+    expect(offset).toBe(-1000);
+    expect(clock.offset).toBe(-1000);
+  });
+
   it("at() schedules callback at server time", () => {
     const conn = mockConnection();
     const clock = new Clock(conn);

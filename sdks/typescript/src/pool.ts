@@ -58,18 +58,25 @@ export class Pool {
       payload,
     };
 
-    // Set currentPool before awaiting the response: the server may dispatch a
-    // "matched" event immediately after the enter response, and handleFrame
-    // drops pool events that don't match currentPool. Setting it first avoids
-    // racing that event against the post-await continuation.
+    // Set currentPool before awaiting so an immediate "matched" event (dropped by
+    // handleFrame unless it matches currentPool) isn't lost. Catch rolls back (M7).
+    const previousPool = this.currentPool;
     this.currentPool = poolName;
-    const response = await this.connection.sendAndWait(frame);
-
-    if (response.payload?.members) {
-      this.roster.addAll(response.payload.members as PoolMember[]);
+    try {
+      const response = await this.connection.sendAndWait(frame);
+      if (response.payload?.members) {
+        this.roster.addAll(response.payload.members as PoolMember[]);
+      }
+      return response;
+    } catch (err) {
+      // Undo the optimistic currentPool (unless a concurrent enter already moved
+      // it on) so handleFrame stops accepting events for a pool never entered.
+      if (this.currentPool === poolName) {
+        this.currentPool = previousPool;
+        if (previousPool === null) this.roster.clear();
+      }
+      throw err;
     }
-
-    return response;
   }
 
   leave(poolName: string): void {

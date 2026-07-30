@@ -72,7 +72,10 @@ export class Session {
     return response;
   }
 
-  async leave(): Promise<void> {
+  // Fire-and-forget: the leave frame is sent without awaiting a server ack (the
+  // server needs no round-trip to drop us), so the return type is synchronous
+  // `void` rather than an over-promising `Promise<void>` (M8).
+  leave(): void {
     if (!this._session) return;
 
     const frame: StarfishFrame = {

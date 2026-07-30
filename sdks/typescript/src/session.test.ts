@@ -200,7 +200,7 @@ describe("Session", () => {
     });
 
     await session.join("room-1");
-    await session.leave();
+    session.leave();
 
     expect(session.current).toBeNull();
     expect(session.clients$.value).toEqual([]);
@@ -216,11 +216,11 @@ describe("Session", () => {
     );
   });
 
-  it("leave() is a no-op when not in a session", async () => {
+  it("leave() is a no-op when not in a session", () => {
     const conn = mockConnection("me");
     const session = new Session(conn);
 
-    await session.leave();
+    session.leave();
 
     expect(conn.send).not.toHaveBeenCalled();
   });

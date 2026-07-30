@@ -1,0 +1,101 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { StarfishClient } from "./client.js";
+import type { WebSocketLike, StarfishFrame } from "./types.js";
+import { resetIdCounter } from "./id.js";
+
+/**
+ * In-memory WebSocket that auto-replies to `hello` (welcome) and `join`, and
+ * lets a test push server-originated event frames via {@link push}.
+ */
+class FakeWS implements WebSocketLike {
+  readyState = 1;
+  onopen: ((ev: any) => void) | null = null;
+  onclose: ((ev: any) => void) | null = null;
+  onmessage: ((ev: any) => void) | null = null;
+  onerror: ((ev: any) => void) | null = null;
+
+  constructor() {
+    queueMicrotask(() => this.onopen?.({}));
+  }
+
+  send(data: string): void {
+    const frame: StarfishFrame = JSON.parse(data);
+    const { id, method, session } = frame.header;
+    if (method === "hello") {
+      this.push({
+        header: {
+          id: "welcome_1",
+          resource: "client",
+          method: "welcome",
+          kind: "response",
+          replyTo: id,
+        },
+        payload: {
+          status: "ok",
+          version: 1,
+          clientId: "me",
+          resumeToken: "rt_1",
+          namespace: "default",
+          heartbeatInterval: 15_000,
+          serverTime: 1_000,
+        },
+      });
+    } else if (method === "join") {
+      this.push({
+        header: {
+          id: "join_resp_1",
+          resource: "session",
+          method: "join",
+          kind: "response",
+          replyTo: id,
+          session,
+        },
+        payload: { status: "ok", clients: [{ id: "me" }] },
+      });
+    }
+  }
+
+  push(frame: StarfishFrame): void {
+    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(frame) }));
+  }
+
+  close(): void {
+    this.readyState = 3;
+  }
+}
+
+describe("StarfishClient frame dispatch ordering (M16)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("updates internal reactive state before firing user handlers", async () => {
+    const fake = new FakeWS();
+    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    await client.connect();
+    await client.join("room");
+
+    // A handler reading clients$ for the dispatched frame must observe the
+    // post-update snapshot, i.e. already include the newly-connected peer.
+    const seenByHandler: string[][] = [];
+    client.on(() => {
+      seenByHandler.push(client.clients$.value.map((c) => c.id));
+    });
+
+    fake.push({
+      header: {
+        id: "evt_1",
+        resource: "session",
+        method: "connected",
+        kind: "event",
+        session: "room",
+      },
+      payload: { client: { id: "peer-1" } },
+    });
+    await new Promise((r) => queueMicrotask(() => r(null)));
+
+    expect(seenByHandler).toHaveLength(1);
+    expect(seenByHandler[0]).toContain("peer-1");
+    expect(client.clients$.value.map((c) => c.id)).toEqual(["me", "peer-1"]);
+  });
+});

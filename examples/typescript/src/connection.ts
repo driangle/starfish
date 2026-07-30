@@ -51,7 +51,7 @@ async function main() {
 
   // Leave the session
   console.log("Leaving session...");
-  await client.leave();
+  client.leave();
 
   // Disconnect from the server
   console.log("Disconnecting...");

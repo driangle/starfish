@@ -52,7 +52,7 @@ async function main() {
     new Promise<string>((resolve) => {
       client.pool.matched$.subscribe(async (event) => {
         console.log(`[${label}] matched with ${event.peers.map((p) => p.id).join(", ")}`);
-        await client.leave();
+        client.leave();
         await client.join(event.session);
         resolve(event.peers[0].id);
       });

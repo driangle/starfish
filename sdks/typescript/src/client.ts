@@ -76,9 +76,8 @@ export class StarfishClient {
       state === "connected" ? this.heartbeat.start() : this.heartbeat.stop();
     });
   }
-
   private dispatchFrame(frame: StarfishFrame): void {
-    this._events.dispatch(frame);
+    // Internal state updates run before user listeners so they see this frame (M16).
     this._session.handleFrame(frame);
     this._topics.handleFrame(frame);
     this._messaging.handleFrame(frame);
@@ -86,6 +85,7 @@ export class StarfishClient {
     this._data.handleFrame(frame);
     this._media?.handleFrame(frame);
     this._pool.handleFrame(frame);
+    this._events.dispatch(frame);
   }
   get connection$(): ReadonlyObservable<ConnectionState> {
     return this.connection.state$;
@@ -115,11 +115,11 @@ export class StarfishClient {
   async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
     return this._session.join(session, options);
   }
-  async leave(): Promise<void> {
+  leave(): void {
     this._presence.clear();
     this._pool.clear();
     this._rtc?.closeAll();
-    return this._session.leave();
+    this._session.leave();
   }
   async subscribe(
     topic: string,
