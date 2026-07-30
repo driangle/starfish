@@ -1,13 +1,14 @@
 ---
 id: "01kysm6xt"
 title: "Specify broadcast delivered-event shape in protocol spec"
-status: pending
+status: completed
 priority: medium
 effort: small
 phase: v0.1
 dependencies: []
 tags: ["protocol", "spec", "docs"]
 created_at: 2026-07-30
+completed_at: 2026-07-30
 ---
 
 # Specify broadcast delivered-event shape in protocol spec
@@ -51,17 +52,25 @@ TypeScript SDK surfaces broadcasts via `events$` (not `messages$`) accordingly.
 
 ## Tasks
 
-- [ ] Add a "delivered event" example to §10 (broadcast) mirroring the request/
+- [x] Add a "delivered event" example to §10 (broadcast) mirroring the request/
       delivered pairs used for `topic/publish` (§8.3) and `message/send` (§9.1),
       stating explicitly that resource/method are NOT rewritten (unlike send/publish)
-- [ ] Add a `session` / `broadcast` row to the server→client event table in §23.1
-- [ ] State the `from` is server-set and `includeSelf` semantics in the delivered
+- [x] Add a `session` / `broadcast` row to the server→client event table in §23.1
+- [x] State the `from` is server-set and `includeSelf` semantics in the delivered
       description, consistent with §25.3 and §5
-- [ ] Cross-check the Go and TypeScript servers match the documented shape (they do
+- [x] Cross-check the Go and TypeScript servers match the documented shape (they do
       today); note any divergence as a server bug to fix separately
-- [ ] Confirm SDKs surface broadcasts consistently (TS/JVM route them through the
+      — DIVERGENCE FOUND: TS server regenerates the delivered event `id` instead of
+      preserving the request `id` (Go preserves it, matching §8.3/§9.1). Filed as
+      follow-up task `01kysnexw`. The `resource`/`method`/`kind`/`from`/`session`/
+      `payload` shape matches both servers.
+- [x] Confirm SDKs surface broadcasts consistently (TS/JVM route them through the
       general event stream, not the direct-message stream) — adjust spec §24 wording
-      if it implies otherwise
+      if it implies otherwise. Confirmed: both TS `messages$` and JVM `messages`
+      filter strictly on `message/message`, so `session/broadcast` events flow through
+      `events$`/`events()`. §24 already says "direct messages"; no change needed.
+      (Note: JVM `Messaging.kt` doc-comment saying broadcasts appear in `messages`
+      is inaccurate but is SDK source, out of scope for this spec task.)
 
 ## Acceptance Criteria
 

@@ -1470,7 +1470,35 @@ Broadcast sends to all clients in the current session except the sender.
 }
 ```
 
-To include the sender in delivery, set `includeSelf` in `header.delivery`:
+Delivered to each recipient as:
+
+```json
+{
+  "header": {
+    "id": "msg_040",
+    "resource": "session",
+    "method": "broadcast",
+    "kind": "event",
+    "session": "show-abc",
+    "from": "client_a7f3"
+  },
+  "payload": {
+    "cue": "start"
+  }
+}
+```
+
+Unlike `topic/publish` (§8.3) and `message/send` (§9.1) — which are **rewritten**
+to `topic/message` and `message/message` on delivery — broadcast is **not**
+rewritten: the delivered event keeps `resource: "session"` / `method: "broadcast"`,
+and only `kind` changes from `"request"` to `"event"`. The server sets `from` to
+the sender's authenticated `clientId` (§25 rule 3), echoes `session`, and preserves
+the request `id`; `payload` passes through unchanged. Because the delivered frame is
+`session/broadcast` and not `message/message`, SDKs surface it through the general
+event stream (`events$`, §23), not the direct-message stream (`messages$`, §24).
+
+By default the sender is excluded from delivery. To include the sender, set
+`includeSelf` in `header.delivery` (§5.1):
 
 ```json
 {
@@ -2598,6 +2626,7 @@ starfish.events$({ from: "client_a7f3" })
 | `session`   | `connected`     | Client joined session.               |
 | `session`   | `disconnected`  | Client left or timed out.            |
 | `session`   | `join`          | This client joined a session (response). |
+| `session`   | `broadcast`     | Broadcast received from a session peer. |
 | `topic`     | `subscribe`     | Subscription confirmed (response).   |
 | `topic`     | `message`       | Topic message received.              |
 | `topic`     | `peers`         | Subscription map updated.            |
