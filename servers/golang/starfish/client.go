@@ -3,7 +3,6 @@ package starfish
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"sync"
 	"time"
 
@@ -75,13 +74,14 @@ func NewClient(hub *Server, conn *websocket.Conn) *Client {
 func (c *Client) SendFrame(f *Frame) {
 	data, err := f.ToJSON()
 	if err != nil {
-		log.Printf("error marshaling frame for client %s: %v", c.id, err)
+		c.hub.logger.Errorf("error marshaling frame for client %s: %v", c.id, err)
 		return
 	}
 	select {
 	case c.send <- data:
+		c.hub.logger.Frame("out", c.id, f, data)
 	default:
-		log.Printf("send buffer full for client %s, dropping message", c.id)
+		c.hub.logger.Warnf("send buffer full for client %s, dropping message", c.id)
 	}
 }
 
@@ -114,6 +114,8 @@ func (c *Client) ReadPump() {
 			c.SendFrame(NewErrorFrame(c.hub.idGen, "", "", "", ErrProtocolInvalidFrame, nil))
 			continue
 		}
+
+		c.hub.logger.Frame("in", c.id, &f, data)
 
 		if f.Header.ID == "" || f.Header.Resource == "" || f.Header.Method == "" || f.Header.Kind == "" {
 			c.SendFrame(NewErrorFrame(c.hub.idGen, f.Header.ID, f.Header.Resource, f.Header.Method, ErrProtocolInvalidFrame, nil))

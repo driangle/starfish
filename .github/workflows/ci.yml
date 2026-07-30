@@ -17,6 +17,7 @@ jobs:
       sdk-python: ${{ steps.filter.outputs.sdk-python }}
       server-golang: ${{ steps.filter.outputs.server-golang }}
       server-typescript: ${{ steps.filter.outputs.server-typescript }}
+      bridge: ${{ steps.filter.outputs.bridge }}
       adapter-p5js: ${{ steps.filter.outputs.adapter-p5js }}
       adapter-threejs: ${{ steps.filter.outputs.adapter-threejs }}
       integration: ${{ steps.filter.outputs.integration }}
@@ -36,6 +37,8 @@ jobs:
               - 'servers/golang/**'
             server-typescript:
               - 'servers/typescript/**'
+            bridge:
+              - 'bridges/**'
             adapter-p5js:
               - 'adapters/p5js/**'
             adapter-threejs:
@@ -47,6 +50,7 @@ jobs:
             integration-run:
               - 'servers/**'
               - 'sdks/**'
+              - 'bridges/**'
               - 'tests/integration/**'
               - 'scripts/run-integration-tests.sh'
               - 'scripts/run-sdk-integration-tests.sh'
@@ -96,6 +100,24 @@ jobs:
           cache-dependency-path: servers/golang/go.sum
 
       - run: make lint-golang format-check-golang check-golang
+
+  check-bridge:
+    needs: changes
+    if: needs.changes.outputs.bridge == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: bridges/bridge/go.sum
+
+      # The MIDI connector's driver binds rtmidi (cgo), which needs ALSA headers.
+      - name: Install MIDI system deps
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - run: make lint-bridge format-check-bridge check-bridge
 
   check-server-typescript:
     needs: changes
@@ -187,6 +209,9 @@ jobs:
           - { name: "go-sdk × go", target: test-sdk-golang-golang }
           - { name: "go-sdk × ts", target: test-sdk-golang-typescript }
           - { name: "go-sdk × python", target: test-sdk-golang-python }
+          # Bridge connectors: one row per input type, against the Go server.
+          # The bridge reaches servers only via the (already matrix-tested) Go SDK.
+          - { name: "bridge / midi", target: test-bridge-midi }
     steps:
       - uses: actions/checkout@v4
 
@@ -206,6 +231,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: "**/pyproject.toml"
+
+      # The bridge's MIDI connector binds rtmidi (cgo), which needs ALSA headers.
+      - name: Install MIDI system deps (bridge)
+        if: startsWith(matrix.target, 'test-bridge')
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
 
       - name: Run ${{ matrix.name }}
         run: make ${{ matrix.target }}

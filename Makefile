@@ -1,4 +1,4 @@
-.PHONY: help check check-lite check-golang check-golang-lite check-bridge check-bridge-lite lint-bridge format-check-bridge check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-server-typescript check-server-typescript-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
+.PHONY: help check check-lite check-golang check-golang-lite check-bridge check-bridge-lite lint-bridge format-check-bridge check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-server-typescript check-server-typescript-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk test-bridge-midi test-bridge test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
@@ -119,7 +119,12 @@ test-sdk-swift: test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-p
 
 test-sdk: test-sdk-typescript test-sdk-python test-sdk-golang test-sdk-swift ## Run all SDK integration tests against all servers
 
-test-integration: test-golang test-typescript test-python test-sdk ## Run all integration tests (protocol + SDK)
+test-bridge-midi: ## Run the MIDI bridge connector integration tests (Go server)
+	@./scripts/run-bridge-integration-tests.sh midi
+
+test-bridge: test-bridge-midi ## Run signal bridge integration tests for every connector
+
+test-integration: test-golang test-typescript test-python test-sdk test-bridge ## Run all integration tests (protocol + SDK + bridge)
 
 # --- Lint (file-length rules) ---
 

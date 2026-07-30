@@ -6,8 +6,9 @@ import (
 	"github.com/driangle/starfish/sdks/golang/starfish"
 )
 
-// CommonConfig is the connection-level configuration drawn from the common
-// flags. It is protocol-agnostic — every connector shares it.
+// CommonConfig is the connection-level configuration for a bridge run: the
+// common flag values plus the invocation's identity context (which connector
+// and direction). It is protocol-agnostic — every connector shares it.
 type CommonConfig struct {
 	Server        string
 	Session       string
@@ -15,9 +16,16 @@ type CommonConfig struct {
 	CreateSession bool
 	Reliability   string // reliable | unreliable | latest
 	Transport     string // ws | rtc | auto
+	Label         string // operator-chosen source label (from --label)
+
+	// Connector and Direction identify the running bridge in presence. They are
+	// invocation context, not flags, so the caller sets them after CommonConfigFrom.
+	Connector string
+	Direction Direction
 }
 
-// CommonConfigFrom reads the common flag values into a CommonConfig.
+// CommonConfigFrom reads the common flag values into a CommonConfig. The caller
+// fills in Connector and Direction, which are not flags.
 func CommonConfigFrom(f Flags) CommonConfig {
 	return CommonConfig{
 		Server:        f.String(FlagServer),
@@ -26,6 +34,35 @@ func CommonConfigFrom(f Flags) CommonConfig {
 		CreateSession: f.Bool(FlagCreateSession),
 		Reliability:   f.String(FlagReliability),
 		Transport:     f.String(FlagTransport),
+		Label:         f.String(FlagLabel),
+	}
+}
+
+// identity builds the client identity a bridge advertises in presence. Source
+// provenance lives here — on the connection — not stamped into every payload:
+// subscribers resolve a frame's Header.From to this once, via the roster.
+func identity(cfg CommonConfig) *starfish.ClientIdentity {
+	name := "starfish-bridge"
+	if cfg.Connector != "" {
+		name += "/" + cfg.Connector
+	}
+	if cfg.Label != "" {
+		name = cfg.Label // an operator-chosen label is the friendliest roster name
+	}
+
+	meta := map[string]any{}
+	putIf(meta, "connector", cfg.Connector)
+	putIf(meta, "direction", string(cfg.Direction))
+	putIf(meta, "topic", cfg.Topic)
+	putIf(meta, "label", cfg.Label)
+
+	return &starfish.ClientIdentity{Name: name, Role: "bridge", Meta: meta}
+}
+
+// putIf sets key only when value is non-empty, keeping the meta map clean.
+func putIf(m map[string]any, key, value string) {
+	if value != "" {
+		m[key] = value
 	}
 }
 
@@ -43,7 +80,7 @@ type Bridge struct {
 func Connect(ctx context.Context, cfg CommonConfig) (*Bridge, error) {
 	client := starfish.NewClient(starfish.ClientOptions{
 		Server: cfg.Server,
-		Client: &starfish.ClientIdentity{Name: "starfish-bridge", Role: "bridge"},
+		Client: identity(cfg),
 	})
 	if err := client.Connect(ctx); err != nil {
 		return nil, err

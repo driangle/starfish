@@ -1,7 +1,6 @@
 package starfish
 
 import (
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -19,6 +18,7 @@ type Server struct {
 	config   *Config
 	idGen    *IDGenerator
 	handler  *Handler
+	logger   *Logger
 }
 
 // NewServer creates a new Server with the given configuration.
@@ -29,6 +29,7 @@ func NewServer(config *Config) *Server {
 		pools:    make(map[string]*Pool),
 		config:   config,
 		idGen:    NewIDGenerator(),
+		logger:   NewLogger(config.LogLevel),
 	}
 	h.resumes = NewResumeRegistry(h)
 	h.handler = NewHandler(h)
@@ -41,7 +42,7 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		InsecureSkipVerify: true, // Accept all origins for dev; configure in production
 	})
 	if err != nil {
-		log.Printf("websocket accept error: %v", err)
+		h.logger.Errorf("websocket accept error: %v", err)
 		return
 	}
 
@@ -162,7 +163,7 @@ func (h *Server) checkHeartbeats() {
 		c.mu.Unlock()
 
 		if stale {
-			log.Printf("client %s heartbeat timeout", c.id)
+			h.logger.Warnf("client %s heartbeat timeout", c.id)
 			c.Close()
 		}
 	}

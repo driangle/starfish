@@ -6,7 +6,8 @@ package bridge
 
 import (
 	"context"
-	"log"
+	"io"
+	"log/slog"
 )
 
 // Direction states which way signals flow, always relative to starfish.
@@ -88,7 +89,7 @@ type RunContext struct {
 	Direction Direction
 	Flags     Flags
 	Bridge    *Bridge
-	Logger    *log.Logger
+	Logger    *slog.Logger
 }
 
 // Connector is the single extension point. Adding a protocol means implementing
@@ -106,6 +107,24 @@ type Connector interface {
 	Start(ctx context.Context, rc RunContext) error
 	// Stop releases resources (ports, sockets) on shutdown.
 	Stop(ctx context.Context) error
+}
+
+// PreludeContext is what a Prelude hook receives: the chosen direction, the
+// parsed (but not yet validated) flags, and where to write operator-facing
+// output.
+type PreludeContext struct {
+	Direction Direction
+	Flags     Flags
+	Out       io.Writer
+}
+
+// Prelude is an optional Connector capability. When implemented, it runs before
+// the starfish connection is established and before flag validation, giving a
+// connector a chance to fully handle the invocation on its own — for example,
+// listing the available devices when a selection flag is omitted. Returning
+// handled=true stops the CLI cleanly (exit 0) without connecting.
+type Prelude interface {
+	Prelude(rc PreludeContext) (handled bool, err error)
 }
 
 // Supports reports whether the connector advertises the given direction.

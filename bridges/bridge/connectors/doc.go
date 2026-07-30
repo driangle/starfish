@@ -4,6 +4,6 @@
 // adding one requires no changes to the core CLI. main.go blank-imports this
 // package so those init() functions run.
 //
-// The sibling tasks add the connector files; this package is intentionally
-// empty for now.
+// The MIDI connector lives here (midi*.go); the OSC, MQTT, DMX/Art-Net, and
+// Serial connectors are added by their own sibling tasks.
 package connectors

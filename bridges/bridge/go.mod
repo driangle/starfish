@@ -2,7 +2,10 @@ module github.com/driangle/starfish/bridges/bridge
 
 go 1.26.1
 
-require github.com/driangle/starfish/sdks/golang v0.0.0
+require (
+	github.com/driangle/starfish/sdks/golang v0.0.0
+	gitlab.com/gomidi/midi/v2 v2.3.24
+)
 
 require (
 	github.com/google/uuid v1.6.0 // indirect

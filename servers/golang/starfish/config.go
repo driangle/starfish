@@ -16,6 +16,10 @@ type Config struct {
 	// credentials, declared namespace honored. Supply a custom implementation
 	// to require credentials or derive the namespace from them.
 	Authenticator Authenticator
+	// LogLevel controls logging verbosity. At LogDebug every frame read from
+	// and written to a client is logged (header only); at LogTrace the full
+	// frame JSON is logged. See logger.go.
+	LogLevel LogLevel
 }
 
 // ICEServer is a STUN/TURN server configuration.
@@ -36,5 +40,6 @@ func DefaultConfig() *Config {
 			{URLs: "stun:stun.l.google.com:19302"},
 		},
 		Authenticator: AllowAllAuthenticator{},
+		LogLevel:      LogInfo,
 	}
 }

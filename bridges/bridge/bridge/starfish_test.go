@@ -57,3 +57,51 @@ func TestCommonConfigFrom(t *testing.T) {
 		t.Fatalf("got %+v want %+v", cfg, want)
 	}
 }
+
+func TestIdentity(t *testing.T) {
+	t.Run("default name and meta", func(t *testing.T) {
+		id := identity(CommonConfig{Connector: "midi", Direction: In, Topic: "notes"})
+		if id.Name != "starfish-bridge/midi" {
+			t.Fatalf("name = %q, want starfish-bridge/midi", id.Name)
+		}
+		if id.Role != "bridge" {
+			t.Fatalf("role = %q, want bridge", id.Role)
+		}
+		want := map[string]any{"connector": "midi", "direction": "in", "topic": "notes"}
+		if !metaEqual(id.Meta, want) {
+			t.Fatalf("meta = %v, want %v", id.Meta, want)
+		}
+	})
+
+	t.Run("label overrides name and appears in meta", func(t *testing.T) {
+		id := identity(CommonConfig{Connector: "midi", Direction: Both, Topic: "notes", Label: "stage-left"})
+		if id.Name != "stage-left" {
+			t.Fatalf("name = %q, want stage-left", id.Name)
+		}
+		if id.Meta["label"] != "stage-left" {
+			t.Fatalf("meta.label = %v, want stage-left", id.Meta["label"])
+		}
+	})
+
+	t.Run("empty fields are omitted", func(t *testing.T) {
+		id := identity(CommonConfig{})
+		if id.Name != "starfish-bridge" {
+			t.Fatalf("name = %q, want starfish-bridge", id.Name)
+		}
+		if len(id.Meta) != 0 {
+			t.Fatalf("meta = %v, want empty", id.Meta)
+		}
+	})
+}
+
+func metaEqual(got, want map[string]any) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for k, v := range want {
+		if got[k] != v {
+			return false
+		}
+	}
+	return true
+}

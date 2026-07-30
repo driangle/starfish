@@ -14,6 +14,8 @@ const (
 	FlagCreateSession = "create-session"
 	FlagReliability   = "reliability"
 	FlagTransport     = "transport"
+	FlagLogLevel      = "log-level"
+	FlagLabel         = "label"
 )
 
 // CommonFlags are the flags every invocation accepts, regardless of connector
@@ -26,6 +28,8 @@ func CommonFlags() []Flag {
 		{Name: FlagCreateSession, Usage: "create the session if it does not exist", Bool: true},
 		{Name: FlagReliability, Usage: "delivery reliability: reliable|unreliable|latest", Default: "reliable"},
 		{Name: FlagTransport, Usage: "preferred transport: ws|rtc|auto", Default: "auto"},
+		{Name: FlagLogLevel, Usage: "log verbosity: trace|debug|info|warn|error (debug logs each event)", Default: "info"},
+		{Name: FlagLabel, Usage: "human-readable source label surfaced in presence (e.g. stage-left-launchpad)"},
 	}
 }
 

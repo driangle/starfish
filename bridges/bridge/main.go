@@ -8,7 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -54,6 +54,24 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+
+	// A connector may fully handle the invocation before we connect — e.g.
+	// listing devices when a selection flag is omitted. This runs before
+	// validation so `starfish-bridge midi in` (no server/topic) can still list.
+	if p, ok := conn.(bridge.Prelude); ok {
+		handled, err := p.Prelude(bridge.PreludeContext{
+			Direction: inv.Direction,
+			Flags:     fs.Values,
+			Out:       os.Stdout,
+		})
+		if err != nil {
+			return err
+		}
+		if handled {
+			return nil
+		}
+	}
+
 	if err := fs.Validate(inv.Direction); err != nil {
 		return err
 	}
@@ -64,29 +82,56 @@ func run(args []string) error {
 // runConnector connects to starfish, starts the connector, and blocks until an
 // interrupt, then shuts down cleanly.
 func runConnector(conn bridge.Connector, dir bridge.Direction, flags bridge.Flags) error {
+	logger, err := newLogger(flags.String(bridge.FlagLogLevel), conn.Name())
+	if err != nil {
+		return err
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	connectCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	br, err := bridge.Connect(connectCtx, bridge.CommonConfigFrom(flags))
+	cfg := bridge.CommonConfigFrom(flags)
+	cfg.Connector = conn.Name()
+	cfg.Direction = dir
+	br, err := bridge.Connect(connectCtx, cfg)
 	if err != nil {
 		return fmt.Errorf("connect to starfish: %w", err)
 	}
 	defer br.Close()
 
-	logger := log.New(os.Stderr, "["+conn.Name()+"] ", log.LstdFlags)
 	rc := bridge.RunContext{Direction: dir, Flags: flags, Bridge: br, Logger: logger}
 	if err := conn.Start(ctx, rc); err != nil {
 		return fmt.Errorf("start %s connector: %w", conn.Name(), err)
 	}
-	logger.Printf("bridging direction %q (press Ctrl-C to stop)", dir)
+	logger.Info("bridging", "direction", dir)
 
 	<-ctx.Done()
-	logger.Println("shutting down")
+	logger.Info("shutting down")
 
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelStop()
 	return conn.Stop(stopCtx)
+}
+
+// newLogger builds the stderr slog logger at the requested level, tagged with
+// the connector name. It renders the custom "trace" level by name (slog would
+// otherwise print it as "DEBUG-4").
+func newLogger(level, connector string) (*slog.Logger, error) {
+	lvl, err := bridge.ParseLogLevel(level)
+	if err != nil {
+		return nil, err
+	}
+	h := slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
+		Level: lvl,
+		ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+			if a.Key == slog.LevelKey && a.Value.Any().(slog.Level) == bridge.LevelTrace {
+				a.Value = slog.StringValue("TRACE")
+			}
+			return a
+		},
+	})
+	return slog.New(h).With("connector", connector), nil
 }

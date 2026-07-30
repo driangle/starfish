@@ -1,13 +1,14 @@
 ---
 title: "Signal bridge: MIDI connector"
 id: "01kxtrwtf"
-status: pending
+status: completed
 priority: medium
 type: feature
 tags: ["bridge", "midi"]
 parent: "01kxfmdyt"
 dependencies: ["01kxtrwnb"]
 created_at: "2026-07-18"
+completed_at: 2026-07-30
 ---
 
 # Signal bridge: MIDI connector
@@ -31,11 +32,11 @@ starfish-bridge midi both --server ws://localhost:8080/starfish --session jam --
 
 ## Tasks
 
-- [ ] Implement MIDI connector in `connectors/midi.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
-- [ ] Add device listing/selection (--device flag, list available devices if omitted); open the input port for `in`, the output port for `out`, both for `both`
-- [ ] `in`: parse incoming MIDI messages into structured payloads (type, channel, note, velocity, cc, value) and publish to the topic
-- [ ] `out`: subscribe to the starfish topic and translate structured payloads back into MIDI messages sent to the device
-- [ ] Add tests with mocked MIDI input and output
+- [x] Implement MIDI connector in `connectors/midi.go` conforming to `bridge.Connector` interface, advertising support for `in`, `out`, and `both`
+- [x] Add device listing/selection (--device flag, list available devices if omitted); open the input port for `in`, the output port for `out`, both for `both`
+- [x] `in`: parse incoming MIDI messages into structured payloads (type, channel, note, velocity, cc, value) and publish to the topic
+- [x] `out`: subscribe to the starfish topic and translate structured payloads back into MIDI messages sent to the device
+- [x] Add tests with mocked MIDI input and output
 
 ## Acceptance Criteria
 
