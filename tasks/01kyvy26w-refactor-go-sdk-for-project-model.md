@@ -1,12 +1,13 @@
 ---
 id: "01kyvy26w"
 title: "Refactor Go SDK for the Project model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "golang", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Refactor Go SDK for the Project model
@@ -21,25 +22,36 @@ protocol spec (`[[01kyvh0we]]`), mirroring the TypeScript SDK refactor
 Builds on the multi-client namespace work (`[[01kyn7adr]]`). Blocked on the spec
 task.
 
+## Scope note
+
+During execution we found the Go SDK has **no pool/matchmaking client at all**
+(it was never built — pool matchmaking landed in the Go *server* and the other
+SDKs, but a "pool matchmaking Go SDK" task was never created). The pool-enter,
+policy, and `Join` items all presuppose that missing base. Per decision, this
+task was scoped to **rename + error surfacing + docs**; the entire pool client
+and the `Join` convenience were split into a dedicated follow-up task
+(`[[01kywd5vn]]`).
+
 ## Tasks
 
-- [ ] Rename the connect option `namespace` → `project`; parse the `project` echo
+- [x] Rename the connect option `namespace` → `project`; parse the `project` echo
       from the welcome.
-- [ ] Add a `policy` field to the pool-enter API; keep the legacy client-config
-      form for implicit / non-lockdown Projects.
-- [ ] Add a **`Join(project, opts)`**-style convenience that connects, enters the
-      named-or-default policy, and auto-joins the matched session.
-- [ ] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
-      `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`.
-- [ ] Do **not** add the control-plane admin API to the client SDK; document the
-      boundary.
-- [ ] Update unit tests for the Project + policy API.
+- [~] Add a `policy` field to the pool-enter API; keep the legacy client-config
+      form — **deferred to `[[01kywd5vn]]`** (no pool client exists in Go yet).
+- [~] Add a **`Join(project, opts)`**-style convenience — **deferred to
+      `[[01kywd5vn]]`** (depends on the pool client).
+- [x] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
+      `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`
+      (exported as constants in `errors.go`).
+- [x] Do **not** add the control-plane admin API to the client SDK; document the
+      boundary (README "Control plane" section).
+- [x] Update unit tests for the Project API.
 
 ## Acceptance Criteria
 
-- SDK declares a `project` at connect and reads it back from the welcome.
-- The join convenience connects + matches + joins in one call; policy-less join
-  uses the default policy.
-- New/renamed errors surface; legacy client-config pool path still works for
-  implicit/non-lockdown Projects.
-- Existing SDK tests pass; no residual `namespace` public surface.
+- [x] SDK declares a `project` at connect and reads it back from the welcome.
+- [~] The join convenience connects + matches + joins in one call — deferred to
+      `[[01kywd5vn]]`.
+- [x] New/renamed errors surface as exported constants. (Legacy client-config
+      pool path is part of the deferred pool client, `[[01kywd5vn]]`.)
+- [x] Existing SDK tests pass; no residual `namespace` public surface.

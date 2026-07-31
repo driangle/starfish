@@ -9,13 +9,13 @@ import (
 	"github.com/driangle/starfish/sdks/golang/starfish"
 )
 
-// End-to-end conformance for the multi-client feature (protocol §3.5 namespaces,
+// End-to-end conformance for the multi-client feature (protocol §3.5 Projects,
 // §6.1 session instances, §25 rule 10), exercised through the public Go SDK
 // against a running server. Isolation is asserted through client-observable
 // state (session membership, presence, data) — the SDK runs over the wire and
 // cannot inspect server internals.
 //
-// The authenticator scenario (namespace override / `namespace.forbidden`) needs
+// The authenticator scenario (Project override / `project.forbidden`) needs
 // a server configured with a custom authenticator and is covered by the server
 // unit tests (servers/golang/starfish/multi_client_test.go). Pool isolation is
 // likewise covered server-side: the Go SDK has no pool client API.
@@ -45,48 +45,48 @@ func waitForPeer(c *starfish.Client, peerID string, timeout time.Duration) bool 
 	return false
 }
 
-// --- Namespace isolation ---
+// --- Project isolation ---
 
-func TestNamespaceIsolationSessions(t *testing.T) {
+func TestProjectIsolationSessions(t *testing.T) {
 	url := serverURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	session := uniqueSession("iso")
-	nsA := uniqueNamespace("a")
-	nsB := uniqueNamespace("b")
+	projA := uniqueProject("a")
+	projB := uniqueProject("b")
 
-	a := newClientNS(url, "a", nsA)
-	b := newClientNS(url, "b", nsB)
+	a := newClientProject(url, "a", projA)
+	b := newClientProject(url, "b", projB)
 	defer a.Disconnect()
 	defer b.Disconnect()
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
 
-	if a.Namespace() != nsA {
-		t.Fatalf("a namespace = %q, want %q", a.Namespace(), nsA)
+	if a.Project() != projA {
+		t.Fatalf("a project = %q, want %q", a.Project(), projA)
 	}
-	if b.Namespace() != nsB {
-		t.Fatalf("b namespace = %q, want %q", b.Namespace(), nsB)
+	if b.Project() != projB {
+		t.Fatalf("b project = %q, want %q", b.Project(), projB)
 	}
 	if got := len(a.Peers()); got != 0 {
-		t.Fatalf("a should see no peers across namespaces, saw %d", got)
+		t.Fatalf("a should see no peers across Projects, saw %d", got)
 	}
 	if got := len(b.Peers()); got != 0 {
-		t.Fatalf("b should see no peers across namespaces, saw %d", got)
+		t.Fatalf("b should see no peers across Projects, saw %d", got)
 	}
 }
 
-func TestNamespaceIsolationPresence(t *testing.T) {
+func TestProjectIsolationPresence(t *testing.T) {
 	url := serverURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	session := uniqueSession("iso-presence")
 
-	a := newClientNS(url, "a", uniqueNamespace("a"))
-	b := newClientNS(url, "b", uniqueNamespace("b"))
+	a := newClientProject(url, "a", uniqueProject("a"))
+	b := newClientProject(url, "b", uniqueProject("b"))
 	defer a.Disconnect()
 	defer b.Disconnect()
 
@@ -106,21 +106,21 @@ func TestNamespaceIsolationPresence(t *testing.T) {
 
 	select {
 	case <-leaked:
-		t.Fatal("presence leaked across namespaces")
+		t.Fatal("presence leaked across Projects")
 	case <-time.After(500 * time.Millisecond):
-		// No cross-namespace presence — expected.
+		// No cross-Project presence — expected.
 	}
 }
 
-func TestNamespaceIsolationData(t *testing.T) {
+func TestProjectIsolationData(t *testing.T) {
 	url := serverURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	session := uniqueSession("iso-data")
 
-	a := newClientNS(url, "a", uniqueNamespace("a"))
-	b := newClientNS(url, "b", uniqueNamespace("b"))
+	a := newClientProject(url, "a", uniqueProject("a"))
+	b := newClientProject(url, "b", uniqueProject("b"))
 	defer a.Disconnect()
 	defer b.Disconnect()
 
@@ -161,10 +161,10 @@ func TestInstancesAreDistinct(t *testing.T) {
 	defer cancel()
 
 	session := uniqueSession("inst")
-	ns := uniqueNamespace("shared")
+	proj := uniqueProject("shared")
 
-	a := newClientNS(url, "a", ns)
-	b := newClientNS(url, "b", ns)
+	a := newClientProject(url, "a", proj)
+	b := newClientProject(url, "b", proj)
 	defer a.Disconnect()
 	defer b.Disconnect()
 
@@ -185,10 +185,10 @@ func TestSameInstanceMerges(t *testing.T) {
 	defer cancel()
 
 	session := uniqueSession("inst-merge")
-	ns := uniqueNamespace("shared")
+	proj := uniqueProject("shared")
 
-	a := newClientNS(url, "a", ns)
-	b := newClientNS(url, "b", ns)
+	a := newClientProject(url, "a", proj)
+	b := newClientProject(url, "b", proj)
 	defer a.Disconnect()
 	defer b.Disconnect()
 
@@ -207,14 +207,14 @@ func TestSameInstanceMerges(t *testing.T) {
 
 // --- Backwards compatibility ---
 
-func TestBackwardsCompatDefaultNamespace(t *testing.T) {
+func TestBackwardsCompatDefaultProject(t *testing.T) {
 	url := serverURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	session := uniqueSession("compat")
 
-	// Clients that omit namespace and instance behave as "default"/"default".
+	// Clients that omit project and instance behave as "default"/"default".
 	a := newClient(url, "a")
 	b := newClient(url, "b")
 	defer a.Disconnect()
@@ -223,17 +223,17 @@ func TestBackwardsCompatDefaultNamespace(t *testing.T) {
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
 
-	if a.Namespace() != "default" {
-		t.Fatalf("a namespace = %q, want default", a.Namespace())
+	if a.Project() != "default" {
+		t.Fatalf("a project = %q, want default", a.Project())
 	}
-	if b.Namespace() != "default" {
-		t.Fatalf("b namespace = %q, want default", b.Namespace())
+	if b.Project() != "default" {
+		t.Fatalf("b project = %q, want default", b.Project())
 	}
 	if !waitForPeer(b, a.ClientID(), 2*time.Second) {
-		t.Fatal("b should see a in the default namespace/instance")
+		t.Fatal("b should see a in the default Project/instance")
 	}
 	if !waitForPeer(a, b.ClientID(), 2*time.Second) {
-		t.Fatal("a should observe b joining the default namespace/instance")
+		t.Fatal("a should observe b joining the default Project/instance")
 	}
 }
 
@@ -245,7 +245,7 @@ func TestAmbiguousInstanceRejected(t *testing.T) {
 	defer cancel()
 
 	session := uniqueSession("ambiguous")
-	a := newClientNS(url, "a", uniqueNamespace("a"))
+	a := newClientProject(url, "a", uniqueProject("a"))
 	defer a.Disconnect()
 
 	if err := a.Connect(ctx); err != nil {

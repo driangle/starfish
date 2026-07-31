@@ -66,25 +66,25 @@ func TestNewHelloFrame_Defaults(t *testing.T) {
 	}
 }
 
-func TestNewHelloFrame_Namespace(t *testing.T) {
+func TestNewHelloFrame_Project(t *testing.T) {
 	var gen IDGenerator
-	opts := &ClientOptions{Server: "ws://localhost:8000", Namespace: "studio-42"}
+	opts := &ClientOptions{Server: "ws://localhost:8000", Project: "studio-42"}
 
 	f := NewHelloFrame(&gen, opts)
 
-	if f.Payload["namespace"] != "studio-42" {
-		t.Errorf("namespace = %v, want studio-42", f.Payload["namespace"])
+	if f.Payload["project"] != "studio-42" {
+		t.Errorf("project = %v, want studio-42", f.Payload["project"])
 	}
 }
 
-func TestNewHelloFrame_NoNamespace(t *testing.T) {
+func TestNewHelloFrame_NoProject(t *testing.T) {
 	var gen IDGenerator
 	opts := &ClientOptions{Server: "ws://localhost:8000"}
 
 	f := NewHelloFrame(&gen, opts)
 
-	if _, ok := f.Payload["namespace"]; ok {
-		t.Errorf("namespace should be omitted when unset, got %v", f.Payload["namespace"])
+	if _, ok := f.Payload["project"]; ok {
+		t.Errorf("project should be omitted when unset, got %v", f.Payload["project"])
 	}
 }
 
@@ -157,13 +157,13 @@ func TestParseWelcome_Success(t *testing.T) {
 	}
 }
 
-func TestParseWelcome_Namespace(t *testing.T) {
+func TestParseWelcome_Project(t *testing.T) {
 	f := &Frame{
 		Header: Header{ID: "msg_1", Resource: "client", Method: "welcome", Kind: "response"},
 		Payload: map[string]any{
-			"status":    "ok",
-			"clientId":  "client_xyz",
-			"namespace": "studio-42",
+			"status":   "ok",
+			"clientId": "client_xyz",
+			"project":  "studio-42",
 		},
 	}
 
@@ -171,8 +171,8 @@ func TestParseWelcome_Namespace(t *testing.T) {
 	if sfErr != nil {
 		t.Fatalf("unexpected error: %v", sfErr)
 	}
-	if w.Namespace != "studio-42" {
-		t.Errorf("Namespace = %v, want studio-42", w.Namespace)
+	if w.Project != "studio-42" {
+		t.Errorf("Project = %v, want studio-42", w.Project)
 	}
 }
 

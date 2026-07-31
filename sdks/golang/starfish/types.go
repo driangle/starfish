@@ -94,10 +94,15 @@ func DefaultReconnectOptions() ReconnectOptions {
 type ClientOptions struct {
 	Server string
 
-	// Namespace is the isolation scope for this connection (§3.5). All sessions
-	// and pools resolve within it. Empty means the "default" namespace. The
-	// effective namespace assigned by the server is available via Client.Namespace.
-	Namespace string
+	// Project is the isolation scope for this connection (§3.5). All sessions
+	// and pools resolve within it. Empty means the reserved "default" Project.
+	// The effective Project assigned by the server is available via
+	// Client.Project.
+	//
+	// A Project provisioned through the control-plane API is *declared* (it owns
+	// matchmaking policies and may be locked down); one that has not is
+	// *implicit* and behaves permissively (§3.5.2).
+	Project string
 
 	Client    *ClientIdentity
 	Auth      *AuthOptions

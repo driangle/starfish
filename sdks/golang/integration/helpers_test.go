@@ -27,16 +27,16 @@ func serverURL(t *testing.T) string {
 
 // newClient builds a test client with the standard test identity.
 func newClient(url, name string) *starfish.Client {
-	return newClientNS(url, name, "")
+	return newClientProject(url, name, "")
 }
 
-// newClientNS builds a test client bound to a namespace. An empty namespace
-// resolves to the reserved "default" namespace (§3.5).
-func newClientNS(url, name, namespace string) *starfish.Client {
+// newClientProject builds a test client bound to a Project. An empty project
+// resolves to the reserved "default" Project (§3.5).
+func newClientProject(url, name, project string) *starfish.Client {
 	return starfish.NewClient(starfish.ClientOptions{
-		Server:    url,
-		Namespace: namespace,
-		Client:    &starfish.ClientIdentity{Name: name, Role: "test"},
+		Server:  url,
+		Project: project,
+		Client:  &starfish.ClientIdentity{Name: name, Role: "test"},
 	})
 }
 
@@ -49,9 +49,9 @@ func uniqueSession(prefix string) string {
 	return fmt.Sprintf("go-sdk-%s-%d-%d", prefix, time.Now().UnixMilli(), n)
 }
 
-// uniqueNamespace returns a namespace unlikely to collide across tests or runs
+// uniqueProject returns a Project id unlikely to collide across tests or runs
 // against a long-lived server.
-func uniqueNamespace(prefix string) string {
+func uniqueProject(prefix string) string {
 	n := atomic.AddInt64(&sessionCounter, 1)
-	return fmt.Sprintf("go-ns-%s-%d-%d", prefix, time.Now().UnixMilli(), n)
+	return fmt.Sprintf("go-proj-%s-%d-%d", prefix, time.Now().UnixMilli(), n)
 }

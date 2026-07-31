@@ -73,6 +73,32 @@ func TestParseErrorPayload_Nil(t *testing.T) {
 	}
 }
 
+func TestProjectErrorCodes(t *testing.T) {
+	// The constants must match the wire codes a server sends (§20.2), so that
+	// consumers can branch on StarfishError.Code.
+	cases := map[string]string{
+		ErrProjectForbidden:   "project.forbidden",
+		ErrProjectNotFound:    "project.not_found",
+		ErrProjectLockdown:    "project.lockdown",
+		ErrPoolPolicyNotFound: "pool.policy_not_found",
+		ErrPoolPolicyRequired: "pool.policy_required",
+	}
+	for got, want := range cases {
+		if got != want {
+			t.Errorf("error code constant = %q, want %q", got, want)
+		}
+	}
+
+	// A parsed error payload matches the exported constant.
+	sfErr := ParseErrorPayload(map[string]any{
+		"status": "error",
+		"error":  map[string]any{"code": "project.lockdown", "message": "locked"},
+	})
+	if sfErr == nil || sfErr.Code != ErrProjectLockdown {
+		t.Fatalf("parsed code = %v, want %q", sfErr, ErrProjectLockdown)
+	}
+}
+
 func TestStarfishError_WithRetry(t *testing.T) {
 	e := &StarfishError{
 		Code:    "rate.limited",

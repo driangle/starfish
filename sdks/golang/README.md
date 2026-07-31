@@ -64,7 +64,7 @@ Every network call takes a `context.Context` for cancellation and timeouts.
 ```go
 client := starfish.NewClient(starfish.ClientOptions{
 	Server:    "ws://localhost:8080/starfish",
-	Namespace: "studio-42",                       // isolation scope (see below)
+	Project:   "studio-42",                        // isolation scope (see below)
 	Client:    &starfish.ClientIdentity{Name: "cam", Role: "sensor"},
 	Auth:      &starfish.AuthOptions{Type: "token", Token: "…"}, // optional
 	Reconnect: &starfish.ReconnectOptions{Enabled: true},        // optional
@@ -86,23 +86,29 @@ client.OnConnectionChange(func(s starfish.ConnectionState) {
 Reconnection is automatic when `Reconnect.Enabled` is set; the client restores
 its session, pool, topic, and presence memberships via a resume token.
 
-## Namespaces and session instances
+## Projects and session instances
 
-A **namespace** isolates your sessions and pools from everyone else's — the same
-session name in two namespaces is two different rooms. Set it once at
-construction; the effective namespace assigned by the server is on
-`client.Namespace()`.
+A **Project** is the isolation scope for your sessions and pools (§3.5) — the
+same session name in two Projects is two different rooms. Set it once at
+construction; the effective Project assigned by the server is on
+`client.Project()`.
+
+A Project provisioned ahead of time through the control-plane API is *declared*
+(it owns matchmaking policies and may be locked down); one that is merely
+referenced by a client is *implicit* and behaves permissively. The reserved
+`"default"` Project is always implicit. Provisioning declared Projects is a
+server/dashboard concern — see [Control plane](#control-plane) below.
 
 An **instance** lets a stable session name be reused for distinct rooms over time
 (e.g. one per event), without renaming.
 
 ```go
 client := starfish.NewClient(starfish.ClientOptions{
-	Server:    "ws://localhost:8080/starfish",
-	Namespace: "studio-42",
+	Server:  "ws://localhost:8080/starfish",
+	Project: "studio-42",
 })
 _ = client.Connect(ctx)
-log.Println(client.Namespace()) // "studio-42"
+log.Println(client.Project()) // "studio-42"
 
 // A fresh instantiation of the same room name:
 client.Join(ctx, "main-stage", &starfish.JoinOptions{
@@ -111,8 +117,17 @@ client.Join(ctx, "main-stage", &starfish.JoinOptions{
 })
 ```
 
-Both default when omitted (`"default"` namespace, `"default"` instance), so
+Both default when omitted (`"default"` Project, `"default"` instance), so
 single-tenant apps need not set either.
+
+## Control plane
+
+Projects (and their matchmaking policies, credential bindings, and lockdown
+flag) are **provisioned out-of-band** through the control-plane HTTP API, not
+over this client's WebSocket. That provisioning/admin API is intentionally
+**not** part of this SDK — clients only *reference* a Project by id at connect
+and read back the effective one from the welcome. Declaring Projects and
+policies is a server/dashboard responsibility.
 
 ## Sessions
 
@@ -210,8 +225,11 @@ fallback. See `ConnectRTC`, `RTCSend`, `RTCPeers`, and the media-plane API on
 ## Error handling
 
 Protocol errors are returned as `*starfish.StarfishError` with a machine-readable
-`Code` (e.g. `session.not_found`, `namespace.forbidden`,
-`session.ambiguous_instance`, `data.conflict`):
+`Code` (e.g. `session.not_found`, `project.forbidden`,
+`session.ambiguous_instance`, `data.conflict`). The Project control-plane codes
+are also exported as constants (`starfish.ErrProjectForbidden`,
+`ErrProjectNotFound`, `ErrProjectLockdown`, `ErrPoolPolicyNotFound`,
+`ErrPoolPolicyRequired`):
 
 ```go
 if _, err := client.Join(ctx, "show-abc", nil); err != nil {
@@ -220,8 +238,8 @@ if _, err := client.Join(ctx, "show-abc", nil); err != nil {
 		switch sfErr.Code {
 		case "session.not_found":
 			// pass Create: true to create it
-		case "namespace.forbidden":
-			// the server's authenticator denied this namespace
+		case starfish.ErrProjectForbidden:
+			// the server's authenticator denied this Project
 		}
 	}
 }

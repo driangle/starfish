@@ -5,7 +5,7 @@ import "time"
 // HelloPayload is sent by the client during the initial handshake.
 type HelloPayload struct {
 	Versions    []int           `json:"versions"`
-	Namespace   string          `json:"namespace,omitempty"`
+	Project     string          `json:"project,omitempty"`
 	Client      *ClientIdentity `json:"client,omitempty"`
 	Auth        *AuthOptions    `json:"auth,omitempty"`
 	ResumeToken string          `json:"resumeToken,omitempty"`
@@ -16,7 +16,7 @@ type WelcomePayload struct {
 	Status            string `json:"status"`
 	Version           int    `json:"version"`
 	ClientID          string `json:"clientId"`
-	Namespace         string `json:"namespace"`
+	Project           string `json:"project"`
 	ResumeToken       string `json:"resumeToken"`
 	ResumeTimeout     int    `json:"resumeTimeout"`
 	ServerTime        int64  `json:"serverTime"`
@@ -66,10 +66,10 @@ func NewHelloFrame(gen *IDGenerator, opts *ClientOptions) *Frame {
 			"token": auth.Token,
 		},
 	}
-	// Send the namespace only when set; the server defaults a missing namespace
-	// to "default" (§3.5).
-	if opts.Namespace != "" {
-		payload["namespace"] = opts.Namespace
+	// Send the project only when set; the server defaults a missing project to
+	// the reserved "default" Project (§3.5).
+	if opts.Project != "" {
+		payload["project"] = opts.Project
 	}
 
 	return &Frame{
@@ -131,8 +131,8 @@ func ParseWelcome(f *Frame) (*WelcomePayload, *StarfishError) {
 	if v, ok := f.Payload["clientId"].(string); ok {
 		w.ClientID = v
 	}
-	if v, ok := f.Payload["namespace"].(string); ok {
-		w.Namespace = v
+	if v, ok := f.Payload["project"].(string); ok {
+		w.Project = v
 	}
 	if v, ok := f.Payload["resumeToken"].(string); ok {
 		w.ResumeToken = v

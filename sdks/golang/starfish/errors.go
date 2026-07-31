@@ -5,6 +5,29 @@ import (
 	"fmt"
 )
 
+// Project control-plane error codes surfaced on StarfishError.Code (§20.2).
+// Compare against StarfishError.Code to branch on them. These are the
+// Project/policy codes introduced by the control-plane model; the full set of
+// data-plane error codes is documented in the protocol spec.
+const (
+	// ErrProjectForbidden is returned when the requested Project is not granted
+	// by the connection's credential (a credential that binds to a different
+	// Project, §3.4.6).
+	ErrProjectForbidden = "project.forbidden"
+	// ErrProjectNotFound is returned when a referenced Project does not exist
+	// where one is required.
+	ErrProjectNotFound = "project.not_found"
+	// ErrProjectLockdown is returned when ad-hoc create: true is attempted in a
+	// locked-down Project (§3.5.2).
+	ErrProjectLockdown = "project.lockdown"
+	// ErrPoolPolicyNotFound is returned when a referenced matchmaking policy is
+	// not declared on the Project (§7.3).
+	ErrPoolPolicyNotFound = "pool.policy_not_found"
+	// ErrPoolPolicyRequired is returned when no policy is named and the Project
+	// declares no default policy (§7.3).
+	ErrPoolPolicyRequired = "pool.policy_required"
+)
+
 // StarfishError is a structured protocol error returned in response payloads.
 type StarfishError struct {
 	Code     string          `json:"code"`
