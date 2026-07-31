@@ -1,12 +1,12 @@
-"""Integration tests: multi-client namespace isolation + session instances.
+"""Integration tests: multi-client Project isolation + session instances.
 
-End-to-end conformance for the multi-client feature (protocol §3.5 namespaces,
+End-to-end conformance for the multi-client feature (protocol §3.5 Projects,
 §6.1 session instances, §25 rule 10), exercised through the public Python SDK
 against a running server. Isolation is asserted through client-observable state
 (session membership, presence, data, pool matches) — the SDK runs over the wire
 and cannot inspect server internals.
 
-The authenticator scenario (namespace override / ``namespace.forbidden``) needs a
+The authenticator scenario (Project override / ``project.forbidden``) needs a
 server configured with a custom authenticator and is covered by the server unit
 tests (servers/typescript/src/multi_client.test.ts,
 servers/golang/starfish/multi_client_test.go).
@@ -18,10 +18,15 @@ import asyncio
 
 import pytest
 
-from starfish import JoinOptions, PoolEnterOptions, SaveOptions, StarfishClient
-from starfish.pending import StarfishRequestError
+from starfish import (
+    JoinOptions,
+    PoolEnterOptions,
+    SaveOptions,
+    StarfishClient,
+    StarfishRequestError,
+)
 
-from .conftest import create_client, unique_namespace, unique_session
+from .conftest import create_client, unique_project, unique_session
 
 
 async def _wait_for(predicate, timeout: float = 2.0) -> bool:
@@ -35,24 +40,24 @@ async def _wait_for(predicate, timeout: float = 2.0) -> bool:
 
 
 @pytest.mark.asyncio
-class TestNamespaceIsolation:
-    async def test_same_name_different_namespaces_isolated(self, clients: list[StarfishClient]):
+class TestProjectIsolation:
+    async def test_same_name_different_projects_isolated(self, clients: list[StarfishClient]):
         session = unique_session()
-        ns_a = unique_namespace()
-        ns_b = unique_namespace()
+        proj_a = unique_project()
+        proj_b = unique_project()
 
-        a = create_client("a", namespace=ns_a)
+        a = create_client("a", project=proj_a)
         clients.append(a)
         await a.connect()
         await a.join(session)
 
-        b = create_client("b", namespace=ns_b)
+        b = create_client("b", project=proj_b)
         clients.append(b)
         await b.connect()
         await b.join(session)
 
-        assert a.namespace == ns_a
-        assert b.namespace == ns_b
+        assert a.project == proj_a
+        assert b.project == proj_b
         assert [c.id for c in a.clients.value] == [a.client_id]
         assert [c.id for c in b.clients.value] == [b.client_id]
         assert a.peers.value == []
@@ -61,12 +66,12 @@ class TestNamespaceIsolation:
     async def test_presence_does_not_leak(self, clients: list[StarfishClient]):
         session = unique_session()
 
-        a = create_client("a", namespace=unique_namespace())
+        a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
         await a.join(session)
 
-        b = create_client("b", namespace=unique_namespace())
+        b = create_client("b", project=unique_project())
         clients.append(b)
         await b.connect()
         await b.join(session)
@@ -79,12 +84,12 @@ class TestNamespaceIsolation:
     async def test_data_does_not_leak(self, clients: list[StarfishClient]):
         session = unique_session()
 
-        a = create_client("a", namespace=unique_namespace())
+        a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
         await a.join(session)
 
-        b = create_client("b", namespace=unique_namespace())
+        b = create_client("b", project=unique_project())
         clients.append(b)
         await b.connect()
         await b.join(session)
@@ -102,14 +107,14 @@ class TestNamespaceIsolation:
 class TestSessionInstances:
     async def test_different_instances_are_distinct(self, clients: list[StarfishClient]):
         session = unique_session()
-        ns = unique_namespace()
+        proj = unique_project()
 
-        a = create_client("a", namespace=ns)
+        a = create_client("a", project=proj)
         clients.append(a)
         await a.connect()
         await a.join(session, JoinOptions(instance="monday"))
 
-        b = create_client("b", namespace=ns)
+        b = create_client("b", project=proj)
         clients.append(b)
         await b.connect()
         await b.join(session, JoinOptions(instance="tuesday"))
@@ -119,14 +124,14 @@ class TestSessionInstances:
 
     async def test_same_triple_merges(self, clients: list[StarfishClient]):
         session = unique_session()
-        ns = unique_namespace()
+        proj = unique_project()
 
-        a = create_client("a", namespace=ns)
+        a = create_client("a", project=proj)
         clients.append(a)
         await a.connect()
         await a.join(session, JoinOptions(instance="monday"))
 
-        b = create_client("b", namespace=ns)
+        b = create_client("b", project=proj)
         clients.append(b)
         await b.connect()
         await b.join(session, JoinOptions(instance="monday"))
@@ -137,7 +142,7 @@ class TestSessionInstances:
 
 @pytest.mark.asyncio
 class TestBackwardsCompatibility:
-    async def test_default_namespace_and_instance_merge(self, clients: list[StarfishClient]):
+    async def test_default_project_and_instance_merge(self, clients: list[StarfishClient]):
         session = unique_session()
 
         a = create_client("a")
@@ -150,8 +155,8 @@ class TestBackwardsCompatibility:
         await b.connect()
         await b.join(session)
 
-        assert a.namespace == "default"
-        assert b.namespace == "default"
+        assert a.project == "default"
+        assert b.project == "default"
         assert a.client_id in [c.id for c in b.peers.value]
         assert await _wait_for(lambda: b.client_id in [c.id for c in a.peers.value])
 
@@ -160,7 +165,7 @@ class TestBackwardsCompatibility:
 class TestAmbiguousInstance:
     async def test_second_instance_on_one_connection_rejected(self, clients: list[StarfishClient]):
         session = unique_session()
-        a = create_client("a", namespace=unique_namespace())
+        a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
         await a.join(session, JoinOptions(instance="monday"))
@@ -171,7 +176,7 @@ class TestAmbiguousInstance:
 
     async def test_rejoin_same_instance_succeeds(self, clients: list[StarfishClient]):
         session = unique_session()
-        a = create_client("a", namespace=unique_namespace())
+        a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
         await a.join(session, JoinOptions(instance="monday"))
@@ -181,14 +186,14 @@ class TestAmbiguousInstance:
 
 @pytest.mark.asyncio
 class TestPoolIsolation:
-    async def test_matchmaking_pairs_only_within_namespace(self, clients: list[StarfishClient]):
+    async def test_matchmaking_pairs_only_within_project(self, clients: list[StarfishClient]):
         pool = f"pool-{unique_session()}"
 
-        a = create_client("a", namespace=unique_namespace())
+        a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
 
-        b = create_client("b", namespace=unique_namespace())
+        b = create_client("b", project=unique_project())
         clients.append(b)
         await b.connect()
 
@@ -207,15 +212,15 @@ class TestPoolIsolation:
         await asyncio.sleep(0.8)
         assert matched is False
 
-    async def test_matchmaking_pairs_within_namespace(self, clients: list[StarfishClient]):
-        ns = unique_namespace()
+    async def test_matchmaking_pairs_within_project(self, clients: list[StarfishClient]):
+        proj = unique_project()
         pool = f"pool-{unique_session()}"
 
-        a = create_client("a", namespace=ns)
+        a = create_client("a", project=proj)
         clients.append(a)
         await a.connect()
 
-        b = create_client("b", namespace=ns)
+        b = create_client("b", project=proj)
         clients.append(b)
         await b.connect()
 

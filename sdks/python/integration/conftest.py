@@ -30,19 +30,19 @@ def unique_session() -> str:
     return f"py-sdk-test-{_worker_id}-{int(time.time() * 1000)}-{_counter}"
 
 
-def unique_namespace() -> str:
+def unique_project() -> str:
     global _counter
     _counter += 1
-    return f"py-ns-{_worker_id}-{int(time.time() * 1000)}-{_counter}"
+    return f"py-proj-{_worker_id}-{int(time.time() * 1000)}-{_counter}"
 
 
 def create_client(
-    name: str = "sdk-test", *, namespace: str | None = None, rtc: bool = False
+    name: str = "sdk-test", *, project: str | None = None, rtc: bool = False
 ) -> StarfishClient:
     return StarfishClient(
         StarfishClientOptions(
             server=SERVER_URL,
-            namespace=namespace,
+            project=project,
             client=ClientIdentity(name=name, role="test"),
             auth=AuthOptions(type="none"),
             reconnect=ReconnectOptions(enabled=False),

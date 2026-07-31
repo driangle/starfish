@@ -5,7 +5,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 from starfish.connection import Connection
-from starfish.pool import Pool, PoolEnterOptions, PoolMatchResult
+from starfish.pending import StarfishRequestError
+from starfish.pool import Pool, PoolEnterOptions, PoolMatchResult, PoolPolicyEnterOptions
 from starfish.types import StarfishClientOptions, StarfishFrame, StarfishHeader
 
 
@@ -86,29 +87,18 @@ class TestPoolEnter:
         assert len(obs.value) == 2
 
     @pytest.mark.asyncio
-    async def test_enter_raises_on_not_found(self):
+    async def test_enter_propagates_server_error(self):
+        # An error response is converted to a StarfishRequestError by the pending
+        # layer before enter() sees it, so the code surfaces to the caller.
         conn = make_connection()
-        conn.send_and_wait.return_value = StarfishFrame(
-            header=StarfishHeader(
-                id="resp_1",
-                resource="pool",
-                method="enter",
-                kind="response",
-            ),
-            payload={
-                "status": "error",
-                "error": {
-                    "code": "pool.not_found",
-                    "resource": "pool",
-                    "message": "Pool does not exist",
-                    "retry": False,
-                },
-            },
+        conn.send_and_wait.side_effect = StarfishRequestError(
+            "Pool does not exist", code="pool.not_found", resource="pool"
         )
 
         pool = Pool(conn)
-        with pytest.raises(RuntimeError, match="Pool not found"):
+        with pytest.raises(StarfishRequestError) as exc_info:
             await pool.enter(PoolEnterOptions(pool="missing", create=False))
+        assert exc_info.value.code == "pool.not_found"
 
     @pytest.mark.asyncio
     async def test_enter_forwards_filter(self):
@@ -135,6 +125,67 @@ class TestPoolEnter:
         sent = conn.send_and_wait.call_args[0][0]
         assert sent.payload["filter"] == {"language": "@self"}
         assert sent.payload["attributes"] == {"language": "en"}
+
+
+class TestPolicyEnter:
+    @pytest.mark.asyncio
+    async def test_named_policy_sends_only_policy_and_attributes(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="pool", method="enter", kind="response"),
+            payload={"status": "ok", "pool": "duos", "mode": "auto", "groupSize": 2},
+        )
+
+        pool = Pool(conn)
+        result = await pool.enter(
+            PoolPolicyEnterOptions(policy="duos", attributes={"language": "en"})
+        )
+
+        sent = conn.send_and_wait.call_args[0][0]
+        # The policy owns mode/groupSize/filter, so the client sends none of them.
+        assert sent.payload == {"policy": "duos", "attributes": {"language": "en"}}
+        assert result.pool == "duos"
+
+    @pytest.mark.asyncio
+    async def test_default_policy_sends_empty_payload_and_adopts_server_pool(self):
+        conn = make_connection()
+        # Omitting the policy uses the Project default; the server resolves and
+        # echoes the pool name in the response.
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="pool", method="enter", kind="response"),
+            payload={"status": "ok", "pool": "lobby", "mode": "auto", "groupSize": 2},
+        )
+
+        pool = Pool(conn)
+        result = await pool.enter(PoolPolicyEnterOptions())
+
+        sent = conn.send_and_wait.call_args[0][0]
+        assert sent.payload == {}
+        assert result.pool == "lobby"
+
+        # The observable is registered under the server-resolved pool so a later
+        # matched event routes.
+        results: list[PoolMatchResult] = []
+        pool.matched.subscribe(results.append)
+        pool.handle_frame(
+            StarfishFrame(
+                header=StarfishHeader(id="evt_1", resource="pool", method="matched", kind="event"),
+                payload={"pool": "lobby", "session": "s-1", "peers": []},
+            )
+        )
+        assert len(results) == 1
+
+    @pytest.mark.asyncio
+    async def test_policy_enter_propagates_policy_not_found(self):
+        conn = make_connection()
+        conn.send_and_wait.side_effect = StarfishRequestError(
+            "No such policy", code="pool.policy_not_found", resource="pool"
+        )
+
+        pool = Pool(conn)
+        with pytest.raises(StarfishRequestError) as exc_info:
+            await pool.enter(PoolPolicyEnterOptions(policy="missing"))
+        assert exc_info.value.code == "pool.policy_not_found"
 
 
 class TestPoolLeave:

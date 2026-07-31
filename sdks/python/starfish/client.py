@@ -9,9 +9,17 @@ from .data import Data, DataResult, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .events import Events
 from .heartbeat import Heartbeat
+from .join_project import join_project
 from .media import Media
 from .messaging import Messaging
-from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
+from .pool import (
+    Pool,
+    PoolEnteredResult,
+    PoolEnterOptions,
+    PoolMatchResult,
+    PoolMember,
+    PoolPolicyEnterOptions,
+)
 from .presence import Presence
 from .rtc import RTC
 from .rtc_types import RTCPeerInfo
@@ -81,10 +89,10 @@ class StarfishClient:
         return self._connection.client_id
 
     @property
-    def namespace(self) -> str | None:
-        """The effective isolation namespace assigned by the server (spec 3.5),
-        or None before the handshake completes."""
-        return self._connection.namespace
+    def project(self) -> str | None:
+        """The effective Project assigned by the server (spec 3.5), or None before
+        the handshake completes."""
+        return self._connection.project
 
     @property
     def session(self) -> Session:
@@ -98,8 +106,21 @@ class StarfishClient:
     def peers(self) -> Observable[list[ClientInfo]]:
         return self._session.peers
 
-    async def connect(self) -> None:
+    async def connect(self, project: str | None = None) -> None:
+        if project is not None:
+            self._connection.set_project(project)  # declares project at handshake (spec 3.5.1)
         await self._connection.connect()
+
+    async def join_project(
+        self,
+        project: str,
+        *,
+        policy: str | None = None,
+        attributes: dict[str, Any] | None = None,
+    ) -> StarfishFrame:
+        """Connect (declaring ``project``), enter the named-or-default policy, and
+        auto-join the matched session in one call (spec 7.12)."""
+        return await join_project(self, project, policy=policy, attributes=attributes)
 
     async def disconnect(self) -> None:
         self._heartbeat.stop()
@@ -206,7 +227,9 @@ class StarfishClient:
 
     # --- Pool ---
 
-    async def pool_enter(self, options: PoolEnterOptions) -> PoolEnteredResult:
+    async def pool_enter(
+        self, options: PoolEnterOptions | PoolPolicyEnterOptions
+    ) -> PoolEnteredResult:
         return await self._pool.enter(options)
 
     async def pool_leave(self, pool: str) -> None:

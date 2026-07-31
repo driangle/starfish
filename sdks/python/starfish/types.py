@@ -14,6 +14,47 @@ class ConnectionState(str, Enum):
     RECONNECTING = "reconnecting"
 
 
+# The structured error codes a Starfish server can return on the data plane
+# (spec 20.2). ``StarfishRequestError.code`` is a plain ``str`` (the SDK also
+# raises its own client-side codes), but this alias names the known
+# server-originated codes so consumers can branch on them:
+#
+#     except StarfishRequestError as err:
+#         if err.code == "project.lockdown":
+#             ...
+#
+# Provisioning (control-plane) errors are HTTP status codes, not these codes,
+# and are never surfaced through ``StarfishRequestError``.
+ServerErrorCode = Literal[
+    "auth.required",
+    "auth.failed",
+    "project.forbidden",
+    "project.not_found",
+    "project.lockdown",
+    "session.not_found",
+    "session.ambiguous_instance",
+    "client.not_found",
+    "topic.invalid",
+    "topic.not_subscribed",
+    "transport.unavailable",
+    "rtc.failed",
+    "data.invalid_op",
+    "data.conflict",
+    "pool.not_found",
+    "pool.not_member",
+    "pool.target_not_found",
+    "pool.mode_mismatch",
+    "pool.role_required",
+    "pool.invalid_group",
+    "pool.policy_not_found",
+    "pool.policy_required",
+    "payload.too_large",
+    "protocol.invalid_frame",
+    "protocol.unsupported_version",
+    "internal_error",
+]
+
+
 @dataclass
 class StarfishError:
     code: str
@@ -92,10 +133,14 @@ class AuthOptions:
 class StarfishClientOptions:
     server: str
     ws_factory: Callable[..., Any] | None = None
-    # Isolation namespace for this connection (spec 3.5). All sessions and pools
-    # resolve within it. None means the "default" namespace. The effective
-    # namespace assigned by the server is available via StarfishClient.namespace.
-    namespace: str | None = None
+    # The Project this connection is scoped to (spec 3.5). All sessions and pools
+    # resolve within it. None means the reserved "default" Project. The effective
+    # Project assigned by the server is available via StarfishClient.project.
+    #
+    # A Project id provisioned through the control-plane API is *declared* (it
+    # owns matchmaking policies and may be locked down); one that has not is
+    # *implicit* and behaves permissively, exactly as before (spec 3.5.2).
+    project: str | None = None
     client: ClientIdentity | None = None
     auth: AuthOptions | None = None
     reconnect: ReconnectOptions | None = None

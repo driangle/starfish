@@ -11,6 +11,10 @@ from .types import StarfishFrame, StarfishHeader
 
 @dataclass
 class PoolEnterOptions:
+    """Ad-hoc (legacy) enter: the client names the pool and supplies its config
+    (spec 7.3). Works in implicit and non-lockdown declared Projects; rejected
+    with ``project.lockdown`` in a locked-down Project."""
+
     pool: str
     create: bool = True
     mode: str = "auto"
@@ -18,6 +22,18 @@ class PoolEnterOptions:
     role: str | None = None
     attributes: dict[str, Any] | None = None
     filter: dict[str, Any] | None = None
+
+
+@dataclass
+class PoolPolicyEnterOptions:
+    """Policy-based enter: reference a declared matchmaking policy by name (or
+    omit it to use the Project's default policy). The policy owns
+    ``mode``/``group_size``/``filter``, so the client cannot set them
+    (spec 7.3, 26.4)."""
+
+    policy: str | None = None
+    role: str | None = None
+    attributes: dict[str, Any] | None = None
 
 
 @dataclass
@@ -47,20 +63,23 @@ class Pool:
         self._member_observables: dict[str, Observable[list[PoolMember]]] = {}
         self.matched: EventStream[PoolMatchResult] = EventStream()
 
-    async def enter(self, options: PoolEnterOptions) -> PoolEnteredResult:
-        payload: dict[str, Any] = {
-            "pool": options.pool,
-            "create": options.create,
-            "groupSize": options.group_size,
-        }
-        if options.mode != "auto":
-            payload["mode"] = options.mode
-        if options.role is not None:
-            payload["role"] = options.role
-        if options.attributes is not None:
-            payload["attributes"] = options.attributes
-        if options.filter is not None:
-            payload["filter"] = options.filter
+    async def enter(self, options: PoolEnterOptions | PoolPolicyEnterOptions) -> PoolEnteredResult:
+        """Enter a pool to be matched into a session (spec 7.3). Two forms:
+        **ad-hoc** :class:`PoolEnterOptions` (client-named pool + config; implicit
+        / non-lockdown Projects) and **policy-based** :class:`PoolPolicyEnterOptions`
+        (references a declared policy, or the Project default; the policy owns
+        ``mode``/``group_size``/``filter``, spec 26.4). On an error response the
+        server-sent :class:`~starfish.pending.StarfishRequestError` propagates
+        (e.g. ``pool.policy_not_found``, ``pool.policy_required``,
+        ``project.lockdown``)."""
+        if isinstance(options, PoolPolicyEnterOptions):
+            payload = self._policy_payload(options)
+            default_mode = "auto"
+            default_group_size = 0
+        else:
+            payload = self._ad_hoc_payload(options)
+            default_mode = options.mode
+            default_group_size = options.group_size
 
         frame = StarfishFrame(
             header=StarfishHeader(
@@ -75,29 +94,54 @@ class Pool:
         response = await self._connection.send_and_wait(frame)
         resp_payload = response.payload or {}
 
-        if resp_payload.get("status") == "error":
-            err = resp_payload.get("error", {})
-            if err.get("code") == "pool.not_found":
-                raise RuntimeError(f"Pool not found: {err.get('message', '')}")
-            raise RuntimeError(f"Pool enter error: {err.get('message', 'Unknown error')}")
-
         members_data: list[dict[str, Any]] = resp_payload.get("members", [])
         members = [PoolMember(id=m["id"], attributes=m.get("attributes", {})) for m in members_data]
 
-        pool_name = resp_payload.get("pool", options.pool)
-        obs = self._member_observables.get(pool_name)
-        if not obs:
-            obs = Observable(members)
-            self._member_observables[pool_name] = obs
-        else:
-            obs.set(members)
+        # The default-policy form omits the pool name; the server resolves and
+        # echoes it in the response, so members/events route under that name.
+        pool_name = resp_payload.get("pool")
+        if pool_name:
+            obs = self._member_observables.get(pool_name)
+            if not obs:
+                obs = Observable(members)
+                self._member_observables[pool_name] = obs
+            else:
+                obs.set(members)
 
         return PoolEnteredResult(
-            pool=pool_name,
-            mode=resp_payload.get("mode", options.mode),
-            group_size=resp_payload.get("groupSize", options.group_size),
+            pool=pool_name or "",
+            mode=resp_payload.get("mode", default_mode),
+            group_size=resp_payload.get("groupSize", default_group_size),
             members=members,
         )
+
+    @staticmethod
+    def _ad_hoc_payload(options: PoolEnterOptions) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "pool": options.pool,
+            "create": options.create,
+            "groupSize": options.group_size,
+        }
+        if options.mode != "auto":
+            payload["mode"] = options.mode
+        if options.role is not None:
+            payload["role"] = options.role
+        if options.attributes is not None:
+            payload["attributes"] = options.attributes
+        if options.filter is not None:
+            payload["filter"] = options.filter
+        return payload
+
+    @staticmethod
+    def _policy_payload(options: PoolPolicyEnterOptions) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        if options.policy is not None:
+            payload["policy"] = options.policy
+        if options.role is not None:
+            payload["role"] = options.role
+        if options.attributes is not None:
+            payload["attributes"] = options.attributes
+        return payload
 
     async def leave(self, pool: str) -> None:
         frame = StarfishFrame(

@@ -37,7 +37,10 @@ class Connection:
         self._intentional_close = False
 
         self.client_id: str | None = None
-        self.namespace: str | None = None
+        # Effective Project from the welcome (spec 3.5); `_requested_project` is
+        # the one declared at handshake.
+        self.project: str | None = None
+        self._requested_project: str | None = options.project
         self.resume_token: str | None = None
         self.heartbeat_interval: int = 15_000
         self.server_time: int | None = None
@@ -45,6 +48,11 @@ class Connection:
 
         self.state: Observable[ConnectionState] = Observable(ConnectionState.DISCONNECTED)
         self.frames: EventStream[StarfishFrame] = EventStream()
+
+    def set_project(self, project: str) -> None:
+        """Declare the Project to bind at the next handshake (fixed once
+        connected, spec 3.5.1)."""
+        self._requested_project = project
 
     async def connect(self) -> StarfishFrame:
         self._intentional_close = False
@@ -144,10 +152,10 @@ class Connection:
                     else {"type": "none"}
                 ),
             }
-            # Send the namespace only when set; the server defaults a missing
-            # namespace to "default" (spec 3.5).
-            if self._options.namespace is not None:
-                payload["namespace"] = self._options.namespace
+            # Send the project only when set; the server defaults a missing
+            # project to "default" (spec 3.5).
+            if self._requested_project is not None:
+                payload["project"] = self._requested_project
 
         ts = int(time.time() * 1000)
         hello = StarfishFrame(
@@ -165,7 +173,7 @@ class Connection:
 
         welcome_payload = welcome.payload or {}
         self.client_id = welcome_payload.get("clientId")
-        self.namespace = welcome_payload.get("namespace", self.namespace)
+        self.project = welcome_payload.get("project", self.project)
         self.resume_token = welcome_payload.get("resumeToken")
         self.heartbeat_interval = welcome_payload.get("heartbeatInterval", self.heartbeat_interval)
         self.server_time = welcome_payload.get("serverTime")

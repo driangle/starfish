@@ -6,7 +6,15 @@ from .media import Media
 from .media_publisher import Publication
 from .media_types import RemoteStream, ShareOptions
 from .messaging import Messaging
-from .pool import Pool, PoolEnteredResult, PoolEnterOptions, PoolMatchResult, PoolMember
+from .pending import StarfishRequestError
+from .pool import (
+    Pool,
+    PoolEnteredResult,
+    PoolEnterOptions,
+    PoolMatchResult,
+    PoolMember,
+    PoolPolicyEnterOptions,
+)
 from .presence import Presence
 from .rtc_types import RTCOptions, RTCPeerInfo, RTCPeerState
 from .session import ClientInfo, JoinOptions, Session
@@ -19,6 +27,7 @@ from .types import (
     EventFilter,
     HeaderOptions,
     ReconnectOptions,
+    ServerErrorCode,
     StarfishClientOptions,
     StarfishError,
     StarfishFrame,
@@ -50,6 +59,7 @@ __all__ = [
     "PoolEnteredResult",
     "PoolMatchResult",
     "PoolMember",
+    "PoolPolicyEnterOptions",
     "Presence",
     "Publication",
     "RTCOptions",
@@ -58,6 +68,7 @@ __all__ = [
     "ReconnectOptions",
     "RemoteStream",
     "SaveOptions",
+    "ServerErrorCode",
     "ShareOptions",
     "Session",
     "StarfishClient",
@@ -65,6 +76,7 @@ __all__ = [
     "StarfishError",
     "StarfishFrame",
     "StarfishHeader",
+    "StarfishRequestError",
     "Topics",
     "Unsubscribe",
     "frame_from_dict",
