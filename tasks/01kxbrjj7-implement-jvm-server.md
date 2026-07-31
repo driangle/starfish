@@ -4,7 +4,8 @@ id: "01kxbrjj7"
 status: pending
 priority: low
 type: feature
-tags: ["server", "jvm"]
+dependencies: ["01kyvh0we"]
+tags: ["server", "jvm", "control-plane"]
 created_at: "2026-07-12"
 phase: v0.2
 ---
@@ -15,8 +16,11 @@ phase: v0.2
 
 Implement a JVM-based server for the Starfish protocol (v0.1) as defined in `protocol/spec/starfish-v0.1.md`. The exact JVM language (Kotlin, Java, Scala, etc.) is TBD — choose the best fit during implementation. The server is the authoritative session coordinator and WebSocket router. Located in `servers/jvm/` (or language-specific directory once decided).
 
+**Build with the Project control-plane model from the start** (see `[[01kyvh0we]]`; the TypeScript reference implementation is `[[01kyvxzp4]]`): the isolation scope is **Project** (not the older "namespace"), the server exposes the `/admin/projects` control-plane provisioning API with a Project store, and matchmaking is driven by declared **policies**. There is no separate "refactor JVM server for the Project model" task — incorporate it here.
+
 ## Tasks
 
+- [ ] Implement the **Project control-plane model** (`[[01kyvh0we]]`, mirroring `[[01kyvxzp4]]`): Project-scoped isolation (folds namespace), the `/admin/projects` HTTP CRUD API with management-key auth + Project store, policy-based `pool/enter`, `lockdown` enforcement, credential→Project key binding, and the `project.*` / `pool.policy_*` error codes.
 - [ ] Evaluate JVM language choice (Kotlin, Java, Scala) and document decision
 - [ ] Set up project with build tooling (Gradle/Maven, dependencies, package structure)
 - [ ] Define server-side types matching the protocol spec

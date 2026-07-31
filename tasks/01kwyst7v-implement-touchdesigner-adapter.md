@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["adapter", "touchdesigner", "python", "tox"]
 created_at: "2026-07-07"
-dependencies: ["01kwyst2r"]
+dependencies: ["01kwyst2r", "01kyvh0we", "01kyvy26v"]
 phase: v0.2
 ---
 
@@ -16,12 +16,15 @@ phase: v0.2
 
 Build a reusable `.tox` component (`starfishClient`) for TouchDesigner that wraps the existing Starfish Python SDK (`StarfishClient`) rather than reimplementing the protocol. The TOX is the primary integration point for artists using Starfish in TD networks for live visuals, installations, and performances. Located in `adapters/touchdesigner/`.
 
+**Build against the Project model from the start** (see `[[01kyvh0we]]` and the refactored Python SDK `[[01kyvy26v]]`): the Connection page exposes a **Project** (not the older "namespace"), and matchmaking is via a declared **policy** rather than client-side pool creation. There is no separate "refactor TouchDesigner adapter for the Project model" task — incorporate it here.
+
 ## Tasks
 
 ### Custom Parameters
 
 - [ ] Create `starfishClient` COMP with custom parameter pages
-- [ ] **Connection page**: server URL, namespace (isolation namespace, spec 3.5; blank = `default`), auto-connect toggle
+- [ ] **Connection page**: server URL, project (isolation scope + declared config, spec §3.5; blank = `default`), auto-connect toggle
+- [ ] **Matchmaking**: expose a `policy` parameter so the TOX can join a Project and be matched into a session via a declared policy (no client-side matchmaking); reuse the Python SDK's `join(project, policy=…)`
 - [ ] **Session page**: session name, instance (reuse a session name for a distinct room, blank = `default`), join-on-connect toggle
 - [ ] **Identity page**: client name, role, meta (JSON string — maps to `ClientIdentity.meta`)
 - [ ] **Auth page**: auth type menu (none/token), token string

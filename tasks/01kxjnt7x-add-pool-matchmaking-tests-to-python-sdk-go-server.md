@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["pool", "testing", "integration", "python", "golang"]
 created_at: "2026-07-15"
-dependencies: ["01kxjn8kw", "01kxjn8nt"]
+dependencies: ["01kxjn8kw", "01kxjn8nt", "01kyvy26v", "01kyvy26t"]
 ---
 
 # Add pool matchmaking tests to Python SDK × Go server integration suite
@@ -15,7 +15,15 @@ dependencies: ["01kxjn8kw", "01kxjn8nt"]
 
 Add pool matchmaking test coverage to the existing Python SDK × Go server integration suite at `sdks/python/integration/`. The existing suite tests sessions, messaging, presence, topics, and data using `StarfishClient` from `sdks/python/starfish/` against a live Go server. Each feature has its own test file (`test_session.py`, `test_messaging.py`, etc.) under a `pytest.mark.asyncio` class, sharing `create_client` and `unique_session` helpers from `conftest.py`. This task adds `test_pool.py` in that directory, covering all five pool modes, member visibility rules, all pool error codes, and pool lifecycle — the same scope as the protocol spec section 7.
 
+> **Project model update** (`[[01kyvh0we]]`): also cover **policy-based entry** —
+> a client joins a declared **Project** and enters by `policy` name instead of
+> supplying `mode`/`group_size`/`filter` (the legacy client-config flow below
+> stays valid for implicit / non-lockdown Projects). Depends on the Python SDK
+> (`[[01kyvy26v]]`) and Go server (`[[01kyvy26t]]`) Project refactors.
+
 ## Tasks
+
+- [ ] **Policy-based entry**: provision a Project with an `auto` policy, then have two clients `join(project, policy=…)` and assert they are matched into a session with no client-side pool config; cover default-policy resolution and the `pool.policy_required` / `pool.policy_not_found` errors.
 
 - [ ] Create `sdks/python/integration/test_pool.py` following the pattern of `test_session.py` and `test_messaging.py`: `from __future__ import annotations`, `import asyncio`, `import pytest`, use `@pytest.mark.asyncio` class, and `from .conftest import create_client, unique_session`.
 

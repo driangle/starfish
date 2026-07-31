@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["pool", "testing", "integration", "python", "typescript"]
 created_at: "2026-07-15"
-dependencies: ["01kxjn8m7", "01kxjn8nt"]
+dependencies: ["01kxjn8m7", "01kxjn8nt", "01kyvy26v", "01kyvxzp4"]
 ---
 
 # Add pool matchmaking tests to Python SDK × TypeScript server integration suite
@@ -15,7 +15,14 @@ dependencies: ["01kxjn8m7", "01kxjn8nt"]
 
 Add pool matchmaking test coverage to the Python SDK integration suite (`sdks/python/integration/`) running against the TypeScript server instead of the Go server. The test file structure, helpers, and conventions are identical to those in task `01kxjnt7x` (Python SDK × Go server), since the Python SDK is server-agnostic and the same `conftest.py` `SERVER_URL` environment variable selects the target. This task produces a `test_pool.py` (or runs the same file via a separate pytest configuration / CI matrix job) verified specifically against the TypeScript server. Any TypeScript-server-specific behavioral differences from the Go server (e.g., different error message text, timing) must be accounted for.
 
+> **Project model update** (`[[01kyvh0we]]`): also cover **policy-based entry**
+> (join a declared Project by `policy` name) against the TypeScript server, in
+> addition to the legacy client-config flow. Depends on the Python SDK
+> (`[[01kyvy26v]]`) and TypeScript server (`[[01kyvxzp4]]`) Project refactors.
+
 ## Tasks
+
+- [ ] **Policy-based entry**: verify two Python clients can `join(project, policy=…)` and be matched into a session against the TypeScript server, with no client-side pool config; cover default-policy resolution and the `pool.policy_*` errors.
 
 - [ ] If `test_pool.py` was already created by task `01kxjnt7x`, verify it passes without modification against the TypeScript server by running `pytest sdks/python/integration/test_pool.py` with `STARFISH_SERVER_URL` pointing at the TypeScript server. Fix any assertion mismatches caused by server-specific behavior.
 

@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["pool", "testing", "integration", "typescript"]
 created_at: "2026-07-15"
-dependencies: ["01kxjn8m7", "01kxjn8mq"]
+dependencies: ["01kxjn8m7", "01kxjn8mq", "01kyvxzp6", "01kyvxzp4"]
 ---
 
 # Add pool matchmaking tests to TypeScript SDK × TypeScript server integration suite
@@ -15,7 +15,16 @@ dependencies: ["01kxjn8m7", "01kxjn8mq"]
 
 Add pool matchmaking test coverage to the existing TypeScript SDK × TypeScript server integration suite at `sdks/typescript/integration/`. The existing suite tests session, messaging, presence, topics, and data features using the `StarfishClient` SDK against a live TypeScript server. This task adds a new `pool.test.ts` file in that directory, covering all five pool modes (`auto`, `claim`, `mutual`, `propose`, `delegated`), member visibility rules, all pool error codes, and pool lifecycle. Tests use the same `createClient` / `uniqueSession` helpers from `setup.ts` and follow the `describe` / `it` / `afterEach` cleanup pattern used by `session.test.ts`, `messaging.test.ts`, and the other files in that suite.
 
+> **Project model update** (`[[01kyvh0we]]`): the pool API now also supports
+> **policy-based entry** — a client joins a declared **Project** and enters by
+> `policy` name instead of supplying `mode`/`groupSize`/`filter`. Cover this in
+> addition to the legacy client-config flow below (which remains valid for
+> implicit / non-lockdown Projects). Depends on the TS SDK (`[[01kyvxzp6]]`) and
+> TS server (`[[01kyvxzp4]]`) Project refactors.
+
 ## Tasks
+
+- [ ] **Policy-based entry**: provision a Project (via the control-plane API) with an `auto` policy, then have two clients `join(project, { policy })` and assert they are matched into a session — no client-side pool config. Cover default-policy resolution and the `pool.policy_required` / `pool.policy_not_found` errors.
 
 - [ ] Create `sdks/typescript/integration/pool.test.ts` following the pattern of `session.test.ts` — import `createClient` and `uniqueSession` from `./setup.js`, use `vitest` `describe`/`it`/`expect`/`afterEach`, and track all clients for cleanup.
 
