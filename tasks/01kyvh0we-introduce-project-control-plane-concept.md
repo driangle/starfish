@@ -1,12 +1,13 @@
 ---
 id: "01kyvh0we"
 title: "Introduce Project control-plane concept in the protocol spec"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: []
 tags: ["protocol", "breaking-change", "control-plane", "matchmaking"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Introduce Project control-plane concept in the protocol spec
@@ -241,54 +242,54 @@ management key), `404` (unknown project), `409` (duplicate project id on create)
 
 ## Tasks
 
-- [ ] **Glossary + core model (§2):** rename the "Namespace" glossary entry to
+- [x] **Glossary + core model (§2):** rename the "Namespace" glossary entry to
       **"Project"** and reword it as "durable, declared isolation scope that owns
       configuration (matchmaking policies, credential bindings)." Add glossary
       entries for **Matchmaking Policy** and **Control Plane**. Update the
       Session/Pool entries that say "scoped to a namespace" → "scoped to a
       Project."
-- [ ] **Rename namespace → project globally (D1):** update §3.5 title + body,
+- [x] **Rename namespace → project globally (D1):** update §3.5 title + body,
       the handshake `namespace` field in §3.1/§3.5.1 → `project`, the welcome
       echo, §3.5.1–§3.5.3, and every stray "namespace" reference (grep the whole
       file, incl. §3.4.6 and §7.9 step 4).
-- [ ] **Update §3.4.6 (D4/`keys`):** reframe "Relationship to namespaces" as
+- [x] **Update §3.4.6 (D4/`keys`):** reframe "Relationship to namespaces" as
       "Relationship to Projects"; describe `keys` credential→Project binding as
       the concrete authoritative resolution point; keep `project.forbidden` on
       mismatch.
-- [ ] **Add "Operating modes" text (D2):** in §3.5 (Projects), specify implicit
+- [x] **Add "Operating modes" text (D2):** in §3.5 (Projects), specify implicit
       (undeclared, permissive, backward-compatible; `"default"` always implicit)
       vs declared (provisioned, policy-bearing, optional lockdown). Make the
       zero-config local-dev guarantee explicit.
-- [ ] **Add new section "Control Plane (Project Provisioning API)" (D3):** REST
+- [x] **Add new section "Control Plane (Project Provisioning API)" (D3):** REST
       endpoints table, management-key auth envelope (Bearer), JSON request/response
       examples for create + read, and the durability/persistence requirement +
       implementation-defined-store note. Contrast with the WS data plane.
-- [ ] **Add Project config schema (D4)** and **MatchmakingPolicy schema (D5)** as
+- [x] **Add Project config schema (D4)** and **MatchmakingPolicy schema (D5)** as
       documented JSON with field tables, in the new control-plane section.
-- [ ] **Extend `pool/enter` (§7.3) with `policy` (D6):** add the `policy` field
+- [x] **Extend `pool/enter` (§7.3) with `policy` (D6):** add the `policy` field
       to the field table + an example; specify default-policy resolution,
       `pool.policy_required` / `pool.policy_not_found`, and that
       `mode`/`groupSize`/`filter` are ignored/forbidden when `policy` is used.
       Cross-reference §7.9 for the auto-match → session-join flow and §7.7–§7.8
       for interactive modes proceeding unchanged.
-- [ ] **Add the "join the Project" narrative (D6):** a short subsection (near §7
+- [x] **Add the "join the Project" narrative (D6):** a short subsection (near §7
       or §6) explaining that clients join a Project and are routed to an
       ephemeral session by policy; auto = server routing, interactive = explicit
       client-driven; note the recommended (non-normative) `starfish.join(project,
       …)` SDK sugar.
-- [ ] **Lockdown semantics (D2/D4):** state that `lockdown: true` rejects ad-hoc
+- [x] **Lockdown semantics (D2/D4):** state that `lockdown: true` rejects ad-hoc
       `create: true` on `session/join` (§6.2) and `pool/enter` (§7.3) with
       `project.lockdown`; non-lockdown declared Projects still allow ad-hoc
       creation (additive).
-- [ ] **Error codes (§20.2, D7):** rename `namespace.forbidden` →
+- [x] **Error codes (§20.2, D7):** rename `namespace.forbidden` →
       `project.forbidden`; add `project.not_found`, `project.lockdown`,
       `pool.policy_not_found`, `pool.policy_required`; document control-plane
       HTTP status codes (401/404/409).
-- [ ] **Consistency pass:** re-read the full spec after edits so Sessions (§6),
+- [x] **Consistency pass:** re-read the full spec after edits so Sessions (§6),
       Pools (§7), Match Result (§7.9 step 4 "belongs to the pool's namespace"),
       and RTC/media addressing all read coherently with Project-not-namespace and
       the policy flow. No orphaned "namespace" terms.
-- [ ] **Changelog / design note:** add a short note in the spec (changelog or an
+- [x] **Changelog / design note:** add a short note in the spec (changelog or an
       intro paragraph) recording that Project folds the former namespace concept,
       introduces the control plane, and that matchmaking policies are pre-declared
       pools — so future readers understand the model shift.

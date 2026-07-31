@@ -8,6 +8,7 @@ and distributed browser-based artworks.
 
 Starfish supports:
 
+- Projects (durable, developer-declared isolation + configuration)
 - Sessions
 - Pools (matchmaking)
 - Presence
@@ -21,7 +22,19 @@ Starfish supports:
 
 The protocol uses one canonical message envelope across all transports.
 
-WebSocket is the required control plane. WebRTC is an optional data plane.
+Starfish has two planes:
+
+- A **control plane** — an out-of-band HTTP(S) REST API for provisioning
+  **Projects** ahead of time (§19). This is where a developer declares durable
+  configuration: matchmaking policies, credential bindings, and lockdown.
+- A **data plane** — the realtime WebSocket endpoint (with optional WebRTC) that
+  clients connect to. Within the data plane, WebSocket is the required reliable
+  channel and WebRTC is an optional peer-to-peer channel. See
+  [26. Control Plane](#26-control-plane-project-provisioning-api).
+
+A Project referenced by a client but never provisioned through the control plane
+behaves permissively, exactly as prior revisions did (§3.5.2) — so the control
+plane is an opt-in production layer, not a prerequisite for local development.
 
 ---
 
@@ -32,9 +45,11 @@ A Starfish network contains:
 | Concept    | Description                                            |
 | ---------- | ------------------------------------------------------ |
 | Server     | Authoritative session coordinator and WebSocket router. |
-| Namespace  | Isolation scope for sessions and pools. All names resolve within a namespace. See [3.5](#35-namespaces). |
-| Session    | Realtime room, identified within a namespace by a `(name, instance)` pair. See [6](#6-sessions). |
-| Pool       | Named matchmaking queue that pairs clients into sessions. Scoped to a namespace. |
+| Project    | Durable, developer-declared isolation scope that owns configuration (matchmaking policies, credential bindings, lockdown). All session and pool names resolve within a Project. See [3.5](#35-projects). |
+| Matchmaking Policy | A named, server-declared pool configuration (mode, group size, filter) on a Project. Clients join it by name instead of supplying pool config. See [26.4](#264-matchmakingpolicy-schema). |
+| Control Plane | Out-of-band HTTP(S) REST API for provisioning Projects ahead of time, distinct from the realtime WebSocket data plane. See [26](#26-control-plane-project-provisioning-api). |
+| Session    | Realtime room, identified within a Project by a `(name, instance)` pair. See [6](#6-sessions). |
+| Pool       | Named matchmaking queue that pairs clients into sessions. Scoped to a Project. |
 | Client     | Participant connected to a session.                    |
 | Topic      | Named pub/sub channel scoped to a session.             |
 | Peer       | Another client in the same session.                    |
@@ -88,7 +103,7 @@ After connection, the client sends a hello request:
   },
   "payload": {
     "versions": [1],
-    "namespace": "studio-42",
+    "project": "studio-42",
     "client": {
       "name": "projector-left",
       "role": "visuals",
@@ -104,8 +119,8 @@ After connection, the client sends a hello request:
 }
 ```
 
-The optional `namespace` field selects the isolation scope for this connection.
-It defaults to `"default"` when omitted. See [3.5 Namespaces](#35-namespaces).
+The optional `project` field selects the isolation scope for this connection.
+It defaults to `"default"` when omitted. See [3.5 Projects](#35-projects).
 
 Server replies with a welcome response:
 
@@ -124,7 +139,7 @@ Server replies with a welcome response:
     "status": "ok",
     "version": 1,
     "clientId": "client_a7f3",
-    "namespace": "studio-42",
+    "project": "studio-42",
     "resumeToken": "rt_8f2a1b3c4d5e",
     "resumeTimeout": 30000,
     "serverTime": 1783440000010,
@@ -149,10 +164,10 @@ Server replies with a welcome response:
 The `auth.required` field advertises whether the server requires authentication.
 See [3.4 Authentication](#34-authentication).
 
-The `namespace` field in the welcome is the **effective** namespace the
-connection is bound to. It echoes the client's requested namespace, unless the
+The `project` field in the welcome is the **effective** Project the
+connection is bound to. It echoes the client's requested Project, unless the
 server (or its authenticator) assigned a different one. See
-[3.5 Namespaces](#35-namespaces).
+[3.5 Projects](#35-projects).
 
 The optional `media` capability block advertises realtime media-plane support
 and is additive. See [18.5 Server Media Capability](#185-server-media-capability--welcomemedia).
@@ -227,10 +242,10 @@ does NOT emit a disconnected event immediately.
 ```
 
 If the token is valid and not expired, the server responds with a welcome
-and the original `clientId`. The client's namespace binding, session
+and the original `clientId`. The client's Project binding, session
 memberships, pool memberships, topic subscriptions, and presence are restored.
-A resume hello need not resend `namespace` — the `resumeToken` already binds the
-connection to its namespace, and any `namespace` sent alongside a valid
+A resume hello need not resend `project` — the `resumeToken` already binds the
+connection to its Project, and any `project` sent alongside a valid
 `resumeToken` is ignored:
 
 ```json
@@ -248,7 +263,7 @@ connection to its namespace, and any `namespace` sent alongside a valid
     "status": "ok",
     "version": 1,
     "clientId": "client_a7f3",
-    "namespace": "studio-42",
+    "project": "studio-42",
     "resumed": true,
     "resumeToken": "rt_9a4b2c5d6e7f",
     "resumeTimeout": 30000,
@@ -391,73 +406,106 @@ window expires, the client must perform a fresh handshake and re-authenticate.
   avoid timing side channels.
 - Servers MUST NOT log credential values.
 
-#### 3.4.6 Relationship to namespaces
+#### 3.4.6 Relationship to Projects
 
-Authentication and namespace isolation ([3.5](#35-namespaces)) are **separate
+Authentication and Project isolation ([3.5](#35-projects)) are **separate
 concerns** and MAY be used independently:
 
-- **Isolation without auth:** a server MAY partition sessions by namespace while
-  requiring no credentials. The client's declared `namespace` is honored as-is.
+- **Isolation without auth:** a server MAY partition sessions by Project while
+  requiring no credentials. The client's declared `project` is honored as-is.
   This is isolation by cooperation, appropriate for local development and
   trusted single-tenant deployments.
-- **Auth without namespaces:** a server MAY require credentials while placing
-  every connection in the `"default"` namespace.
+- **Auth without Projects:** a server MAY require credentials while placing
+  every connection in the `"default"` Project.
 
 When both are in use, the server's validation logic (the *authenticator*) MAY
-**derive or constrain** the effective namespace from the credential — for
-example, minting one namespace per API key. In that case the authenticator is
-authoritative: it overrides the client's declared `namespace`, and the resolved
-value is returned in the welcome. A client that requests a namespace the
-authenticator does not grant is rejected with `namespace.forbidden`
-([20.2](#202-error-codes)). The protocol defines the namespace field and this
-resolution point; it does **not** prescribe how the authenticator maps
-credentials to namespaces.
+**derive or constrain** the effective Project from the credential. The concrete
+mechanism is a declared Project's `keys` binding ([26.3](#263-project-config-schema)):
+a credential that resolves to a Project via its `keys` is **authoritative** — it
+overrides the client's declared `project`, and the resolved value is returned in
+the welcome. This is how a deployment mints one Project per API key. A client
+whose credential maps to one Project but that declares a different `project` (or
+requests a Project the authenticator does not grant) is rejected with
+`project.forbidden` ([20.2](#202-error-codes)). The protocol defines the
+`project` field, the `keys` binding point, and this resolution rule; it does
+**not** prescribe how the authenticator validates credentials or maps them to
+Projects.
 
-### 3.5 Namespaces
+### 3.5 Projects
 
-A **namespace** is the isolation scope for sessions and pools. It is the concept
-that keeps one developer's or deployment's rooms from colliding with another's:
-**all session and pool names resolve within a namespace**, never globally. Two
-clients in namespace `studio-42` and namespace `gallery-north` that both join a
-session named `"lobby"` land in **different** rooms.
+A **Project** is the isolation scope for sessions and pools **and** the durable,
+developer-declared home for their configuration. It is the concept that keeps
+one developer's or deployment's rooms from colliding with another's: **all
+session and pool names resolve within a Project**, never globally. Two clients in
+Project `studio-42` and Project `gallery-north` that both join a session named
+`"lobby"` land in **different** rooms.
 
-Namespaces are purely structural. Isolation requires no credentials — enforcing
-*who may enter* a namespace is the separate concern of authentication
-([3.4](#34-authentication)).
+A Project is *structural* (an isolation scope) and, when provisioned through the
+control plane ([26](#26-control-plane-project-provisioning-api)), *configured*
+(it owns matchmaking policies, credential bindings, and a lockdown flag).
+Isolation itself requires no credentials — enforcing *who may enter* a Project is
+the separate concern of authentication ([3.4](#34-authentication)).
 
 #### 3.5.1 Connection-scoped
 
-A connection is bound to exactly one namespace, established **once** during the
+A connection is bound to exactly one Project, established **once** during the
 handshake:
 
-1. The client MAY send a `namespace` string in the `client.hello` payload.
-   Omitted or empty means the reserved namespace `"default"`.
-2. The server resolves the **effective** namespace — the declared value, or a
-   value assigned by the authenticator ([3.4.6](#346-relationship-to-namespaces))
-   — and returns it as `namespace` in the welcome.
+1. The client MAY send a `project` string in the `client.hello` payload.
+   Omitted or empty means the reserved Project `"default"`.
+2. The server resolves the **effective** Project — the declared value, or a
+   value assigned by the authenticator ([3.4.6](#346-relationship-to-projects))
+   — and returns it as `project` in the welcome.
 3. Every session and pool the connection touches for its lifetime resolves
-   within that namespace.
+   within that Project.
 
-The namespace is **not** a per-frame field. It is not carried in the header and
+The Project is **not** a per-frame field. It is not carried in the header and
 MUST NOT be repeated on individual messages. Deriving scope once at the
 handshake — rather than trusting a scope on every frame — means a client cannot
-reach another namespace by altering a message field after connecting.
+reach another Project by altering a message field after connecting.
 
-#### 3.5.2 Naming
+#### 3.5.2 Operating modes
 
-- `namespace` is an opaque string chosen by the client (or assigned by the
+A referenced Project resolves into one of two modes. The server decides by
+looking up the resolved Project id in its project store ([26](#26-control-plane-project-provisioning-api)):
+found → **declared**; not found → **implicit**.
+
+- **Implicit (undeclared).** A Project id referenced by a client but never
+  provisioned through the control-plane API behaves permissively, exactly as
+  prior revisions of this spec behaved. Clients MAY create sessions
+  (`create: true`, [6.2](#62-join-session)) and pools ([7.3](#73-enter-pool))
+  with client-chosen names and config. There are no declared policies to join.
+  This is the local-development / trusted-single-tenant path and is fully
+  backward compatible. The reserved `"default"` Project is **always** implicit
+  and can never be provisioned.
+- **Declared (provisioned).** A Project created via the control-plane API
+  ([26](#26-control-plane-project-provisioning-api)) carries declared config:
+  matchmaking policies ([26.4](#264-matchmakingpolicy-schema)) that clients join
+  by name ([7.3](#73-enter-pool)), credential `keys`, and a `lockdown` flag. By
+  default a declared Project **still** permits ad-hoc `create: true` (additive,
+  non-breaking); when `lockdown: true`, only declared policies may be used and
+  ad-hoc creation is rejected with `project.lockdown`
+  ([20.2](#202-error-codes)).
+
+This preserves the "it just works locally with no setup" guarantee as a
+progressive, opt-in production layer: a deployment that provisions nothing runs
+entirely in implicit mode with the same zero-config behavior as before.
+
+#### 3.5.3 Naming
+
+- `project` is an opaque string chosen by the client (or assigned by the
   authenticator). Recommended max length: 128 characters.
-- `"default"` is reserved for the implicit namespace used when none is supplied.
-  A deployment that never sets a namespace behaves exactly as a single global
+- `"default"` is reserved for the implicit Project used when none is supplied.
+  A deployment that never sets a Project behaves exactly as a single global
   keyspace — preserving the simplest local-development experience.
 
-#### 3.5.3 Isolation guarantees
+#### 3.5.4 Isolation guarantees
 
 Servers MUST resolve every session, pool, topic, and data-store lookup within
-the connection's effective namespace. A client MUST NOT be able to observe,
-join, or address any session or pool in another namespace. Pool matchmaking
-pairs members only within the same namespace, and the sessions it mints belong
-to that namespace.
+the connection's effective Project. A client MUST NOT be able to observe,
+join, or address any session or pool in another Project. Pool matchmaking
+pairs members only within the same Project, and the sessions it mints belong
+to that Project.
 
 ---
 
@@ -642,11 +690,11 @@ them on a best-effort basis.
 
 ### 6.1 Session Identity
 
-A session is identified within its namespace ([3.5](#35-namespaces)) by a
+A session is identified within its Project ([3.5](#35-projects)) by a
 `(name, instance)` pair. The full identity of a room is therefore the triple:
 
 ```
-(namespace, name, instance)
+(project, name, instance)
 ```
 
 - **`name`** — the logical, reusable identity of a room (`"main-stage"`),
@@ -677,6 +725,11 @@ and its associated data.
 If the session does not exist, the server returns a `session.not_found` error
 unless `create: true` is set in the payload. There is no separate create
 request -- creation is an explicit option on join.
+
+In a **lockdown** Project ([3.5.2](#352-operating-modes)), ad-hoc creation is
+disallowed: a `session/join` with `create: true` is rejected with
+`project.lockdown` ([20.2](#202-error-codes)). In implicit Projects and
+non-lockdown declared Projects, `create: true` works as described.
 
 ```json
 {
@@ -709,7 +762,7 @@ request -- creation is an explicit option on join.
 
 The session's own name is `header.session`; `payload.name` is the joining
 client's name. `instance` combines with `header.session` and the connection
-namespace to form the session identity ([6.1](#61-session-identity)).
+Project to form the session identity ([6.1](#61-session-identity)).
 
 Response:
 
@@ -890,16 +943,73 @@ Full example with all fields:
 
 | Field        | Description                                                     |
 | ------------ | --------------------------------------------------------------- |
-| `pool`       | Pool name.                                                      |
+| `policy`     | Name of a declared matchmaking policy on the connection's Project ([26.4](#264-matchmakingpolicy-schema)). When present, `pool`/`create`/`mode`/`groupSize`/`filter` are supplied by the policy and MUST NOT be set by the client. See below. |
+| `pool`       | Pool name. Client-supplied (ad-hoc) form only; omit when using `policy`. |
 | `create`     | Create the pool if it doesn't exist. Same pattern as session join. |
 | `mode`       | Matching mode. Default `"auto"`. Only used on creation, ignored if pool exists. |
 | `groupSize`  | Number of clients per match. Only used on creation.             |
 | `role`       | `"member"` (default) or `"matchmaker"` (delegated mode only).   |
 | `attributes` | Opaque metadata about this member. Broadcast to other members in claim-based modes, or to the matchmaker in delegated mode. Used by filters in auto mode. |
-| `filter`     | Matching filter for auto mode. See section 7.4.                 |
+| `filter`     | Matching filter for auto mode. See section 7.4. Ignored when `policy` is used. |
 
-If the pool does not exist and `create` is false or omitted, the server
-returns a `pool.not_found` error.
+There are two forms of `pool/enter`:
+
+- **Policy-based** — the client names a declared policy with `policy` (or omits
+  it to use the Project's default). The policy supplies `mode`, `groupSize`, and
+  `filter`; the client cannot override them (that is the point — the config is
+  server-owned). This is the "join the Project → land in a session" path
+  ([7.12](#712-joining-a-project)).
+- **Ad-hoc** — the client supplies `pool` and its own `create`/`mode`/
+  `groupSize`/`filter`, minting or entering a client-named pool. This is the
+  legacy form and remains available in implicit Projects and non-lockdown
+  declared Projects.
+
+**Policy resolution** applies to the policy-based form:
+
+- If `policy` is omitted, the Project's `default` policy is used. If the Project
+  declares no default policy, the server returns `pool.policy_required`
+  ([20.2](#202-error-codes)).
+- If the named policy does not exist on the Project, the server returns
+  `pool.policy_not_found`.
+- Policies are only meaningful in **declared** Projects. In an implicit Project
+  there are no policies, so only the ad-hoc form works — behavior is exactly as
+  in prior revisions.
+- **`auto` policies:** the server matches per [7.4](#74-filters-auto-mode), mints
+  a session, and sends `pool/matched` ([7.9](#79-match-result)) with the
+  server-generated session name; the client then `session/join`s it (matched
+  members are not auto-joined at the protocol level). This is the "no client-side
+  matchmaking" payoff.
+- **Interactive policies** (`claim`, `mutual`, `propose`, `delegated`): entering
+  by policy name is allowed and the config is server-declared, but the existing
+  interactive claim/propose/assign flow ([7.7](#77-claiming-claim-mutual-propose-modes),
+  [7.8](#78-assigning-delegated-mode)) then proceeds unchanged. Policies
+  supplement, not replace, interactive matchmaking.
+
+**Example — policy-based entry:**
+
+```json
+{
+  "header": {
+    "id": "msg_100",
+    "resource": "pool",
+    "method": "enter",
+    "kind": "request"
+  },
+  "payload": {
+    "policy": "duos",
+    "attributes": { "language": "en" }
+  }
+}
+```
+
+If the pool does not exist and `create` is false or omitted (ad-hoc form), the
+server returns a `pool.not_found` error.
+
+In a **lockdown** Project ([3.5.2](#352-operating-modes)), only the policy-based
+form is permitted: an ad-hoc `pool/enter` with `create: true` (or any
+client-supplied `mode`/`groupSize`/`filter`) is rejected with
+`project.lockdown`. In implicit Projects and non-lockdown declared Projects, the
+ad-hoc form remains available (additive).
 
 **Response (auto and delegated modes):**
 
@@ -1277,8 +1387,8 @@ After a match:
    send a `session/join` request with the provided session name. This gives
    clients time to transition (show a "matched" screen, load assets, etc.).
 4. The session name is server-generated and unique. It belongs to the pool's
-   namespace ([3.5](#35-namespaces)) — matched members are already bound to that
-   namespace by their connection — and uses the `"default"` instance. Because
+   Project ([3.5](#35-projects)) — matched members are already bound to that
+   Project by their connection — and uses the `"default"` instance. Because
    the name is unique per match, members omit `instance` when joining.
 
 ### 7.10 Group Size
@@ -1310,6 +1420,31 @@ For `groupSize > 2` in `auto` mode, the server collects members until
   they reconnect, their pool membership is restored. If the resume window
   expires, `pool/member-left` fires with `reason: "timeout"`.
 - Pending claims are cleared when a member leaves or is matched.
+
+### 7.12 Joining a Project
+
+With a **declared** Project ([3.5.2](#352-operating-modes)), a client no longer
+performs matchmaking itself. It *joins the Project* and the server routes it into
+the right ephemeral session according to the declared policy
+([26.4](#264-matchmakingpolicy-schema)):
+
+- **`auto` policies** yield **server routing**: the client enters by policy name
+  ([7.3](#73-enter-pool)), the server matches, mints a session, and delivers its
+  name via `pool/matched` ([7.9](#79-match-result)); the client then joins that
+  session. The client never chooses `mode`, `groupSize`, or `filter` — the
+  Project owns them.
+- **Interactive policies** (`claim`, `mutual`, `propose`, `delegated`) stay an
+  **explicit, client-driven** operation: entering by policy name is allowed, but
+  the interactive flow ([7.7](#77-claiming-claim-mutual-propose-modes),
+  [7.8](#78-assigning-delegated-mode)) proceeds as before. Policies supplement,
+  they do not replace, interactive matchmaking.
+
+**SDK sugar (non-normative).** SDKs are encouraged to expose a single call —
+sketched as `starfish.join(project, { policy?, attributes? })` — that connects
+(declaring the Project), enters the named-or-default policy, and auto-joins the
+matched session, so that "clients join a Project, not a Session" holds
+end-to-end. The wire protocol above is authoritative; per-language method naming
+is settled in the SDK-specific work, not here.
 
 ---
 
@@ -2488,7 +2623,9 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | ------------------------------ | --------- | ----- | ----------------------------------------- |
 | `auth.required`                | `client`  | false | Authentication required.                  |
 | `auth.failed`                  | `client`  | false | Authentication failed.                    |
-| `namespace.forbidden`          | `client`  | false | Requested namespace not granted.          |
+| `project.forbidden`            | `client`  | false | Requested Project not granted (credential binds to a different Project). |
+| `project.not_found`            | `client`  | false | Referenced Project not found where one is required. |
+| `project.lockdown`             | `client`  | false | Ad-hoc `create: true` attempted in a locked-down Project. |
 | `session.not_found`            | `session` | false | Session does not exist.                   |
 | `session.ambiguous_instance`   | `session` | false | Name already joined with another instance on this connection. |
 | `client.not_found`             | `message` | false | Target client not found.                  |
@@ -2504,10 +2641,17 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `pool.mode_mismatch`           | `pool`    | false | Operation not allowed in this pool mode.  |
 | `pool.role_required`           | `pool`    | false | Operation requires matchmaker role.       |
 | `pool.invalid_group`           | `pool`    | false | Group does not match pool's group size.   |
+| `pool.policy_not_found`        | `pool`    | false | Referenced matchmaking policy is not declared on the Project. |
+| `pool.policy_required`         | `pool`    | false | No policy named and the Project declares no default policy. |
 | `payload.too_large`            | (varies)  | false | Payload exceeds size limit.               |
 | `protocol.invalid_frame`       | (varies)  | false | Malformed frame.                          |
 | `protocol.unsupported_version` | `client`  | false | Unsupported protocol version.             |
 | `internal_error`               | (varies)  | true  | Server internal error.                    |
+
+The codes above are data-plane (WebSocket) errors. The control-plane
+provisioning API ([26](#26-control-plane-project-provisioning-api)) is HTTP and
+uses standard status codes instead: `401` (missing/invalid management key),
+`404` (unknown Project), and `409` (duplicate Project id on create).
 
 ---
 
@@ -2658,7 +2802,7 @@ Recommended JavaScript/TypeScript API surface:
 ```typescript
 const starfish = new StarfishClient({
   server: "wss://example.com/starfish",
-  namespace: "studio-42",   // isolation scope; defaults to "default"
+  project: "studio-42",   // isolation scope; defaults to "default"
   rtc: {
     enabled: true,
     mode: "auto",
@@ -2678,6 +2822,15 @@ await starfish.leave()
 // Pools (auto mode -- the common case)
 await starfish.pool.enter("distant-touch", { groupSize: 2 })
 await starfish.pool.leave("distant-touch")
+
+// Pools (declared Project -- join by policy; server owns mode/groupSize/filter)
+await starfish.pool.enter({ policy: "duos", attributes: { language: "en" } })
+await starfish.pool.enter({ attributes: { language: "en" } })  // Project's default policy
+
+// Sugar (non-normative): join a Project and land in a session with no
+// client-side matchmaking. Connects, enters the named-or-default policy,
+// and auto-joins the matched session. Method naming is per-SDK.
+await starfish.joinProject("studio-42", { policy: "duos", attributes: { language: "en" } })
 
 // Pools (auto mode with filter)
 await starfish.pool.enter("distant-touch", {
@@ -2781,14 +2934,189 @@ Servers MUST enforce the following:
    clients. The server MUST reject `pool/claim` from any client in an auto
    or delegated pool.
 10. Every session, pool, topic, and data-store lookup MUST be resolved within
-    the connection's effective namespace ([3.5](#35-namespaces)). A client MUST
+    the connection's effective Project ([3.5](#35-projects)). A client MUST
     NOT be able to observe, join, or address a session or pool in another
-    namespace. The namespace is fixed at the handshake and MUST NOT be derived
+    Project. The Project is fixed at the handshake and MUST NOT be derived
     from any per-message field.
+11. The control-plane provisioning API ([26](#26-control-plane-project-provisioning-api))
+    MUST be guarded by a management key presented as `Authorization: Bearer
+    <mgmt-key>`. Requests with a missing or invalid management key MUST be
+    rejected with HTTP `401`. The management key is distinct from client
+    credentials and MUST never be exposed to data-plane clients.
+12. In a **lockdown** Project ([3.5.2](#352-operating-modes)), the server MUST
+    reject ad-hoc `create: true` on `session/join` and `pool/enter` with
+    `project.lockdown`, permitting only entry by declared policy.
 
 ---
 
-## 26. Payload Limits
+## 26. Control Plane (Project Provisioning API)
+
+Everything else in this specification describes the **data plane**: the realtime
+WebSocket endpoint (`wss://<server>/starfish`, with optional WebRTC) that clients
+connect to. This section describes the **control plane**: a separate,
+**out-of-band HTTP(S) REST API** through which developers *provision Projects
+ahead of time* — declaring the durable configuration (matchmaking policies,
+credential bindings, lockdown) that the data plane then enforces.
+
+The two planes are distinct services:
+
+| Plane         | Transport            | Audience   | Lifetime                          |
+| ------------- | -------------------- | ---------- | --------------------------------- |
+| Data plane    | WebSocket (`wss://…/starfish`) + optional WebRTC | Clients | Ephemeral (sessions/pools die when empty) |
+| Control plane | HTTP(S) REST (`/admin`) | Developers / operators | Durable (Project records persist) |
+
+A server that supports declared Projects exposes the control plane; a pure
+zero-config deployment may run without it, in which case every referenced
+Project is implicit ([3.5.2](#352-operating-modes)).
+
+### 26.1 Endpoints
+
+All paths are under the base path `/admin` and use JSON request/response bodies.
+
+| Method   | Path                  | Purpose                                                                 |
+| -------- | --------------------- | ---------------------------------------------------------------------- |
+| `POST`   | `/admin/projects`     | Create a Project (body = Project config, [26.3](#263-project-config-schema)). `409` if the `id` already exists. |
+| `GET`    | `/admin/projects`     | List Projects.                                                          |
+| `GET`    | `/admin/projects/:id` | Read one Project. `404` if not found.                                  |
+| `PATCH`  | `/admin/projects/:id` | Update config (policies, keys, lockdown, displayName). `404` if not found. |
+| `DELETE` | `/admin/projects/:id` | Delete a Project. Live sessions/pools under it are unaffected until they drain. |
+
+A Project's `id` is immutable after creation. `"default"` is reserved and MUST
+NOT be created ([3.5.2](#352-operating-modes)); a `POST` that names it is
+rejected.
+
+### 26.2 Authentication
+
+The control plane is guarded by a **management (admin) key**, presented as an
+HTTP header:
+
+```
+Authorization: Bearer <mgmt-key>
+```
+
+A request with a missing or invalid management key is rejected with HTTP `401`.
+As with the data-plane `auth` envelope ([3.4](#34-authentication)), this
+specification defines only the envelope and the requirement: it does **not**
+prescribe how the management key is issued, rotated, or validated — the server
+owns all validation logic. The management key is distinct from any client
+credential and MUST never be handed to data-plane clients.
+
+### 26.3 Project config schema
+
+The body of `POST /admin/projects` (and the shape returned by `GET`) is a Project
+config object:
+
+```json
+{
+  "id": "studio-42",
+  "displayName": "Studio 42",
+  "lockdown": false,
+  "keys": [
+    { "type": "shared-secret", "secret": "s3cr3t-…" }
+  ],
+  "policies": [
+    {
+      "name": "duos",
+      "mode": "auto",
+      "groupSize": 2,
+      "default": true,
+      "filter": { "language": "@self" }
+    }
+  ]
+}
+```
+
+| Field         | Description                                                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`          | The Project key clients declare at handshake as `project` (folds the former namespace). Opaque, ≤128 chars. **Immutable** after creation. `"default"` is reserved and cannot be created.                                                                            |
+| `displayName` | Human-readable label. Optional.                                                                                                                                                                                                                                    |
+| `lockdown`    | Default `false`. When `true`, clients in this Project MAY only use declared policies — ad-hoc `create: true` on sessions ([6.2](#62-join-session)) or pools ([7.3](#73-enter-pool)) is rejected with `project.lockdown`. When `false`, ad-hoc creation is still permitted (additive). |
+| `keys`        | Optional credential bindings ([3.4](#341-the-auth-envelope) envelope shape) that resolve to this Project ([3.4.6](#346-relationship-to-projects)). A credential that maps to a Project via `keys` is authoritative and overrides the client's declared `project`; a mismatch is rejected with `project.forbidden`. This spec defines the binding point, not the validation algorithm. |
+| `policies`    | Zero or more named matchmaking policies ([26.4](#264-matchmakingpolicy-schema)).                                                                                                                                                                                   |
+
+**Create request:**
+
+```
+POST /admin/projects
+Authorization: Bearer <mgmt-key>
+Content-Type: application/json
+```
+
+```json
+{
+  "id": "studio-42",
+  "displayName": "Studio 42",
+  "lockdown": false,
+  "policies": [
+    { "name": "duos", "mode": "auto", "groupSize": 2, "default": true }
+  ]
+}
+```
+
+**Create response** (`201 Created`) echoes the stored config:
+
+```json
+{
+  "id": "studio-42",
+  "displayName": "Studio 42",
+  "lockdown": false,
+  "keys": [],
+  "policies": [
+    { "name": "duos", "mode": "auto", "groupSize": 2, "default": true }
+  ]
+}
+```
+
+A `POST` whose `id` already exists returns `409`.
+
+**Read response** (`GET /admin/projects/studio-42` → `200 OK`) returns the same
+shape; an unknown id returns `404`.
+
+### 26.4 MatchmakingPolicy schema
+
+A **matchmaking policy** is a **pre-declared pool**: it captures exactly the
+config a client used to pass on `pool/enter` ([7.3](#73-enter-pool)), declared
+server-side ahead of time. The runtime pool machinery ([7.3](#73-enter-pool)–[7.11](#711-pool-lifecycle))
+is reused unchanged — a policy simply owns that config so clients reference it by
+name.
+
+```json
+{
+  "name": "duos",
+  "mode": "auto",
+  "groupSize": 2,
+  "default": true,
+  "filter": { "language": "@self" }
+}
+```
+
+| Field       | Description                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`      | Policy name, unique within the Project. This is what a client references to join ([7.3](#73-enter-pool)).                                                |
+| `mode`      | Reuses the pool modes ([7.2](#72-modes)): `auto` \| `claim` \| `mutual` \| `propose` \| `delegated`.                                                    |
+| `groupSize` | Reuses [7.10](#710-group-size). Number of clients per match.                                                                                            |
+| `default`   | At most one policy per Project may set `default: true`. Used when a client enters without naming a policy ([7.3](#73-enter-pool)).                       |
+| `filter`    | Optional server-side attribute filter template for `auto` mode ([7.4](#74-filters-auto-mode) semantics).                                                |
+
+When a client enters by policy name, it references the policy **only** and
+cannot override `mode`, `groupSize`, or `filter` — that server-ownership is the
+whole point of declaring a policy ([7.3](#73-enter-pool), [7.12](#712-joining-a-project)).
+
+### 26.5 Persistence
+
+Project records are **durable** and outlive any session: a server backing
+declared Projects **MUST persist** Project config, so that a Project provisioned
+today is still declared after a restart. The store is **implementation-defined**
+— in-memory is acceptable for local development; a durable, pluggable store is
+expected for production. This is the one place in Starfish where the server holds
+long-lived state; sessions and pools minted under a Project remain **ephemeral**
+(they die when empty, exactly as before). Deleting a Project ([26.1](#261-endpoints))
+removes its config but does not tear down live sessions/pools, which drain
+naturally.
+
+---
+
+## 27. Payload Limits
 
 Recommended defaults:
 
@@ -2801,7 +3129,7 @@ Recommended defaults:
 | Data value           | 256 KB     |
 | Topic name length    | 128 chars  |
 | Pool name length     | 128 chars  |
-| Namespace length     | 128 chars  |
+| Project id length    | 128 chars  |
 | Session instance length | 128 chars |
 | Pool attributes      | 8 KB       |
 | Client metadata      | 16 KB      |
@@ -2811,7 +3139,7 @@ hashes, or external asset references instead.
 
 ---
 
-## 27. Binary Payloads
+## 28. Binary Payloads
 
 v0.1 is JSON-first. Binary support is deferred to a future version.
 
@@ -2839,7 +3167,7 @@ of this specification.
 
 ---
 
-## 28. Versioning
+## 29. Versioning
 
 The protocol version is the `v` field in the header. Current version: `1`.
 
@@ -2863,16 +3191,28 @@ but does **not** change the frame envelope (§4) and does **not** increment `v`.
 Clients that do not understand the media plane ignore its optional fields and
 messages.
 
-**Namespaces and session instances** (§3.5, §6.1) are likewise an additive minor
-revision. They add the optional `hello.namespace` / `welcome.namespace` fields
+**Projects and session instances** (§3.5, §6.1) are likewise an additive minor
+revision. They add the optional `hello.project` / `welcome.project` fields
 and the optional `session/join` `instance` field. Both default such that a
-client omitting them lands in the `"default"` namespace with the `"default"`
+client omitting them lands in the `"default"` Project with the `"default"`
 instance — exactly the single-global-keyspace behavior of prior revisions — so
 the change is fully backwards compatible and does **not** increment `v`.
 
+**The Project model** (§3.5, §26) folds the former **namespace** concept into
+**Project**: a Project is the same isolation scope, now able to also carry
+durable, developer-declared configuration. It introduces the protocol's first
+**control plane** — an out-of-band HTTP REST API (§26) for provisioning Projects
+ahead of time — alongside the existing realtime WebSocket data plane. Its
+**matchmaking policies** (§26.4) are simply **pre-declared pools**: the same pool
+config (§7.3) a client used to supply at runtime, declared server-side so clients
+join by name instead. The change stays additive and does **not** increment `v`:
+a Project that is never provisioned runs in *implicit* mode (§3.5.2) with exactly
+the permissive, zero-config behavior of the former namespace, and the renamed
+`hello.project` field defaults to `"default"` as `hello.namespace` did.
+
 ---
 
-## 29. Design Principles
+## 30. Design Principles
 
 1. **One envelope, two transports.** Every message uses the same frame format
    regardless of whether it travels over WebSocket or WebRTC.
