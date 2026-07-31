@@ -2,6 +2,7 @@ package starfish
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,10 +20,15 @@ type Server struct {
 	idGen    *IDGenerator
 	handler  *Handler
 	logger   *Logger
+	store    ProjectStore
 }
 
 // NewServer creates a new Server with the given configuration.
 func NewServer(config *Config) *Server {
+	store := config.ProjectStore
+	if store == nil {
+		store = NewInMemoryProjectStore()
+	}
 	h := &Server{
 		clients:  make(map[string]*Client),
 		sessions: make(map[string]*Session),
@@ -30,14 +36,24 @@ func NewServer(config *Config) *Server {
 		config:   config,
 		idGen:    NewIDGenerator(),
 		logger:   NewLogger(config.LogLevel),
+		store:    store,
 	}
 	h.resumes = NewResumeRegistry(h)
 	h.handler = NewHandler(h)
 	return h
 }
 
-// ServeHTTP handles WebSocket upgrade requests at /starfish.
+// ServeHTTP routes control-plane REST requests (§26) to the admin API when a
+// management key is configured, and otherwise handles WebSocket upgrade
+// requests (the data plane at /starfish).
 func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Control plane (§26): the /admin REST API is mounted only when a management
+	// key is configured; otherwise it stays a plain 404.
+	if h.config.ManagementKey != "" && strings.HasPrefix(r.URL.Path, "/admin") {
+		ServeAdmin(w, r, h.store, h.config.ManagementKey)
+		return
+	}
+
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
 		InsecureSkipVerify: true, // Accept all origins for dev; configure in production
 	})
@@ -83,49 +99,49 @@ func (h *Server) GetClient(clientID string) *Client {
 	return h.clients[clientID]
 }
 
-// GetSession returns a session by its (namespace, name, instance) identity, or nil.
-func (h *Server) GetSession(name, namespace, instance string) *Session {
+// GetSession returns a session by its (project, name, instance) identity, or nil.
+func (h *Server) GetSession(name, project, instance string) *Session {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	return h.sessions[SessionKey(name, namespace, instance)]
+	return h.sessions[SessionKey(name, project, instance)]
 }
 
 // GetSessionFor resolves the session a client is joined to by name, using the
-// connection's namespace and the instance recorded at join (§6.1). Returns nil
+// connection's project and the instance recorded at join (§6.1). Returns nil
 // if the client is not a member.
 func (h *Server) GetSessionFor(c *Client, name string) *Session {
 	c.mu.Lock()
 	instance, ok := c.sessions[name]
-	namespace := c.namespace
+	project := c.project
 	c.mu.Unlock()
 	if !ok {
 		return nil
 	}
-	return h.GetSession(name, namespace, instance)
+	return h.GetSession(name, project, instance)
 }
 
 // GetOrCreateSession returns an existing session or creates one for the
-// (namespace, name, instance) identity.
-func (h *Server) GetOrCreateSession(name, namespace, instance string) *Session {
+// (project, name, instance) identity.
+func (h *Server) GetOrCreateSession(name, project, instance string) *Session {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	key := SessionKey(name, namespace, instance)
+	key := SessionKey(name, project, instance)
 	if s, ok := h.sessions[key]; ok {
 		return s
 	}
 
-	s := NewSession(namespace, name, instance, h)
+	s := NewSession(project, name, instance, h)
 	h.sessions[key] = s
 	return s
 }
 
 // RemoveSession removes an empty session by its identity.
-func (h *Server) RemoveSession(name, namespace, instance string) {
+func (h *Server) RemoveSession(name, project, instance string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	key := SessionKey(name, namespace, instance)
+	key := SessionKey(name, project, instance)
 	if s, ok := h.sessions[key]; ok {
 		s.Close()
 		delete(h.sessions, key)

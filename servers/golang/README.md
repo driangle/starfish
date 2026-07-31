@@ -59,10 +59,30 @@ The server listens on `ws://localhost:8080/starfish` by default.
 | Flag | Default | Description |
 |------|---------|-------------|
 | `-addr` | `:8080` | Address to listen on |
+| `-log-level` | `info` | Log verbosity: `trace` \| `debug` \| `info` \| `warn` \| `error` |
+| `-mgmt-key` | _(unset)_ | Management key that enables the control-plane API (§26). Falls back to `STARFISH_MGMT_KEY`. When unset, only the data plane is exposed. |
 
 ```bash
 # Run on a custom port
 ./starfish-server -addr ":9000"
+
+# Enable the control plane (Project provisioning API at /admin/projects)
+STARFISH_MGMT_KEY=topsecret ./starfish-server
+```
+
+### Control plane (Project provisioning)
+
+When a management key is set, the server also serves the out-of-band
+`/admin/projects` REST API (protocol spec §26) for provisioning Projects ahead
+of time — declaring matchmaking policies, credential bindings, and lockdown.
+Requests are guarded by `Authorization: Bearer <mgmt-key>`. Projects that are
+never provisioned behave as implicit (permissive) scopes, exactly as before.
+
+```bash
+curl -X POST http://localhost:8080/admin/projects \
+  -H "Authorization: Bearer topsecret" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"studio-42","policies":[{"name":"duos","mode":"auto","groupSize":2,"default":true}]}'
 ```
 
 ### Run without building

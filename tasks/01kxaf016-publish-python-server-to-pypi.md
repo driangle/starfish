@@ -2,7 +2,7 @@
 title: "Publish Python server to PyPI"
 id: "01kxaf016"
 status: pending
-priority: medium
+priority: low
 type: chore
 tags: ["publish", "server", "python"]
 created_at: "2026-07-12"

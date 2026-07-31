@@ -3,9 +3,9 @@ package starfish
 import "time"
 
 type helloPayload struct {
-	Versions  []int  `json:"versions"`
-	Namespace string `json:"namespace"`
-	Client    *struct {
+	Versions []int  `json:"versions"`
+	Project  string `json:"project"`
+	Client   *struct {
 		Name string         `json:"name"`
 		Role string         `json:"role"`
 		Meta map[string]any `json:"meta"`
@@ -43,7 +43,11 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 			c.name = entry.name
 			c.role = entry.role
 			c.meta = entry.meta
-			c.namespace = entry.namespace
+			c.project = entry.project
+			// Re-derive the operating mode from the current store rather than
+			// trusting a stale snapshot — a Project may have been provisioned or
+			// deleted meanwhile.
+			c.projectConfig = h.hub.store.Get(entry.project)
 			c.rtcCapable = entry.rtcCapable
 			c.sessions = entry.sessions
 			c.topics = entry.topics
@@ -60,7 +64,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 
 			// Re-add client to pools
 			for poolName, poolEntry := range entry.pools {
-				pool := h.hub.GetPool(poolName, c.namespace)
+				pool := h.hub.GetPool(poolName, c.project)
 				if pool != nil {
 					pool.RestoreMember(c, poolEntry.Attributes, poolEntry.Filter, poolEntry.Role)
 				}
@@ -69,7 +73,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 			// Re-add client to sessions
 			sessionNames := make([]string, 0, len(c.sessions))
 			for sessName, instance := range c.sessions {
-				sess := h.hub.GetSession(sessName, c.namespace, instance)
+				sess := h.hub.GetSession(sessName, c.project, instance)
 				if sess != nil {
 					sess.AddClient(c)
 					// Re-subscribe to topics
@@ -88,7 +92,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 				"status":            "ok",
 				"version":           1,
 				"clientId":          c.id,
-				"namespace":         c.namespace,
+				"project":           c.project,
 				"resumed":           true,
 				"resumeToken":       newToken,
 				"resumeTimeout":     h.hub.config.ResumeTimeout.Milliseconds(),
@@ -114,15 +118,16 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		}
 	}
 
-	// Resolve the effective namespace and enforce auth policy (§3.4.6, §3.5).
-	// The authenticator may honor, override, or reject the declared namespace.
-	declaredNamespace := payload.Namespace
-	if declaredNamespace == "" {
-		declaredNamespace = DefaultNamespace
+	// Resolve the effective Project and enforce auth policy (§3.4.6, §3.5). The
+	// authenticator may honor, override, or reject the declared Project.
+	declaredExplicit := payload.Project != ""
+	declaredProject := payload.Project
+	if declaredProject == "" {
+		declaredProject = DefaultProject
 	}
 	authResult := h.hub.config.Authenticator.Authenticate(AuthRequest{
-		Auth:      payload.Auth,
-		Namespace: declaredNamespace,
+		Auth:    payload.Auth,
+		Project: declaredProject,
 	})
 	if !authResult.OK {
 		code := authResult.Code
@@ -132,10 +137,24 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "client", "welcome", code, nil))
 		return
 	}
-	namespace := authResult.Namespace
-	if namespace == "" {
-		namespace = DefaultNamespace
+	project := authResult.Project
+	if project == "" {
+		project = DefaultProject
 	}
+
+	// Credential → Project binding (§3.4.6, §26.3): a credential that maps to a
+	// Project via its keys is authoritative and overrides the declared value; a
+	// client that explicitly declared a different Project is rejected.
+	if bound := h.hub.store.FindByKey(payload.Auth); bound != nil {
+		if declaredExplicit && declaredProject != bound.ID {
+			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "client", "welcome", ErrProjectForbidden, nil))
+			return
+		}
+		project = bound.ID
+	}
+
+	// Found in the store → declared (policy-bearing); absent → implicit (§3.5.2).
+	projectConfig := h.hub.store.Get(project)
 
 	// Fresh connection
 	clientID := h.hub.idGen.ClientID()
@@ -143,7 +162,8 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 
 	c.mu.Lock()
 	c.id = clientID
-	c.namespace = namespace
+	c.project = project
+	c.projectConfig = projectConfig
 	if payload.Client != nil {
 		c.name = payload.Client.Name
 		c.role = payload.Client.Role
@@ -164,7 +184,7 @@ func (h *Handler) handleClientHello(c *Client, f *Frame) {
 		"status":            "ok",
 		"version":           1,
 		"clientId":          clientID,
-		"namespace":         namespace,
+		"project":           project,
 		"resumeToken":       resumeToken,
 		"resumeTimeout":     h.hub.config.ResumeTimeout.Milliseconds(),
 		"serverTime":        ts,

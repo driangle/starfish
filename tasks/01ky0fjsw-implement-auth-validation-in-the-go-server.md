@@ -2,7 +2,7 @@
 id: "01ky0fjsw"
 title: "Implement auth validation in the Go server"
 status: pending
-priority: high
+priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "go-server"]
 created_at: 2026-07-20

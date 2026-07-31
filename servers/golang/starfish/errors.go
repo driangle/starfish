@@ -6,7 +6,9 @@ import "encoding/json"
 const (
 	ErrAuthRequired           = "auth.required"
 	ErrAuthFailed             = "auth.failed"
-	ErrNamespaceForbidden     = "namespace.forbidden"
+	ErrProjectForbidden       = "project.forbidden"
+	ErrProjectNotFound        = "project.not_found"
+	ErrProjectLockdown        = "project.lockdown"
 	ErrSessionNotFound        = "session.not_found"
 	ErrSessionAmbiguousInst   = "session.ambiguous_instance"
 	ErrClientNotFound         = "client.not_found"
@@ -28,6 +30,8 @@ const (
 	ErrPoolModeMismatch   = "pool.mode_mismatch"
 	ErrPoolRoleRequired   = "pool.role_required"
 	ErrPoolInvalidGroup   = "pool.invalid_group"
+	ErrPoolPolicyNotFound = "pool.policy_not_found"
+	ErrPoolPolicyRequired = "pool.policy_required"
 )
 
 // errorInfo holds the message, default resource, and retry hint for each error code.
@@ -41,7 +45,9 @@ type errorInfo struct {
 var errorRegistry = map[string]errorInfo{
 	ErrAuthRequired:           {"Authentication required.", "client", false},
 	ErrAuthFailed:             {"Authentication failed.", "client", false},
-	ErrNamespaceForbidden:     {"Requested namespace not granted.", "client", false},
+	ErrProjectForbidden:       {"Requested Project not granted.", "client", false},
+	ErrProjectNotFound:        {"Referenced Project not found.", "client", false},
+	ErrProjectLockdown:        {"Ad-hoc creation is not permitted in a locked-down Project.", "client", false},
 	ErrSessionNotFound:        {"Session does not exist.", "session", false},
 	ErrSessionAmbiguousInst:   {"Session name already joined with another instance on this connection.", "session", false},
 	ErrClientNotFound:         {"Target client not found.", "message", false},
@@ -63,6 +69,8 @@ var errorRegistry = map[string]errorInfo{
 	ErrPoolModeMismatch:   {"Operation not allowed in this pool mode.", "pool", false},
 	ErrPoolRoleRequired:   {"Operation requires matchmaker role.", "pool", false},
 	ErrPoolInvalidGroup:   {"Group does not match pool's group size.", "pool", false},
+	ErrPoolPolicyNotFound: {"Referenced matchmaking policy is not declared on the Project.", "pool", false},
+	ErrPoolPolicyRequired: {"No policy named and the Project declares no default policy.", "pool", false},
 }
 
 // NewErrorFrame creates a v0.1 error response frame.

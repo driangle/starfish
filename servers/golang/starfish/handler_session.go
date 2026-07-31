@@ -30,7 +30,8 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 	// it cannot hold two instances of the same name at once (§6.1).
 	c.mu.Lock()
 	existing, joined := c.sessions[name]
-	namespace := c.namespace
+	project := c.project
+	lockdown := c.projectConfig != nil && c.projectConfig.Lockdown
 	c.mu.Unlock()
 	if joined && existing != instance {
 		c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "join", ErrSessionAmbiguousInst, nil))
@@ -38,13 +39,19 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 	}
 
 	// Check if session exists
-	sess := h.hub.GetSession(name, namespace, instance)
+	sess := h.hub.GetSession(name, project, instance)
 	if sess == nil {
 		if !payload.Create {
 			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "join", ErrSessionNotFound, nil))
 			return
 		}
-		sess = h.hub.GetOrCreateSession(name, namespace, instance)
+		// Ad-hoc creation is forbidden in a lockdown Project (§3.5.2, §6.2); only
+		// sessions minted by a declared policy may be joined.
+		if lockdown {
+			c.SendFrame(NewErrorFrame(h.hub.idGen, f.Header.ID, "session", "join", ErrProjectLockdown, nil))
+			return
+		}
+		sess = h.hub.GetOrCreateSession(name, project, instance)
 	}
 
 	// Add client to session
@@ -132,7 +139,7 @@ func (h *Handler) handleSessionLeave(c *Client, f *Frame) {
 func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason string) {
 	c.mu.Lock()
 	instance, ok := c.sessions[sessionName]
-	namespace := c.namespace
+	project := c.project
 	delete(c.sessions, sessionName)
 	delete(c.topics, sessionName)
 	delete(c.publishers, sessionName)
@@ -142,7 +149,7 @@ func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason 
 	if !ok {
 		return
 	}
-	sess := h.hub.GetSession(sessionName, namespace, instance)
+	sess := h.hub.GetSession(sessionName, project, instance)
 	if sess == nil {
 		return
 	}
@@ -165,6 +172,6 @@ func (h *Handler) removeClientFromSession(c *Client, sessionName string, reason 
 	}, "")
 
 	if empty {
-		h.hub.RemoveSession(sessionName, namespace, instance)
+		h.hub.RemoveSession(sessionName, project, instance)
 	}
 }

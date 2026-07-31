@@ -31,11 +31,11 @@ type PoolMemberInfo struct {
 	Attributes map[string]any `json:"attributes,omitempty"`
 }
 
-// Pool is a named matchmaking queue, scoped to a namespace (§3.5).
+// Pool is a named matchmaking queue, scoped to a project (§3.5).
 type Pool struct {
 	mu        sync.RWMutex
 	name      string
-	namespace string
+	project   string
 	mode      PoolMode
 	groupSize int
 	members   map[string]*PoolMember     // clientID -> *PoolMember
@@ -44,11 +44,11 @@ type Pool struct {
 	hub       *Server
 }
 
-// NewPool creates a new pool within a namespace.
-func NewPool(name string, mode PoolMode, groupSize int, namespace string, hub *Server) *Pool {
+// NewPool creates a new pool within a project.
+func NewPool(name string, mode PoolMode, groupSize int, project string, hub *Server) *Pool {
 	return &Pool{
 		name:      name,
-		namespace: namespace,
+		project:   project,
 		mode:      mode,
 		groupSize: groupSize,
 		members:   make(map[string]*PoolMember),

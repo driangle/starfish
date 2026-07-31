@@ -1,12 +1,13 @@
 ---
 id: "01kyvy26t"
 title: "Refactor Go server for the Project control-plane model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "golang", "protocol", "control-plane", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Refactor Go server for the Project control-plane model
@@ -24,24 +25,24 @@ Builds on the multi-client namespace work (`[[01kyn7a52]]`) and pool matchmaking
 
 ## Tasks
 
-- [ ] Rename `namespace` → `project` in handshake/welcome and all scoping keys
+- [x] Rename `namespace` → `project` in handshake/welcome and all scoping keys
       (sessions, pools, topics, data store).
-- [ ] Add the **control-plane HTTP REST API** (`/admin/projects` CRUD) with
+- [x] Add the **control-plane HTTP REST API** (`/admin/projects` CRUD) with
       management-key Bearer auth, separate from the WebSocket data plane.
-- [ ] Add a **Project store** (interface + in-memory default; pluggable) holding
+- [x] Add a **Project store** (interface + in-memory default; pluggable) holding
       `id`, `displayName`, `lockdown`, `keys`, `policies`.
-- [ ] Resolve implicit vs declared Project modes on connect.
-- [ ] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
+- [x] Resolve implicit vs declared Project modes on connect.
+- [x] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
       by `policy` name (default fallback), errors `pool.policy_required` /
       `pool.policy_not_found`; reuse the existing pool engine.
-- [ ] Enforce **lockdown** (`project.lockdown` on ad-hoc `create: true`).
-- [ ] Wire the **credential → Project** binding (`keys`), authoritative over the
+- [x] Enforce **lockdown** (`project.lockdown` on ad-hoc `create: true`).
+- [x] Wire the **credential → Project** binding (`keys`), authoritative over the
       declared project; mismatch → `project.forbidden`. Compose with the auth
       authenticator (`[[01ky0fjsw]]`).
-- [ ] Add/rename error codes (`project.forbidden`, `project.not_found`,
+- [x] Add/rename error codes (`project.forbidden`, `project.not_found`,
       `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`;
       HTTP 401/404/409).
-- [ ] Update server tests to the Project + policy model.
+- [x] Update server tests to the Project + policy model.
 
 ## Acceptance Criteria
 

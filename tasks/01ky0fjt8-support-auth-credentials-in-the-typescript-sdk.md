@@ -2,7 +2,7 @@
 id: "01ky0fjt8"
 title: "Support auth credentials in the TypeScript SDK"
 status: pending
-priority: high
+priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "ts-sdk"]
 created_at: 2026-07-20

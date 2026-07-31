@@ -2,7 +2,7 @@
 id: "01ky0fjt5"
 title: "Implement auth validation in the Python server"
 status: pending
-priority: high
+priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "py-server"]
 created_at: 2026-07-20

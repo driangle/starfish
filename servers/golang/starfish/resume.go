@@ -14,7 +14,7 @@ type ResumeEntry struct {
 	name       string
 	role       string
 	meta       json.RawMessage
-	namespace  string
+	project    string
 	rtcCapable bool
 	sessions   map[string]string // sessionName -> instance (§6.1)
 	topics     map[string]map[string]bool
@@ -70,14 +70,14 @@ func (r *ResumeRegistry) Store(c *Client) {
 
 	c.mu.Lock()
 	poolNames := copyStringBoolMap(c.pools)
-	namespace := c.namespace
+	project := c.project
 	entry := &ResumeEntry{
 		clientID:   c.id,
 		token:      token,
 		name:       c.name,
 		role:       c.role,
 		meta:       c.meta,
-		namespace:  namespace,
+		project:    project,
 		rtcCapable: c.rtcCapable,
 		sessions:   copyStringMap(c.sessions),
 		topics:     copyTopicsMap(c.topics),
@@ -85,7 +85,7 @@ func (r *ResumeRegistry) Store(c *Client) {
 	}
 	c.mu.Unlock()
 
-	entry.pools = r.snapshotPoolState(c.id, namespace, poolNames)
+	entry.pools = r.snapshotPoolState(c.id, project, poolNames)
 
 	entry.timer = time.AfterFunc(r.hub.config.ResumeTimeout, func() {
 		r.expire(token)
@@ -129,26 +129,26 @@ func (r *ResumeRegistry) expire(token string) {
 
 	log.Printf("client %s resume expired, cleaning up", entry.clientID)
 
-	r.expireSessions(entry.clientID, entry.namespace, entry.sessions, "timeout")
-	r.expirePoolMemberships(entry.clientID, entry.namespace, entry.pools, "timeout")
+	r.expireSessions(entry.clientID, entry.project, entry.sessions, "timeout")
+	r.expirePoolMemberships(entry.clientID, entry.project, entry.pools, "timeout")
 }
 
 // expireClient cleans up a client that had no resume token.
 func (r *ResumeRegistry) expireClient(c *Client) {
 	c.mu.Lock()
-	namespace := c.namespace
+	project := c.project
 	sessions := copyStringMap(c.sessions)
 	pools := copyStringBoolMap(c.pools)
 	c.mu.Unlock()
 
-	r.expireSessions(c.id, namespace, sessions, "left")
-	r.expirePoolMembershipsByName(c.id, namespace, pools, "disconnected")
+	r.expireSessions(c.id, project, sessions, "left")
+	r.expirePoolMembershipsByName(c.id, project, pools, "disconnected")
 }
 
 // expireSessions broadcasts client.disconnected and removes from all sessions.
-func (r *ResumeRegistry) expireSessions(clientID, namespace string, sessions map[string]string, reason string) {
+func (r *ResumeRegistry) expireSessions(clientID, project string, sessions map[string]string, reason string) {
 	for sessName, instance := range sessions {
-		sess := r.hub.GetSession(sessName, namespace, instance)
+		sess := r.hub.GetSession(sessName, project, instance)
 		if sess == nil {
 			continue
 		}
@@ -170,7 +170,7 @@ func (r *ResumeRegistry) expireSessions(clientID, namespace string, sessions map
 		}, "")
 
 		if empty {
-			r.hub.RemoveSession(sessName, namespace, instance)
+			r.hub.RemoveSession(sessName, project, instance)
 		}
 	}
 }

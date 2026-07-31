@@ -2,7 +2,7 @@
 title: "Publish Go SDK to pkg.go.dev"
 id: "01kxaezxy"
 status: pending
-priority: medium
+priority: low
 type: chore
 tags: ["publish", "sdk", "golang"]
 created_at: "2026-07-12"

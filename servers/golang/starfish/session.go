@@ -4,11 +4,11 @@ import (
 	"sync"
 )
 
-// Session represents a realtime room, identified within its namespace by a
+// Session represents a realtime room, identified within its project by a
 // (name, instance) pair (§3.5, §6.1).
 type Session struct {
 	mu         sync.RWMutex
-	namespace  string
+	project    string
 	name       string
 	instance   string
 	clients    map[string]*Client            // clientId -> *Client
@@ -18,10 +18,10 @@ type Session struct {
 	presence   *PresenceThrottle
 }
 
-// NewSession creates a new session for the given (namespace, name, instance) identity.
-func NewSession(namespace, name, instance string, hub *Server) *Session {
+// NewSession creates a new session for the given (project, name, instance) identity.
+func NewSession(project, name, instance string, hub *Server) *Session {
 	s := &Session{
-		namespace:  namespace,
+		project:    project,
 		name:       name,
 		instance:   instance,
 		clients:    make(map[string]*Client),

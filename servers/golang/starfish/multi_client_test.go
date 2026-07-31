@@ -25,15 +25,15 @@ func newAuthEnv(t *testing.T, auth starfish.Authenticator) *testEnv {
 	return &testEnv{hub: hub, server: server}
 }
 
-// helloNS performs a handshake declaring a namespace and returns the welcome.
-func helloNS(t *testing.T, conn *websocket.Conn, name, namespace string) *starfish.Frame {
+// helloNS performs a handshake declaring a project and returns the welcome.
+func helloNS(t *testing.T, conn *websocket.Conn, name, project string) *starfish.Frame {
 	t.Helper()
 	payload := map[string]any{
 		"versions": []int{1},
 		"client":   map[string]any{"name": name, "role": "test"},
 	}
-	if namespace != "" {
-		payload["namespace"] = namespace
+	if project != "" {
+		payload["project"] = project
 	}
 	sendFrame(t, conn, &starfish.Frame{
 		Header:  starfish.Header{ID: "hello_1", Resource: "client", Method: "hello", Kind: "request", V: 1},
@@ -75,29 +75,29 @@ func errorCode(t *testing.T, f *starfish.Frame) string {
 	return code
 }
 
-// --- welcome namespace ---
+// --- welcome project ---
 
-func TestWelcomeEchoesNamespace(t *testing.T) {
+func TestWelcomeEchoesProject(t *testing.T) {
 	env := newTestEnv(t)
 	conn := env.connect(t)
 	welcome := helloNS(t, conn, "c", "studio-42")
-	if got := welcome.Payload["namespace"]; got != "studio-42" {
-		t.Fatalf("expected namespace studio-42, got %v", got)
+	if got := welcome.Payload["project"]; got != "studio-42" {
+		t.Fatalf("expected project studio-42, got %v", got)
 	}
 }
 
-func TestWelcomeNamespaceDefaults(t *testing.T) {
+func TestWelcomeProjectDefaults(t *testing.T) {
 	env := newTestEnv(t)
 	conn := env.connect(t)
 	welcome := hello(t, conn, "c")
-	if got := welcome.Payload["namespace"]; got != "default" {
-		t.Fatalf("expected namespace default, got %v", got)
+	if got := welcome.Payload["project"]; got != "default" {
+		t.Fatalf("expected project default, got %v", got)
 	}
 }
 
-// --- namespace isolation ---
+// --- project isolation ---
 
-func TestNamespaceIsolation(t *testing.T) {
+func TestProjectIsolation(t *testing.T) {
 	env := newTestEnv(t)
 
 	a := env.connect(t)
@@ -118,14 +118,14 @@ func TestNamespaceIsolation(t *testing.T) {
 	sa := env.hub.GetSession("lobby", "ns-a", "default")
 	sb := env.hub.GetSession("lobby", "ns-b", "default")
 	if sa == nil || sb == nil {
-		t.Fatal("both namespaced sessions should exist")
+		t.Fatal("both projectd sessions should exist")
 	}
 	if sa == sb {
-		t.Fatal("sessions in different namespaces must be distinct")
+		t.Fatal("sessions in different projects must be distinct")
 	}
 }
 
-func TestSameNamespaceMerges(t *testing.T) {
+func TestSameProjectMerges(t *testing.T) {
 	env := newTestEnv(t)
 
 	a := env.connect(t)
@@ -137,7 +137,7 @@ func TestSameNamespaceMerges(t *testing.T) {
 	bJoin := joinInstance(t, b, "lobby", "")
 
 	if n := clientCount(t, bJoin); n != 2 {
-		t.Fatalf("B should see 2 clients in shared namespace, saw %d", n)
+		t.Fatalf("B should see 2 clients in shared project, saw %d", n)
 	}
 	// A receives a connected event for B.
 	evt := readFrame(t, a)
@@ -202,49 +202,49 @@ func TestAmbiguousInstanceRejected(t *testing.T) {
 
 // --- pluggable authenticator ---
 
-type forcedNamespaceAuth struct{ ns string }
+type forcedProjectAuth struct{ ns string }
 
-func (a forcedNamespaceAuth) Authenticate(req starfish.AuthRequest) starfish.AuthResult {
-	return starfish.AuthResult{OK: true, Namespace: a.ns}
+func (a forcedProjectAuth) Authenticate(req starfish.AuthRequest) starfish.AuthResult {
+	return starfish.AuthResult{OK: true, Project: a.ns}
 }
 
-func TestAuthenticatorOverridesNamespace(t *testing.T) {
-	env := newAuthEnv(t, forcedNamespaceAuth{ns: "forced"})
+func TestAuthenticatorOverridesProject(t *testing.T) {
+	env := newAuthEnv(t, forcedProjectAuth{ns: "forced"})
 
 	conn := env.connect(t)
 	welcome := helloNS(t, conn, "c", "ignored")
-	if got := welcome.Payload["namespace"]; got != "forced" {
-		t.Fatalf("expected forced namespace, got %v", got)
+	if got := welcome.Payload["project"]; got != "forced" {
+		t.Fatalf("expected forced project, got %v", got)
 	}
 
 	joinInstance(t, conn, "lobby", "")
 	if env.hub.GetSession("lobby", "forced", "default") == nil {
-		t.Fatal("session should exist in forced namespace")
+		t.Fatal("session should exist in forced project")
 	}
 	if env.hub.GetSession("lobby", "ignored", "default") != nil {
-		t.Fatal("session must not exist in the ignored declared namespace")
+		t.Fatal("session must not exist in the ignored declared project")
 	}
 }
 
-type denyNamespaceAuth struct{ blocked string }
+type denyProjectAuth struct{ blocked string }
 
-func (a denyNamespaceAuth) Authenticate(req starfish.AuthRequest) starfish.AuthResult {
-	if req.Namespace == a.blocked {
-		return starfish.AuthResult{OK: false, Code: starfish.ErrNamespaceForbidden}
+func (a denyProjectAuth) Authenticate(req starfish.AuthRequest) starfish.AuthResult {
+	if req.Project == a.blocked {
+		return starfish.AuthResult{OK: false, Code: starfish.ErrProjectForbidden}
 	}
-	return starfish.AuthResult{OK: true, Namespace: req.Namespace}
+	return starfish.AuthResult{OK: true, Project: req.Project}
 }
 
-func TestAuthenticatorDeniesNamespace(t *testing.T) {
-	env := newAuthEnv(t, denyNamespaceAuth{blocked: "secret"})
+func TestAuthenticatorDeniesProject(t *testing.T) {
+	env := newAuthEnv(t, denyProjectAuth{blocked: "secret"})
 
 	conn := env.connect(t)
 	welcome := helloNS(t, conn, "c", "secret")
 	if got := welcome.Payload["status"]; got != "error" {
 		t.Fatalf("expected error welcome, got %v", got)
 	}
-	if code := errorCode(t, welcome); code != "namespace.forbidden" {
-		t.Fatalf("expected namespace.forbidden, got %q", code)
+	if code := errorCode(t, welcome); code != "project.forbidden" {
+		t.Fatalf("expected project.forbidden, got %q", code)
 	}
 }
 
@@ -259,7 +259,7 @@ func enterAutoPool(t *testing.T, conn *websocket.Conn) *starfish.Frame {
 	return readFrame(t, conn)
 }
 
-func TestPoolIsolationAcrossNamespaces(t *testing.T) {
+func TestPoolIsolationAcrossProjects(t *testing.T) {
 	env := newTestEnv(t)
 
 	a := env.connect(t)
@@ -273,14 +273,14 @@ func TestPoolIsolationAcrossNamespaces(t *testing.T) {
 	pa := env.hub.GetPool("lobby", "ns-a")
 	pb := env.hub.GetPool("lobby", "ns-b")
 	if pa == nil || pb == nil {
-		t.Fatal("both namespaced pools should exist")
+		t.Fatal("both projectd pools should exist")
 	}
 	if pa == pb {
-		t.Fatal("pools in different namespaces must be distinct (no cross-namespace match)")
+		t.Fatal("pools in different projects must be distinct (no cross-project match)")
 	}
 }
 
-func TestPoolMatchesWithinNamespace(t *testing.T) {
+func TestPoolMatchesWithinProject(t *testing.T) {
 	env := newTestEnv(t)
 
 	a := env.connect(t)

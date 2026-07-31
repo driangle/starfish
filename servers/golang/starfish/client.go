@@ -23,8 +23,13 @@ type Client struct {
 	meta       json.RawMessage
 	rtcCapable bool
 
-	// Connection-scoped isolation namespace (§3.5), fixed at hello.
-	namespace string
+	// Connection-scoped isolation Project (§3.5), fixed at hello.
+	project string
+
+	// projectConfig is the declared Project config when the resolved Project is
+	// provisioned (§3.5.2), or nil for an implicit (unprovisioned) Project. It
+	// drives policy/lockdown enforcement.
+	projectConfig *ProjectConfig
 
 	// Session memberships: sessionName -> instance (§6.1)
 	sessions map[string]string
@@ -58,7 +63,7 @@ func NewClient(hub *Server, conn *websocket.Conn) *Client {
 		conn:         conn,
 		send:         make(chan []byte, 256),
 		hub:          hub,
-		namespace:    DefaultNamespace,
+		project:      DefaultProject,
 		sessions:     make(map[string]string),
 		topics:       make(map[string]map[string]bool),
 		publishers:   make(map[string]map[string]bool),
