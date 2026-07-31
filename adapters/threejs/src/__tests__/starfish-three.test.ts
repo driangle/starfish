@@ -1,89 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StarfishThree } from "../starfish-three.js";
-import { Observable, EventStream } from "@driangle/starfish-client";
-import type { StarfishFrame, DataResult, PoolMatchedEvent } from "@driangle/starfish-client";
-
-function createMockClient() {
-  const connection$ = new Observable<string>("disconnected");
-  const presence$ = new Observable<Map<string, any>>(new Map());
-  const changed$ = new EventStream<DataResult>();
-  const clients$ = new Observable<any[]>([]);
-  const peers$ = new Observable<any[]>([]);
-  const presence = { set: vi.fn(), clear: vi.fn() } as any;
-
-  const topicStreams = new Map<string, EventStream<StarfishFrame>>();
-  const keyStreams = new Map<string, EventStream<DataResult>>();
-  const poolMatched$ = new EventStream<PoolMatchedEvent>();
-
-  return {
-    connection$,
-    presence$,
-    changed$,
-    clients$,
-    peers$,
-    presence,
-    clientId: "test-client-id",
-    connect: vi.fn(async () => {
-      connection$.set("connected");
-    }),
-    disconnect: vi.fn(async () => {
-      connection$.set("disconnected");
-    }),
-    join: vi.fn(async () => ({})),
-    leave: vi.fn(async () => {}),
-    subscribe: vi.fn(async () => ({})),
-    unsubscribe: vi.fn(async () => {}),
-    publish: vi.fn(),
-    topic$: vi.fn((topic: string) => {
-      if (!topicStreams.has(topic)) topicStreams.set(topic, new EventStream());
-      return topicStreams.get(topic)!;
-    }),
-    send: vi.fn(),
-    broadcast: vi.fn(),
-    save: vi.fn(async () => ({ key: "", scope: "session", data: null, version: 1 })),
-    get: vi.fn(async () => ({ key: "", scope: "session", data: null, version: 1 })),
-    key$: vi.fn((key: string) => {
-      if (!keyStreams.has(key)) keyStreams.set(key, new EventStream());
-      return keyStreams.get(key)!;
-    }),
-    on: vi.fn(() => () => {}),
-    pool: {
-      enter: vi.fn(async () => ({})),
-      leave: vi.fn(),
-      matched$: poolMatched$,
-    },
-    _topicStreams: topicStreams,
-    _keyStreams: keyStreams,
-    _poolMatched$: poolMatched$,
-  };
-}
-
-function createStarfishThree(mockClient: ReturnType<typeof createMockClient>) {
-  const sf = new StarfishThree({ url: "ws://test", session: "test-session" });
-  (sf as any).client = mockClient;
-  (sf as any).subscriptions = [];
-  (sf as any).subscriptions.push(
-    mockClient.connection$.subscribe((state: string) => {
-      (sf as any)._connected = state === "connected";
-    }),
-  );
-  (sf as any).subscriptions.push(
-    mockClient.presence$.subscribe((presenceMap: Map<string, any>) => {
-      (sf as any)._peers = (sf as any).peerManager.update(presenceMap, mockClient.clientId);
-    }),
-  );
-  (sf as any).subscriptions.push(
-    mockClient.changed$.subscribe((result: DataResult) => {
-      if (result.scope === "session") {
-        (sf as any).sharedCache.set(result.key, result.data);
-      }
-    }),
-  );
-  return sf;
-}
+import { createMockClient, createStarfishThree, type MockClient } from "./support.js";
 
 describe("StarfishThree", () => {
-  let mockClient: ReturnType<typeof createMockClient>;
+  let mockClient: MockClient;
   let sf: StarfishThree;
 
   beforeEach(() => {
@@ -144,11 +64,48 @@ describe("StarfishThree", () => {
     });
 
     it("throttles rapid calls", async () => {
-      await sf.start();
-      sf.setPresence({ pos: [1, 0, 0] });
-      sf.setPresence({ pos: [2, 0, 0] });
-      sf.setPresence({ pos: [3, 0, 0] });
+      const throttled = new StarfishThree({
+        url: "ws://test",
+        session: "s",
+        presence: { throttleMs: 1000 },
+      });
+      (throttled as any).client = mockClient;
+      (throttled as any)._connected = true;
+
+      await throttled.start();
+      throttled.setPresence({ pos: [1, 0, 0] });
+      throttled.setPresence({ pos: [2, 0, 0] });
+      throttled.setPresence({ pos: [3, 0, 0] });
+
       expect(mockClient.presence.set).toHaveBeenCalledTimes(1);
+      expect(mockClient.presence.set).toHaveBeenCalledWith({ pos: [1, 0, 0] });
+    });
+
+    it("flushes the final dropped value when the window elapses (trailing edge)", async () => {
+      vi.useFakeTimers();
+      try {
+        const throttled = new StarfishThree({
+          url: "ws://test",
+          session: "s",
+          presence: { throttleMs: 1000 },
+        });
+        (throttled as any).client = mockClient;
+        (throttled as any)._connected = true;
+
+        throttled.setPresence({ pos: [1, 0, 0] }); // leading edge — sent
+        throttled.setPresence({ pos: [2, 0, 0] }); // dropped, becomes pending
+        throttled.setPresence({ pos: [3, 0, 0] }); // dropped, replaces pending
+
+        expect(mockClient.presence.set).toHaveBeenCalledTimes(1);
+        expect(mockClient.presence.set).toHaveBeenCalledWith({ pos: [1, 0, 0] });
+
+        vi.advanceTimersByTime(1000);
+
+        expect(mockClient.presence.set).toHaveBeenCalledTimes(2);
+        expect(mockClient.presence.set).toHaveBeenLastCalledWith({ pos: [3, 0, 0] });
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
@@ -201,41 +158,6 @@ describe("StarfishThree", () => {
     });
   });
 
-  describe("shared data", () => {
-    it("setShared saves session-scoped data", async () => {
-      await sf.start();
-      await sf.setShared("scene", { objects: [] });
-
-      expect(mockClient.save).toHaveBeenCalledWith({
-        key: "scene",
-        scope: "session",
-        op: "replace",
-        data: { objects: [] },
-      });
-    });
-
-    it("getShared returns cached data", async () => {
-      await sf.start();
-      mockClient.changed$.emit({ key: "bg", scope: "session", data: "#fff", version: 1 });
-      expect(sf.getShared("bg")).toBe("#fff");
-    });
-
-    it("onShared watches key changes", async () => {
-      await sf.start();
-      const cb = vi.fn();
-      sf.onShared("bg", cb);
-
-      mockClient._keyStreams.get("bg")!.emit({
-        key: "bg",
-        scope: "session",
-        data: "blue",
-        version: 1,
-      });
-
-      expect(cb).toHaveBeenCalledWith("blue");
-    });
-  });
-
   describe("messaging", () => {
     it("sendTo delegates to client.send", async () => {
       await sf.start();
@@ -253,95 +175,6 @@ describe("StarfishThree", () => {
   describe("clientId", () => {
     it("returns client id from underlying client", () => {
       expect(sf.clientId).toBe("test-client-id");
-    });
-  });
-
-  describe("joinPool", () => {
-    it("calls client.pool.enter with defaults and provided options", async () => {
-      await sf.start();
-      await sf.joinPool("lobby", {}, vi.fn());
-
-      expect(mockClient.pool.enter).toHaveBeenCalledWith("lobby", {
-        create: true,
-        groupSize: 2,
-        mode: "auto",
-      });
-    });
-
-    it("passes custom groupSize and mode", async () => {
-      await sf.start();
-      await sf.joinPool(
-        "lobby",
-        { groupSize: 4, mode: "claim", attributes: { level: 5 } },
-        vi.fn(),
-      );
-
-      expect(mockClient.pool.enter).toHaveBeenCalledWith("lobby", {
-        create: true,
-        groupSize: 4,
-        mode: "claim",
-        attributes: { level: 5 },
-      });
-    });
-
-    it("invokes onMatch when the SDK fires a matched event", async () => {
-      await sf.start();
-      const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
-
-      mockClient._poolMatched$.emit({
-        pool: "lobby",
-        session: "session-123",
-        peers: [{ id: "peer-1" }, { id: "peer-2" }],
-      });
-
-      expect(onMatch).toHaveBeenCalledWith({
-        pool: "lobby",
-        peers: ["peer-1", "peer-2"],
-        session: "session-123",
-      });
-    });
-
-    it("ignores matched events for other pools", async () => {
-      await sf.start();
-      const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
-
-      mockClient._poolMatched$.emit({
-        pool: "other-pool",
-        session: "session-456",
-        peers: [{ id: "peer-3" }],
-      });
-
-      expect(onMatch).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("leavePool", () => {
-    it("calls client.pool.leave", async () => {
-      await sf.start();
-      await sf.leavePool("lobby");
-
-      expect(mockClient.pool.leave).toHaveBeenCalledWith("lobby");
-    });
-  });
-
-  describe("pool cleanup on stop", () => {
-    it("removes pool subscriptions when stop is called", async () => {
-      await sf.start();
-      const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
-
-      await sf.stop();
-
-      // Emit after stop — callback should not fire
-      mockClient._poolMatched$.emit({
-        pool: "lobby",
-        session: "session-789",
-        peers: [{ id: "peer-4" }],
-      });
-
-      expect(onMatch).not.toHaveBeenCalled();
     });
   });
 });
