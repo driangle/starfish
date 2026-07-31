@@ -74,10 +74,13 @@ const sf = starfishThree({
   media: { three: THREE }, // inject THREE so the adapter can build VideoTextures
 });
 
+// `sf.media` is null unless media was enabled; it is here, so grab the handle once.
+const media = sf.media;
+
 // Remote streams arrive as ready-to-use VideoTextures. Put each on a cube, and
 // dispose it when the peer leaves.
-sf.media.onRemoteTexture((rt) => addScreen(rt.peerId, rt.texture));
-sf.media.onRemoteTextureEnded((rt) => removeScreen(rt.peerId));
+media.onRemoteTexture((rt) => addScreen(rt.peerId, rt.texture));
+media.onRemoteTextureEnded((rt) => removeScreen(rt.peerId));
 
 // Grab the webcam, preview it locally on our own cube, and share the stream.
 // The adapter auto-links an RTC connection to each peer, so one share reaches all.
@@ -93,7 +96,7 @@ async function startCameraAndShare() {
   await video.play().catch(() => {});
   addScreen("self", new THREE.VideoTexture(video));
 
-  sf.media.share(stream);
+  media.share(stream);
 }
 
 sf.start().then(startCameraAndShare);
@@ -117,7 +120,7 @@ function animate() {
   for (const mesh of screens.values()) mesh.rotation.y += 0.01;
 
   statusDot.style.background = sf.connected ? "#39d353" : "#f85149";
-  const remotes = sf.media.remoteTextures().length;
+  const remotes = media.remoteTextures().length;
   statusText.textContent = remotes + " remote peer" + (remotes === 1 ? "" : "s");
 
   renderer.render(scene, camera);

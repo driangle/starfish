@@ -1,4 +1,4 @@
-import { StarfishClient, type StarfishFrame, type Unsubscribe } from "@driangle/starfish-client";
+import { StarfishClient, type Unsubscribe } from "@driangle/starfish-client";
 import type { StarfishThreeOptions, Peer, PoolOptions, PoolMatchCallback } from "./types.js";
 import { PeerManager } from "./peer-manager.js";
 import { StarfishMedia } from "./media.js";
@@ -6,23 +6,26 @@ import { resolveRtcOptions } from "./rtc-options.js";
 import { PresenceThrottle } from "./presence-throttle.js";
 import { SharedData } from "./shared-data.js";
 import { PoolManager } from "./pool-manager.js";
+import { TopicRouter } from "./topic-router.js";
 
 const DEFAULT_THROTTLE_MS = 50;
 
+/**
+ * Starfish adapter for Three.js scenes. Only {@link on}/{@link onShared} may run
+ * before {@link start} (buffered); other verbs need `await sf.start()` first.
+ */
 export class StarfishThree {
   readonly client: StarfishClient;
   private readonly options: StarfishThreeOptions;
   private peerManager: PeerManager;
   private _peers: Peer[] = [];
   private _connected = false;
+  private started = false;
   private subscriptions: Unsubscribe[] = [];
-  private pendingSubscriptions: Array<{
-    topic: string;
-    cb: (payload: any, from: string) => void;
-  }> = [];
   private readonly presence: PresenceThrottle;
   private readonly shared: SharedData;
   private readonly pools: PoolManager;
+  private readonly topics: TopicRouter;
   private readonly _media: StarfishMedia | null;
 
   constructor(options: StarfishThreeOptions) {
@@ -50,6 +53,7 @@ export class StarfishThree {
       () => this._connected,
     );
     this.pools = new PoolManager(() => this.client);
+    this.topics = new TopicRouter(() => this.client);
 
     this.subscriptions.push(
       this.client.connection$.subscribe((state) => {
@@ -64,84 +68,82 @@ export class StarfishThree {
     );
   }
 
+  /** Connect, join the session, and attach buffered subscriptions. Idempotent. */
   async start(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
     await this.client.connect();
     await this.client.join(this.options.session);
     this.shared.start();
-
-    for (const { topic, cb } of this.pendingSubscriptions) {
-      await this.subscribeInternal(topic, cb);
-    }
-    this.pendingSubscriptions = [];
+    this.topics.start();
     this._media?.start();
   }
 
+  /** Tear down every subscription and disconnect. */
   async stop(): Promise<void> {
     this._media?.stop();
     this.presence.stop();
     this.shared.stop();
     this.pools.stop();
+    this.topics.stop();
     this.peerManager.dispose();
     this._peers = [];
-    for (const unsub of this.subscriptions) {
-      unsub();
-    }
+    for (const unsub of this.subscriptions) unsub();
     this.subscriptions = [];
+    this.started = false;
     await this.client.disconnect();
   }
 
-  /** The realtime media plane. Throws unless `media` was enabled in the options. */
-  get media(): StarfishMedia {
-    if (!this._media) throw new Error("Media not enabled — pass `media: true` to starfishThree().");
+  /** The realtime media plane, or `null` when `media` was not enabled. */
+  get media(): StarfishMedia | null {
     return this._media;
   }
 
+  /** Whether the realtime media plane is available (`media` was enabled). */
+  get hasMedia(): boolean {
+    return this._media !== null;
+  }
+
+  /** Whether the client is currently connected (poll this in the render loop). */
   get connected(): boolean {
     return this._connected;
   }
 
+  /** This client's id, or `null` before the first connection. */
   get clientId(): string | null {
     return this.client.clientId;
   }
 
+  /** A snapshot of the other clients in the session. */
   get peers(): Peer[] {
-    return this._peers;
+    return [...this._peers];
   }
 
+  /** Run `fn` for each peer currently in the session. */
   eachPeer(fn: (peer: Peer) => void): void {
-    for (const peer of this._peers) {
-      fn(peer);
-    }
+    for (const peer of this._peers) fn(peer);
   }
 
+  /** Broadcast your presence (throttled). Requires a started client. */
   setPresence(data: Record<string, unknown>): void {
     this.presence.set(data);
   }
 
-  on(topic: string, cb: (payload: any, from: string) => void): void {
-    if (!this._connected) {
-      this.pendingSubscriptions.push({ topic, cb });
-      return;
-    }
-    this.subscribeInternal(topic, cb);
+  /**
+   * Subscribe to a topic (buffered until {@link start}). Returns an unsubscribe
+   * that detaches just this callback. Optionally type the payload: `on<Move>(…)`.
+   */
+  on<T = unknown>(topic: string, cb: (payload: T, from: string) => void): Unsubscribe {
+    return this.topics.on(topic, cb as (payload: unknown, from: string) => void);
   }
 
-  private async subscribeInternal(
-    topic: string,
-    cb: (payload: any, from: string) => void,
-  ): Promise<void> {
-    await this.client.subscribe(topic);
-    const unsub = this.client.topic$(topic).subscribe((frame: StarfishFrame) => {
-      cb(frame.payload, frame.header.from ?? "");
-    });
-    this.subscriptions.push(unsub);
-  }
-
-  emit(topic: string, payload: any): void {
+  /** Publish to a topic (reliable). Requires a started client. */
+  emit(topic: string, payload: unknown): void {
     this.client.publish(topic, payload);
   }
 
-  stream(topic: string, payload: any): void {
+  /** Publish to a topic over unreliable RTC — ideal for high-frequency pose data. */
+  stream(topic: string, payload: unknown): void {
     this.client.publish(topic, payload, {
       delivery: {
         reliability: "unreliable",
@@ -151,31 +153,45 @@ export class StarfishThree {
     });
   }
 
+  /** Replace a session-scoped shared value (whole-value replace, not merge). */
   async setShared(key: string, data: unknown): Promise<void> {
     await this.client.save({ key, scope: "session", op: "replace", data });
   }
 
+  /** Read a session-scoped shared value (cached; hydrated on first access). */
   getShared(key: string): unknown {
     return this.shared.get(key);
   }
 
-  onShared(key: string, cb: (data: unknown) => void): void {
-    this.shared.watch(key, cb);
+  /**
+   * Watch a session-scoped shared value (buffered until {@link start}). Returns
+   * an unsubscribe that detaches just this watcher.
+   */
+  onShared(key: string, cb: (data: unknown) => void): Unsubscribe {
+    return this.shared.watch(key, cb);
   }
 
-  async joinPool(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
+  /** Enter a matchmaking pool and react to matches. Requires a started client. */
+  async joinPool(
+    pool: string,
+    onMatch: PoolMatchCallback,
+    options: PoolOptions = {},
+  ): Promise<void> {
     await this.pools.join(pool, options, onMatch);
   }
 
-  async leavePool(pool: string): Promise<void> {
+  /** Leave a matchmaking pool and detach its match subscription. */
+  leavePool(pool: string): void {
     this.pools.leave(pool);
   }
 
-  sendTo(peerId: string, payload: any): void {
+  /** Send a payload to a single peer. Requires a started client. */
+  sendTo(peerId: string, payload: unknown): void {
     this.client.send(peerId, payload);
   }
 
-  broadcast(payload: any): void {
+  /** Send a payload to every peer in the session. Requires a started client. */
+  broadcast(payload: unknown): void {
     this.client.broadcast(payload);
   }
 }

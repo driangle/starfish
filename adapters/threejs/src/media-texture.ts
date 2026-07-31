@@ -1,13 +1,25 @@
 import type { MediaStreamLike } from "@driangle/starfish-client";
 
 /**
+ * A minimal structural view of `THREE.VideoTexture` — just the members this
+ * adapter and its callers touch, plus the `isVideoTexture` marker. A real
+ * `THREE.VideoTexture` is assignable to this, so the seam stays decoupled from
+ * `three` while `texture` reads as a texture (not `unknown`) at call sites.
+ */
+export interface VideoTextureLike {
+  readonly isVideoTexture: boolean;
+  needsUpdate: boolean;
+  dispose(): void;
+}
+
+/**
  * The `THREE` seam this adapter actually needs: a `VideoTexture` constructor.
  * Passing the namespace in (rather than importing `three`) keeps the adapter
  * framework-decoupled and unit-testable without a WebGL stack — mirroring how
  * the p5.js adapter avoids importing `p5`.
  */
 export interface ThreeLike {
-  VideoTexture: new (video: unknown) => unknown;
+  VideoTexture: new (video: HTMLVideoElement) => VideoTextureLike;
 }
 
 /**
@@ -17,11 +29,14 @@ export interface ThreeLike {
  */
 export interface RemoteTextureHandle {
   /** The `THREE.VideoTexture` — assign it to `material.map`. */
-  texture: unknown;
-  /** The backing `<video>` element (raw DOM node). */
-  video: unknown;
-  /** Stop playback, drop the stream, dispose the texture, and detach the video. */
-  remove(): void;
+  texture: VideoTextureLike;
+  /** The backing `<video>` element. */
+  video: HTMLVideoElement;
+  /**
+   * Stop playback, drop the stream, dispose the texture, and detach the video.
+   * Named `dispose` to match Three's resource-cleanup idiom.
+   */
+  dispose(): void;
 }
 
 /** Builds a {@link RemoteTextureHandle} for an inbound stream. */
@@ -62,11 +77,11 @@ export function videoTextureFactory(three?: ThreeLike): RemoteTextureFactory {
     return {
       texture,
       video,
-      remove() {
+      dispose() {
         video.pause?.();
         (video as unknown as { srcObject: unknown }).srcObject = null;
         video.remove?.();
-        (texture as { dispose?: () => void }).dispose?.();
+        texture.dispose();
       },
     };
   };

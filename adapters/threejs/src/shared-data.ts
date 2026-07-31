@@ -54,7 +54,7 @@ export class SharedData {
     return this.cache.get(key);
   }
 
-  watch(key: string, cb: SharedWatcher): void {
+  watch(key: string, cb: SharedWatcher): Unsubscribe {
     const unsub = this.getClient()
       .key$(key)
       .subscribe((result) => {
@@ -63,6 +63,13 @@ export class SharedData {
     this.subscriptions.push(unsub);
     if (this.isConnected()) this.deliverInitial(key, cb);
     else this.pendingWatchers.push({ key, cb });
+
+    return () => {
+      unsub();
+      const i = this.subscriptions.indexOf(unsub);
+      if (i >= 0) this.subscriptions.splice(i, 1);
+      this.pendingWatchers = this.pendingWatchers.filter((w) => w.cb !== cb);
+    };
   }
 
   /** Deliver the value a key already holds server-side to a fresh watcher. */

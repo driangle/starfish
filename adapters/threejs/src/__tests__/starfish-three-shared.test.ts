@@ -46,6 +46,22 @@ describe("StarfishThree shared data", () => {
     expect(cb).toHaveBeenCalledWith("blue");
   });
 
+  it("onShared returns an unsubscribe that detaches the watcher", async () => {
+    await sf.start();
+    const cb = vi.fn();
+    const off = sf.onShared("bg", cb);
+
+    off();
+    mockClient._keyStreams.get("bg")!.emit({
+      key: "bg",
+      scope: "session",
+      data: "blue",
+      version: 1,
+    });
+
+    expect(cb).not.toHaveBeenCalled();
+  });
+
   it("getShared hydrates keys that existed before join", async () => {
     mockClient.get.mockResolvedValue({
       key: "bg",

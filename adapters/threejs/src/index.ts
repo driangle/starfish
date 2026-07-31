@@ -1,9 +1,12 @@
 export { starfishThree } from "./factory.js";
 export { StarfishThree } from "./starfish-three.js";
-export { PeerManager } from "./peer-manager.js";
 export { StarfishMedia } from "./media.js";
-export { videoTextureFactory, applyVideoTexture } from "./media-texture.js";
-export type { ThreeLike, RemoteTextureFactory, RemoteTextureHandle } from "./media-texture.js";
+export type {
+  ThreeLike,
+  VideoTextureLike,
+  RemoteTextureFactory,
+  RemoteTextureHandle,
+} from "./media-texture.js";
 export type {
   StarfishThreeOptions,
   Peer,
@@ -12,5 +15,9 @@ export type {
   PoolOptions,
   PoolMatchCallback,
   MediaOptions,
+  IceServer,
   RemoteTexture,
 } from "./types.js";
+// SDK types that appear in this adapter's own public signatures, re-exported so
+// consumers can name them without importing `@driangle/starfish-client` directly.
+export type { ShareOptions, Publication, MediaStreamLike } from "@driangle/starfish-client";

@@ -40,8 +40,8 @@ function fakeTextureFactory(): RemoteTextureFactory & { removed: string[] } {
   const factory = ((s: MediaStreamLike) => ({
     texture: { kind: "videoTexture", id: s.id },
     video: { kind: "video", id: s.id },
-    remove: () => removed.push(s.id),
-  })) as RemoteTextureFactory & { removed: string[] };
+    dispose: () => removed.push(s.id),
+  })) as unknown as RemoteTextureFactory & { removed: string[] };
   factory.removed = removed;
   return factory;
 }

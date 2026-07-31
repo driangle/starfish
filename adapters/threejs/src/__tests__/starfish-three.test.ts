@@ -177,4 +177,76 @@ describe("StarfishThree", () => {
       expect(sf.clientId).toBe("test-client-id");
     });
   });
+
+  describe("on unsubscribe / de-dupe", () => {
+    const frame = (topic: string, payload: unknown) => ({
+      header: {
+        id: "msg",
+        resource: "topic",
+        method: "message",
+        kind: "event",
+        topic,
+        from: "peer-1",
+      },
+      payload,
+    });
+
+    it("returns an unsubscribe that detaches just that callback", async () => {
+      await sf.start();
+      const cb = vi.fn();
+      const off = sf.on("moves", cb);
+      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("moves"));
+
+      off();
+      mockClient._topicStreams.get("moves")!.emit(frame("moves", { dx: 1 }) as never);
+
+      expect(cb).not.toHaveBeenCalled();
+    });
+
+    it("subscribes a topic once at the SDK level no matter how many callbacks", async () => {
+      await sf.start();
+      const a = vi.fn();
+      const b = vi.fn();
+      sf.on("moves", a);
+      sf.on("moves", b);
+      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("moves"));
+
+      const movesCalls = mockClient.subscribe.mock.calls.filter((c) => c[0] === "moves");
+      expect(movesCalls).toHaveLength(1);
+
+      mockClient._topicStreams.get("moves")!.emit(frame("moves", { dx: 2 }) as never);
+      expect(a).toHaveBeenCalledWith({ dx: 2 }, "peer-1");
+      expect(b).toHaveBeenCalledWith({ dx: 2 }, "peer-1");
+    });
+  });
+
+  describe("peers snapshot", () => {
+    it("returns a copy, not the live internal array", async () => {
+      await sf.start();
+      mockClient.presence$.set(new Map([["peer-1", { name: "A" }]]));
+
+      const snapshot = sf.peers;
+      snapshot.push({ id: "hacker", presence: {} } as never);
+
+      expect(sf.peers).toHaveLength(1);
+      expect(sf.peers[0].id).toBe("peer-1");
+    });
+  });
+
+  describe("start idempotency", () => {
+    it("a second start() does not reconnect or re-join", async () => {
+      await sf.start();
+      await sf.start();
+
+      expect(mockClient.connect).toHaveBeenCalledTimes(1);
+      expect(mockClient.join).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("media getter", () => {
+    it("is null and hasMedia is false when media is disabled", () => {
+      expect(sf.media).toBeNull();
+      expect(sf.hasMedia).toBe(false);
+    });
+  });
 });

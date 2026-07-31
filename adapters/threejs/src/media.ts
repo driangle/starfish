@@ -61,7 +61,7 @@ export class StarfishMedia {
     this.autoConnect = typeof opts.media === "object" ? (opts.media.autoConnect ?? true) : true;
   }
 
-  /** Wire up inbound streams and (optionally) peer auto-linking. Called by `start()`. */
+  /** Wire up inbound streams and peer auto-linking. @internal Driven by `StarfishThree.start()`. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -72,11 +72,11 @@ export class StarfishMedia {
     }
   }
 
-  /** Tear down subscriptions and dispose every remote texture and `<video>`. */
+  /** Tear down subscriptions and dispose every texture. @internal Driven by `StarfishThree.stop()`. */
   stop(): void {
     for (const unsub of this.subscriptions) unsub();
     this.subscriptions = [];
-    for (const { handle } of this.entries.values()) handle.remove();
+    for (const { handle } of this.entries.values()) handle.dispose();
     this.entries.clear();
     this.linked.clear();
     this.started = false;
@@ -175,7 +175,7 @@ export class StarfishMedia {
     const entry = this.entries.get(rs.stream.id);
     if (!entry) return;
     this.entries.delete(rs.stream.id);
-    entry.handle.remove();
+    entry.handle.dispose();
     for (const cb of this.removedCbs) cb(entry.texture);
   }
 

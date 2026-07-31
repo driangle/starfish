@@ -119,7 +119,7 @@ function onMatch(match) {
 }
 
 sf.start().then(() => {
-  sf.joinPool("distant-touch", {}, onMatch);
+  sf.joinPool("distant-touch", onMatch);
 });
 
 // ---------------------------------------------------------------------------

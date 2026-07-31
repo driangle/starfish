@@ -14,7 +14,7 @@ describe("StarfishThree pools", () => {
   describe("joinPool", () => {
     it("calls client.pool.enter with defaults and provided options", async () => {
       await sf.start();
-      await sf.joinPool("lobby", {}, vi.fn());
+      await sf.joinPool("lobby", vi.fn());
 
       expect(mockClient.pool.enter).toHaveBeenCalledWith("lobby", {
         create: true,
@@ -25,11 +25,11 @@ describe("StarfishThree pools", () => {
 
     it("passes custom groupSize and mode", async () => {
       await sf.start();
-      await sf.joinPool(
-        "lobby",
-        { groupSize: 4, mode: "claim", attributes: { level: 5 } },
-        vi.fn(),
-      );
+      await sf.joinPool("lobby", vi.fn(), {
+        groupSize: 4,
+        mode: "claim",
+        attributes: { level: 5 },
+      });
 
       expect(mockClient.pool.enter).toHaveBeenCalledWith("lobby", {
         create: true,
@@ -42,7 +42,7 @@ describe("StarfishThree pools", () => {
     it("invokes onMatch when the SDK fires a matched event", async () => {
       await sf.start();
       const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
 
       mockClient._poolMatched$.emit({
         pool: "lobby",
@@ -60,7 +60,7 @@ describe("StarfishThree pools", () => {
     it("ignores matched events for other pools", async () => {
       await sf.start();
       const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
 
       mockClient._poolMatched$.emit({
         pool: "other-pool",
@@ -83,7 +83,7 @@ describe("StarfishThree pools", () => {
     it("detaches its own match subscription so onMatch stops firing", async () => {
       await sf.start();
       const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
 
       await sf.leavePool("lobby");
 
@@ -100,8 +100,8 @@ describe("StarfishThree pools", () => {
       await sf.start();
       const lobbyMatch = vi.fn();
       const arenaMatch = vi.fn();
-      await sf.joinPool("lobby", {}, lobbyMatch);
-      await sf.joinPool("arena", {}, arenaMatch);
+      await sf.joinPool("lobby", lobbyMatch);
+      await sf.joinPool("arena", arenaMatch);
 
       await sf.leavePool("lobby");
 
@@ -121,8 +121,8 @@ describe("StarfishThree pools", () => {
       await sf.start();
       const onMatch = vi.fn();
 
-      await sf.joinPool("lobby", {}, onMatch);
-      await sf.joinPool("lobby", {}, onMatch); // duplicate — should be a no-op
+      await sf.joinPool("lobby", onMatch);
+      await sf.joinPool("lobby", onMatch); // duplicate — should be a no-op
 
       expect(mockClient.pool.enter).toHaveBeenCalledTimes(1);
 
@@ -139,9 +139,9 @@ describe("StarfishThree pools", () => {
       await sf.start();
       const onMatch = vi.fn();
 
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
       await sf.leavePool("lobby");
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
 
       expect(mockClient.pool.enter).toHaveBeenCalledTimes(2);
 
@@ -159,7 +159,7 @@ describe("StarfishThree pools", () => {
     it("removes pool subscriptions when stop is called", async () => {
       await sf.start();
       const onMatch = vi.fn();
-      await sf.joinPool("lobby", {}, onMatch);
+      await sf.joinPool("lobby", onMatch);
 
       await sf.stop();
 
