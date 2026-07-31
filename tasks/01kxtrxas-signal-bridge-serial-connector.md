@@ -2,7 +2,7 @@
 title: "Signal bridge: Serial connector"
 id: "01kxtrxas"
 status: pending
-priority: medium
+priority: low
 type: feature
 tags: ["bridge", "serial"]
 parent: "01kxfmdyt"

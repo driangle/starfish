@@ -2,7 +2,7 @@
 title: "Signal bridge: MQTT connector"
 id: "01kxtrwyy"
 status: pending
-priority: medium
+priority: low
 type: feature
 tags: ["bridge", "mqtt"]
 parent: "01kxfmdyt"

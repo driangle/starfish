@@ -2,7 +2,7 @@
 title: "Signal bridge: DMX/Art-Net connector"
 id: "01kxtrx3v"
 status: pending
-priority: medium
+priority: low
 type: feature
 tags: ["bridge", "dmx"]
 parent: "01kxfmdyt"
