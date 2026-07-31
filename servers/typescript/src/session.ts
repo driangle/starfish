@@ -5,13 +5,13 @@ import { PresenceThrottle } from "./presence.js";
 import { DataStore } from "./data_store.js";
 
 export type SessionIdentity = {
-  namespace: string;
+  project: string;
   name: string;
   instance: string;
 };
 
 export class Session {
-  readonly namespace: string;
+  readonly project: string;
   readonly name: string;
   readonly instance: string;
   readonly data = new DataStore();
@@ -22,7 +22,7 @@ export class Session {
   private presenceData = new Map<string, unknown>();
 
   constructor(identity: SessionIdentity, hub: StarfishServer) {
-    this.namespace = identity.namespace;
+    this.project = identity.project;
     this.name = identity.name;
     this.instance = identity.instance;
     this.presence = new PresenceThrottle(this, hub);

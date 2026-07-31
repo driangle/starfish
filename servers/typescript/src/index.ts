@@ -10,7 +10,9 @@ export { parseTo, includeSelf, requireAck } from "./types.js";
 export {
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
-  ERR_NAMESPACE_FORBIDDEN,
+  ERR_PROJECT_FORBIDDEN,
+  ERR_PROJECT_NOT_FOUND,
+  ERR_PROJECT_LOCKDOWN,
   ERR_SESSION_NOT_FOUND,
   ERR_SESSION_AMBIGUOUS_INSTANCE,
   ERR_CLIENT_NOT_FOUND,
@@ -23,12 +25,14 @@ export {
   ERR_PAYLOAD_TOO_LARGE,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_PROTOCOL_UNSUPPORTED_VERSION,
+  ERR_POOL_POLICY_NOT_FOUND,
+  ERR_POOL_POLICY_REQUIRED,
   ERR_INTERNAL_ERROR,
   createErrorFrame,
 } from "./errors.js";
 
 export {
-  DEFAULT_NAMESPACE,
+  DEFAULT_PROJECT,
   DEFAULT_INSTANCE,
   sessionKey,
   poolKey,
@@ -41,6 +45,21 @@ export type {
   AuthResult,
   HelloAuth,
 } from "./auth.js";
+
+export {
+  InMemoryProjectStore,
+  defaultPolicy,
+  findPolicy,
+} from "./project_store.js";
+export type {
+  ProjectStore,
+  ProjectConfig,
+  ProjectInput,
+  ProjectPatch,
+  ProjectKey,
+  MatchmakingPolicy,
+  CreateResult,
+} from "./project_store.js";
 
 export {
   MAX_WS_MESSAGE_SIZE,

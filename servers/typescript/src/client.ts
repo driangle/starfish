@@ -5,7 +5,8 @@ import {
   createErrorFrame,
   ERR_PROTOCOL_INVALID_FRAME,
 } from "./errors.js";
-import { DEFAULT_NAMESPACE } from "./keys.js";
+import { DEFAULT_PROJECT } from "./keys.js";
+import type { ProjectConfig } from "./project_store.js";
 
 export type ClientInfo = {
   id: string;
@@ -57,8 +58,12 @@ export class Client {
   rtcCapable = false;
   authenticated = false;
   lastActivity = Date.now();
-  /** Connection-scoped isolation namespace (§3.5), fixed at hello. */
-  namespace = DEFAULT_NAMESPACE;
+  /** Connection-scoped isolation Project (§3.5), fixed at hello. */
+  project = DEFAULT_PROJECT;
+  /** Declared Project config when the resolved Project is provisioned (§3.5.2),
+   * or `null` for an implicit (unprovisioned) Project. Drives policy/lockdown
+   * enforcement. */
+  projectConfig: ProjectConfig | null = null;
   /** Joined sessions: session name -> instance (§6.1). */
   sessions = new Map<string, string>();
   pools = new Set<string>();

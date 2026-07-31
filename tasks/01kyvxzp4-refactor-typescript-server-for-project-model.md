@@ -1,12 +1,13 @@
 ---
 id: "01kyvxzp4"
 title: "Refactor TypeScript server for the Project control-plane model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "typescript", "protocol", "control-plane", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Refactor TypeScript server for the Project control-plane model
@@ -25,30 +26,30 @@ the pool matchmaking work (`[[01kxjn8m7]]`). Blocked on the spec task.
 
 ## Tasks
 
-- [ ] Rename `namespace` → `project` in the handshake/welcome handling and in
+- [x] Rename `namespace` → `project` in the handshake/welcome handling and in
       session/pool/topic/data-store scoping keys (evolve the `01kyn79z9` code).
-- [ ] Add a **control-plane HTTP REST API** (`/admin/projects` CRUD) separate
+- [x] Add a **control-plane HTTP REST API** (`/admin/projects` CRUD) separate
       from the `wss://…/starfish` data plane: create/read/update/delete/list
       Projects, guarded by a management (admin) key via `Authorization: Bearer`.
-- [ ] Add a **Project store** abstraction (interface + in-memory default;
+- [x] Add a **Project store** abstraction (interface + in-memory default;
       pluggable for durable backends) holding Project config
       (`id`, `displayName`, `lockdown`, `keys`, `policies`).
-- [ ] Resolve Project **operating mode** on connect: undeclared id → implicit
+- [x] Resolve Project **operating mode** on connect: undeclared id → implicit
       (permissive, today's behavior); provisioned id → declared (enforced).
-- [ ] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
+- [x] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
       by `policy` name (default-policy fallback), rejecting with
       `pool.policy_required` / `pool.policy_not_found`. Reuse the existing pool
       engine for the actual matching.
-- [ ] Enforce **lockdown**: reject ad-hoc `create: true` on `session/join` and
+- [x] Enforce **lockdown**: reject ad-hoc `create: true` on `session/join` and
       `pool/enter` with `project.lockdown` when the Project sets `lockdown: true`.
-- [ ] Wire the **credential → Project** binding point (Project `keys`): when a
+- [x] Wire the **credential → Project** binding point (Project `keys`): when a
       credential maps to a Project, it is authoritative and overrides the
       client-declared `project`; mismatch → `project.forbidden`. Compose with the
       auth authenticator (`[[01ky0fjt2]]`).
-- [ ] Add/rename error codes: `project.forbidden` (was `namespace.forbidden`),
+- [x] Add/rename error codes: `project.forbidden` (was `namespace.forbidden`),
       `project.not_found`, `project.lockdown`, `pool.policy_not_found`,
       `pool.policy_required`; control-plane HTTP 401/404/409.
-- [ ] Update server unit/integration tests to the Project + policy model.
+- [x] Update server unit/integration tests to the Project + policy model.
 
 ## Acceptance Criteria
 

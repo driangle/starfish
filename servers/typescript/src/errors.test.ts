@@ -4,6 +4,9 @@ import {
   createErrorFrame,
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
+  ERR_PROJECT_FORBIDDEN,
+  ERR_PROJECT_NOT_FOUND,
+  ERR_PROJECT_LOCKDOWN,
   ERR_SESSION_NOT_FOUND,
   ERR_CLIENT_NOT_FOUND,
   ERR_TOPIC_INVALID,
@@ -15,12 +18,17 @@ import {
   ERR_PAYLOAD_TOO_LARGE,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_PROTOCOL_UNSUPPORTED_VERSION,
+  ERR_POOL_POLICY_NOT_FOUND,
+  ERR_POOL_POLICY_REQUIRED,
   ERR_INTERNAL_ERROR,
 } from "./errors.js";
 
 const ALL_CODES = [
   ERR_AUTH_REQUIRED,
   ERR_AUTH_FAILED,
+  ERR_PROJECT_FORBIDDEN,
+  ERR_PROJECT_NOT_FOUND,
+  ERR_PROJECT_LOCKDOWN,
   ERR_SESSION_NOT_FOUND,
   ERR_CLIENT_NOT_FOUND,
   ERR_TOPIC_INVALID,
@@ -32,6 +40,8 @@ const ALL_CODES = [
   ERR_PAYLOAD_TOO_LARGE,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_PROTOCOL_UNSUPPORTED_VERSION,
+  ERR_POOL_POLICY_NOT_FOUND,
+  ERR_POOL_POLICY_REQUIRED,
   ERR_INTERNAL_ERROR,
 ];
 
@@ -103,8 +113,8 @@ describe("createErrorFrame", () => {
     expect(frame.header.method).toBe("join");
   });
 
-  it("all 14 error codes produce valid messages", () => {
-    expect(ALL_CODES).toHaveLength(14);
+  it("all curated error codes produce valid messages", () => {
+    expect(ALL_CODES).toHaveLength(19);
 
     const gen = new IDGenerator();
     for (const code of ALL_CODES) {

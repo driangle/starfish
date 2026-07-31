@@ -3,7 +3,9 @@ import type { IDGenerator } from "./id.js";
 
 export const ERR_AUTH_REQUIRED = "auth.required";
 export const ERR_AUTH_FAILED = "auth.failed";
-export const ERR_NAMESPACE_FORBIDDEN = "namespace.forbidden";
+export const ERR_PROJECT_FORBIDDEN = "project.forbidden";
+export const ERR_PROJECT_NOT_FOUND = "project.not_found";
+export const ERR_PROJECT_LOCKDOWN = "project.lockdown";
 export const ERR_SESSION_NOT_FOUND = "session.not_found";
 export const ERR_SESSION_AMBIGUOUS_INSTANCE = "session.ambiguous_instance";
 export const ERR_CLIENT_NOT_FOUND = "client.not_found";
@@ -22,12 +24,16 @@ export const ERR_POOL_TARGET_NOT_FOUND = "pool.target_not_found";
 export const ERR_POOL_MODE_MISMATCH = "pool.mode_mismatch";
 export const ERR_POOL_ROLE_REQUIRED = "pool.role_required";
 export const ERR_POOL_INVALID_GROUP = "pool.invalid_group";
+export const ERR_POOL_POLICY_NOT_FOUND = "pool.policy_not_found";
+export const ERR_POOL_POLICY_REQUIRED = "pool.policy_required";
 export const ERR_INTERNAL_ERROR = "internal_error";
 
 const errorMessages: Record<string, string> = {
   [ERR_AUTH_REQUIRED]: "Authentication required.",
   [ERR_AUTH_FAILED]: "Authentication failed.",
-  [ERR_NAMESPACE_FORBIDDEN]: "Requested namespace not granted.",
+  [ERR_PROJECT_FORBIDDEN]: "Requested Project not granted.",
+  [ERR_PROJECT_NOT_FOUND]: "Referenced Project not found.",
+  [ERR_PROJECT_LOCKDOWN]: "Ad-hoc creation is not permitted in a locked-down Project.",
   [ERR_SESSION_NOT_FOUND]: "Session does not exist.",
   [ERR_SESSION_AMBIGUOUS_INSTANCE]: "Session name already joined with another instance on this connection.",
   [ERR_CLIENT_NOT_FOUND]: "Target client not found.",
@@ -46,13 +52,17 @@ const errorMessages: Record<string, string> = {
   [ERR_POOL_MODE_MISMATCH]: "Operation not allowed in this pool mode.",
   [ERR_POOL_ROLE_REQUIRED]: "Operation requires matchmaker role.",
   [ERR_POOL_INVALID_GROUP]: "Group size does not match pool groupSize.",
+  [ERR_POOL_POLICY_NOT_FOUND]: "Referenced matchmaking policy is not declared on the Project.",
+  [ERR_POOL_POLICY_REQUIRED]: "No policy named and the Project declares no default policy.",
   [ERR_INTERNAL_ERROR]: "Server internal error.",
 };
 
 const errorResources: Record<string, string> = {
   [ERR_AUTH_REQUIRED]: "client",
   [ERR_AUTH_FAILED]: "client",
-  [ERR_NAMESPACE_FORBIDDEN]: "client",
+  [ERR_PROJECT_FORBIDDEN]: "client",
+  [ERR_PROJECT_NOT_FOUND]: "client",
+  [ERR_PROJECT_LOCKDOWN]: "client",
   [ERR_SESSION_NOT_FOUND]: "session",
   [ERR_SESSION_AMBIGUOUS_INSTANCE]: "session",
   [ERR_CLIENT_NOT_FOUND]: "message",
@@ -71,6 +81,8 @@ const errorResources: Record<string, string> = {
   [ERR_POOL_MODE_MISMATCH]: "pool",
   [ERR_POOL_ROLE_REQUIRED]: "pool",
   [ERR_POOL_INVALID_GROUP]: "pool",
+  [ERR_POOL_POLICY_NOT_FOUND]: "pool",
+  [ERR_POOL_POLICY_REQUIRED]: "pool",
   [ERR_INTERNAL_ERROR]: "client",
 };
 

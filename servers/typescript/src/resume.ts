@@ -8,7 +8,7 @@ export type ResumeEntry = {
   name: string;
   role: string;
   meta: unknown;
-  namespace: string;
+  project: string;
   rtcCapable: boolean;
   /** Session name -> instance (§6.1). */
   sessions: Map<string, string>;
@@ -53,7 +53,7 @@ export class ResumeRegistry {
 
     const presence = new Map<string, unknown>();
     for (const [sessName, instance] of client.sessions) {
-      const sess = this.hub.getSession(sessName, client.namespace, instance);
+      const sess = this.hub.getSession(sessName, client.project, instance);
       if (sess) {
         const data = sess.getPresence(client.id);
         if (data !== undefined) presence.set(sessName, data);
@@ -66,7 +66,7 @@ export class ResumeRegistry {
       name: client.name,
       role: client.role,
       meta: client.meta,
-      namespace: client.namespace,
+      project: client.project,
       rtcCapable: client.rtcCapable,
       sessions: new Map(client.sessions),
       pools: new Set(client.pools),
@@ -79,7 +79,7 @@ export class ResumeRegistry {
 
     // Remove client from sessions without broadcasting
     for (const [sessName, instance] of client.sessions) {
-      const sess = this.hub.getSession(sessName, client.namespace, instance);
+      const sess = this.hub.getSession(sessName, client.project, instance);
       if (sess) sess.removeClient(client.id);
     }
     client.sessions.clear();
@@ -106,7 +106,7 @@ export class ResumeRegistry {
     this.byClient.delete(entry.clientId);
 
     for (const [sessName, instance] of entry.sessions) {
-      const sess = this.hub.getSession(sessName, entry.namespace, instance);
+      const sess = this.hub.getSession(sessName, entry.project, instance);
       if (!sess) continue;
 
       sess.broadcast({
@@ -122,18 +122,18 @@ export class ResumeRegistry {
     }
 
     for (const poolName of entry.pools) {
-      const pool = this.hub.getPool(poolName, entry.namespace);
+      const pool = this.hub.getPool(poolName, entry.project);
       if (!pool) continue;
 
       broadcastMemberLeft(this.hub, pool, entry.clientId, "timeout");
       pool.removeMember(entry.clientId);
-      if (pool.isEmpty) this.hub.removePool(poolName, entry.namespace);
+      if (pool.isEmpty) this.hub.removePool(poolName, entry.project);
     }
   }
 
   private expireClient(client: Client): void {
     for (const [sessName, instance] of client.sessions) {
-      const sess = this.hub.getSession(sessName, client.namespace, instance);
+      const sess = this.hub.getSession(sessName, client.project, instance);
       if (!sess) continue;
 
       const empty = sess.removeClient(client.id);
@@ -150,18 +150,18 @@ export class ResumeRegistry {
       });
 
       if (empty) {
-        this.hub.removeSession(sessName, client.namespace, instance);
+        this.hub.removeSession(sessName, client.project, instance);
       }
     }
     client.sessions.clear();
 
     for (const poolName of client.pools) {
-      const pool = this.hub.getPool(poolName, client.namespace);
+      const pool = this.hub.getPool(poolName, client.project);
       if (!pool) continue;
 
       broadcastMemberLeft(this.hub, pool, client.id, "left");
       pool.removeMember(client.id);
-      if (pool.isEmpty) this.hub.removePool(poolName, client.namespace);
+      if (pool.isEmpty) this.hub.removePool(poolName, client.project);
     }
     client.pools.clear();
   }

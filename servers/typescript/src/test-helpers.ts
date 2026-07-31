@@ -4,10 +4,11 @@ import { defaultConfig } from "./config.js";
 import { Session } from "./session.js";
 import { Pool, type PoolMode } from "./pool.js";
 import { ResumeRegistry } from "./resume.js";
-import { DEFAULT_INSTANCE, DEFAULT_NAMESPACE, poolKey, sessionKey } from "./keys.js";
+import { DEFAULT_INSTANCE, DEFAULT_PROJECT, poolKey, sessionKey } from "./keys.js";
 import type { StarfishFrame } from "./types.js";
 import type { Client, ClientInfo } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
+import type { ProjectConfig } from "./project_store.js";
 
 export function createTestHub(): StarfishServer {
   const config = defaultConfig();
@@ -19,6 +20,7 @@ export function createTestHub(): StarfishServer {
   const hub: Record<string, unknown> = {
     config,
     idGen,
+    store: config.projectStore,
     handler: null,
     resumes: null,
     registerClient(c: Client) {
@@ -33,43 +35,43 @@ export function createTestHub(): StarfishServer {
     getClients() {
       return clients.values();
     },
-    getSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
-      return sessions.get(sessionKey(name, namespace, instance));
+    getSession(name: string, project = DEFAULT_PROJECT, instance = DEFAULT_INSTANCE) {
+      return sessions.get(sessionKey(name, project, instance));
     },
     getSessionFor(client: Client, name: string) {
       const instance = client.sessions.get(name);
       if (instance === undefined) return undefined;
-      return sessions.get(sessionKey(name, client.namespace, instance));
+      return sessions.get(sessionKey(name, client.project, instance));
     },
-    getOrCreateSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
-      const key = sessionKey(name, namespace, instance);
+    getOrCreateSession(name: string, project = DEFAULT_PROJECT, instance = DEFAULT_INSTANCE) {
+      const key = sessionKey(name, project, instance);
       let s = sessions.get(key);
       if (s) return s;
-      s = new Session({ namespace, name, instance }, hub as unknown as StarfishServer);
+      s = new Session({ project, name, instance }, hub as unknown as StarfishServer);
       sessions.set(key, s);
       return s;
     },
-    removeSession(name: string, namespace = DEFAULT_NAMESPACE, instance = DEFAULT_INSTANCE) {
-      const key = sessionKey(name, namespace, instance);
+    removeSession(name: string, project = DEFAULT_PROJECT, instance = DEFAULT_INSTANCE) {
+      const key = sessionKey(name, project, instance);
       const s = sessions.get(key);
       if (s) {
         s.destroy();
         sessions.delete(key);
       }
     },
-    getPool(name: string, namespace = DEFAULT_NAMESPACE) {
-      return pools.get(poolKey(name, namespace));
+    getPool(name: string, project = DEFAULT_PROJECT) {
+      return pools.get(poolKey(name, project));
     },
-    getOrCreatePool(name: string, mode: PoolMode, groupSize: number, namespace = DEFAULT_NAMESPACE) {
-      const key = poolKey(name, namespace);
+    getOrCreatePool(name: string, mode: PoolMode, groupSize: number, project = DEFAULT_PROJECT) {
+      const key = poolKey(name, project);
       let p = pools.get(key);
       if (p) return p;
       p = new Pool(name, mode, groupSize);
       pools.set(key, p);
       return p;
     },
-    removePool(name: string, namespace = DEFAULT_NAMESPACE) {
-      pools.delete(poolKey(name, namespace));
+    removePool(name: string, project = DEFAULT_PROJECT) {
+      pools.delete(poolKey(name, project));
     },
     handleClientDisconnect(client: Client) {
       (hub.resumes as ResumeRegistry).store(client);
@@ -86,7 +88,8 @@ type TestClient = {
   name: string;
   role: string;
   meta: unknown;
-  namespace: string;
+  project: string;
+  projectConfig: ProjectConfig | null;
   rtcCapable: boolean;
   authenticated: boolean;
   lastActivity: number;
@@ -108,7 +111,8 @@ export function createTestClient(
     name: "",
     role: "",
     meta: undefined,
-    namespace: DEFAULT_NAMESPACE,
+    project: DEFAULT_PROJECT,
+    projectConfig: null,
     rtcCapable: false,
     authenticated: false,
     lastActivity: Date.now(),

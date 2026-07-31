@@ -3,6 +3,7 @@ import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import {
   createErrorFrame,
+  ERR_PROJECT_LOCKDOWN,
   ERR_PROTOCOL_INVALID_FRAME,
   ERR_SESSION_AMBIGUOUS_INSTANCE,
   ERR_SESSION_NOT_FOUND,
@@ -56,7 +57,7 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
     return;
   }
 
-  let session = hub.getSession(name, client.namespace, instance);
+  let session = hub.getSession(name, client.project, instance);
   if (!session) {
     if (!payload.create) {
       client.sendFrame(
@@ -64,7 +65,15 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
       );
       return;
     }
-    session = hub.getOrCreateSession(name, client.namespace, instance);
+    // Ad-hoc creation is forbidden in a lockdown Project (§3.5.2, §6.2); only
+    // sessions minted by a declared policy may be joined.
+    if (client.projectConfig?.lockdown) {
+      client.sendFrame(
+        createErrorFrame(hub.idGen, frame.header.id, ERR_PROJECT_LOCKDOWN, "session", "join"),
+      );
+      return;
+    }
+    session = hub.getOrCreateSession(name, client.project, instance);
   }
 
   const clients = session.addClient(client);
@@ -156,6 +165,6 @@ export function removeClientFromSession(
   });
 
   if (empty) {
-    hub.removeSession(sessionName, client.namespace, instance);
+    hub.removeSession(sessionName, client.project, instance);
   }
 }

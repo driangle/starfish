@@ -40,7 +40,7 @@ export function handlePoolClaim(hub: StarfishServer, client: Client, frame: Star
     broadcastMatchedMembersLeft(hub, pool, [client.id, targetId]);
     client.pools.delete(pool.name);
     hub.getClient(targetId)?.pools.delete(pool.name);
-    if (pool.isEmpty) hub.removePool(pool.name, client.namespace);
+    if (pool.isEmpty) hub.removePool(pool.name, client.project);
   } else if (pool.mode === "mutual") {
     if (pool.hasClaim(targetId, client.id)) {
       const result = pool.executeMatch([client.id, targetId], hub.idGen);
@@ -48,7 +48,7 @@ export function handlePoolClaim(hub: StarfishServer, client: Client, frame: Star
       broadcastMatchedMembersLeft(hub, pool, [client.id, targetId]);
       client.pools.delete(pool.name);
       hub.getClient(targetId)?.pools.delete(pool.name);
-      if (pool.isEmpty) hub.removePool(pool.name, client.namespace);
+      if (pool.isEmpty) hub.removePool(pool.name, client.project);
     } else {
       pool.addClaim(client.id, targetId);
       client.sendFrame({

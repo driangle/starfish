@@ -6,7 +6,7 @@ export type WelcomePayload = {
   status: string;
   version: number;
   clientId: string;
-  namespace: string;
+  project: string;
   resumed?: boolean;
   resumeToken: string;
   resumeTimeout: number;
@@ -18,7 +18,7 @@ export type WelcomePayload = {
   rtc?: { iceServers: Array<{ urls: string }> };
 };
 
-/** Build and send a `client/welcome` response. The effective namespace (§3.5)
+/** Build and send a `client/welcome` response. The effective Project (§3.5)
  * is always echoed from the connection. */
 export function sendWelcome(
   hub: StarfishServer,
@@ -32,7 +32,7 @@ export function sendWelcome(
     status: "ok",
     version,
     clientId: client.id,
-    namespace: client.namespace,
+    project: client.project,
     resumeToken: "",
     resumeTimeout: hub.config.resumeTimeoutMs,
     serverTime: now,

@@ -14,9 +14,9 @@ function hello(hub: StarfishServer, client: TC, payload: Record<string, unknown>
   });
 }
 
-/** Authenticate a client bound to a specific namespace, clearing the welcome. */
-function authNs(hub: StarfishServer, client: TC, namespace?: string): void {
-  hello(hub, client, namespace ? { namespace } : {});
+/** Authenticate a client bound to a specific Project, clearing the welcome. */
+function authNs(hub: StarfishServer, client: TC, project?: string): void {
+  hello(hub, client, project ? { project } : {});
   client.sent.length = 0;
 }
 
@@ -41,36 +41,36 @@ function errorCode(frame: StarfishFrame): string {
   return (frame.payload as { error?: { code?: string } }).error?.code ?? "";
 }
 
-describe("multi-client: welcome namespace", () => {
+describe("multi-client: welcome project", () => {
   let hub: StarfishServer;
 
   beforeEach(() => {
     hub = createTestHub();
   });
 
-  it("echoes the declared namespace in the welcome", () => {
+  it("echoes the declared project in the welcome", () => {
     const c = createTestClient(hub);
-    hello(hub, c, { namespace: "studio-42" });
-    expect((c.sent[0].payload as { namespace: string }).namespace).toBe("studio-42");
-    expect(c.namespace).toBe("studio-42");
+    hello(hub, c, { project: "studio-42" });
+    expect((c.sent[0].payload as { project: string }).project).toBe("studio-42");
+    expect(c.project).toBe("studio-42");
   });
 
-  it("defaults to \"default\" when namespace is omitted", () => {
+  it("defaults to \"default\" when project is omitted", () => {
     const c = createTestClient(hub);
     hello(hub, c);
-    expect((c.sent[0].payload as { namespace: string }).namespace).toBe("default");
-    expect(c.namespace).toBe("default");
+    expect((c.sent[0].payload as { project: string }).project).toBe("default");
+    expect(c.project).toBe("default");
   });
 });
 
-describe("multi-client: namespace isolation", () => {
+describe("multi-client: project isolation", () => {
   let hub: StarfishServer;
 
   beforeEach(() => {
     hub = createTestHub();
   });
 
-  it("isolates same-named sessions across namespaces", () => {
+  it("isolates same-named sessions across projects", () => {
     const a = createTestClient(hub);
     authNs(hub, a, "ns-a");
     const b = createTestClient(hub);
@@ -91,7 +91,7 @@ describe("multi-client: namespace isolation", () => {
     expect(hub.getSession("lobby", "ns-a")).not.toBe(hub.getSession("lobby", "ns-b"));
   });
 
-  it("merges clients that share a namespace and name", () => {
+  it("merges clients that share a project and name", () => {
     const a = createTestClient(hub);
     authNs(hub, a, "ns-a");
     const b = createTestClient(hub);
@@ -165,41 +165,41 @@ describe("multi-client: session instances", () => {
 });
 
 describe("multi-client: pluggable authenticator", () => {
-  it("lets the authenticator override the declared namespace", () => {
+  it("lets the authenticator override the declared project", () => {
     const hub = createTestHub();
     const forced: Authenticator = {
       authenticate(_req: AuthRequest): AuthResult {
-        return { ok: true, namespace: "forced" };
+        return { ok: true, project: "forced" };
       },
     };
     hub.config.authenticator = forced;
 
     const c = createTestClient(hub);
-    hello(hub, c, { namespace: "ignored" });
+    hello(hub, c, { project: "ignored" });
 
-    expect((c.sent[0].payload as { namespace: string }).namespace).toBe("forced");
-    expect(c.namespace).toBe("forced");
+    expect((c.sent[0].payload as { project: string }).project).toBe("forced");
+    expect(c.project).toBe("forced");
 
     join(hub, c, "lobby");
     expect(hub.getSession("lobby", "forced")).toBeDefined();
     expect(hub.getSession("lobby", "ignored")).toBeUndefined();
   });
 
-  it("rejects a client denied its requested namespace", () => {
+  it("rejects a client denied its requested project", () => {
     const hub = createTestHub();
     const denier: Authenticator = {
       authenticate(req: AuthRequest): AuthResult {
-        if (req.namespace === "secret") return { ok: false, code: "namespace.forbidden" };
-        return { ok: true, namespace: req.namespace };
+        if (req.project === "secret") return { ok: false, code: "project.forbidden" };
+        return { ok: true, project: req.project };
       },
     };
     hub.config.authenticator = denier;
 
     const c = createTestClient(hub);
-    hello(hub, c, { namespace: "secret" });
+    hello(hub, c, { project: "secret" });
 
     expect(status(c.sent[0])).toBe("error");
-    expect(errorCode(c.sent[0])).toBe("namespace.forbidden");
+    expect(errorCode(c.sent[0])).toBe("project.forbidden");
     expect(c.authenticated).toBe(false);
   });
 });
@@ -218,7 +218,7 @@ describe("multi-client: pool isolation", () => {
     });
   }
 
-  it("does not match members of same-named pools in different namespaces", () => {
+  it("does not match members of same-named pools in different projects", () => {
     const a = createTestClient(hub);
     authNs(hub, a, "ns-a");
     const b = createTestClient(hub);
@@ -233,7 +233,7 @@ describe("multi-client: pool isolation", () => {
     expect(hub.getPool("lobby", "ns-a")).not.toBe(hub.getPool("lobby", "ns-b"));
   });
 
-  it("matches members of the same pool in a shared namespace", () => {
+  it("matches members of the same pool in a shared project", () => {
     const a = createTestClient(hub);
     authNs(hub, a, "ns-a");
     const b = createTestClient(hub);

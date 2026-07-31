@@ -15,7 +15,7 @@ describe("Session", () => {
     const c2 = createTestClient(hub);
     c2.id = "c2";
 
-    const session = new Session({ namespace: "default", name: "room1", instance: "default" }, hub);
+    const session = new Session({ project: "default", name: "room1", instance: "default" }, hub);
     const infos = session.addClient(c1);
     expect(infos).toHaveLength(1);
     expect(infos[0].id).toBe("c1");
@@ -42,7 +42,7 @@ describe("Session", () => {
     const c2 = createTestClient(hub);
     c2.id = "c2";
 
-    const session = new Session({ namespace: "default", name: "room1", instance: "default" }, hub);
+    const session = new Session({ project: "default", name: "room1", instance: "default" }, hub);
     session.addClient(c1);
     session.addClient(c2);
 
@@ -61,7 +61,7 @@ describe("Session", () => {
     const c2 = createTestClient(hub);
     c2.id = "c2";
 
-    const session = new Session({ namespace: "default", name: "room1", instance: "default" }, hub);
+    const session = new Session({ project: "default", name: "room1", instance: "default" }, hub);
     session.addClient(c1);
     session.addClient(c2);
 

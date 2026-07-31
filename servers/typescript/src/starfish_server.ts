@@ -8,13 +8,16 @@ import { Session } from "./session.js";
 import { Pool, type PoolMode } from "./pool.js";
 import { ResumeRegistry } from "./resume.js";
 import { HeartbeatChecker } from "./heartbeat.js";
-import { DEFAULT_INSTANCE, DEFAULT_NAMESPACE, poolKey, sessionKey } from "./keys.js";
+import { DEFAULT_INSTANCE, DEFAULT_PROJECT, poolKey, sessionKey } from "./keys.js";
+import type { ProjectStore } from "./project_store.js";
+import { handleAdminRequest } from "./admin_api.js";
 
 export class StarfishServer {
   readonly config: StarfishConfig;
   readonly idGen: IDGenerator;
   readonly handler: Handler;
   readonly resumes: ResumeRegistry;
+  readonly store: ProjectStore;
 
   private clients = new Map<string, Client>();
   private sessions = new Map<string, Session>();
@@ -26,11 +29,19 @@ export class StarfishServer {
   constructor(config: StarfishConfig) {
     this.config = config;
     this.idGen = new IDGenerator();
+    this.store = config.projectStore;
     this.resumes = new ResumeRegistry(this);
     this.heartbeat = new HeartbeatChecker(this);
     this.handler = new Handler(this);
 
-    this.server = http.createServer((_req, res) => {
+    this.server = http.createServer((req, res) => {
+      const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+      // Control plane (§26): the `/admin` REST API is mounted only when a
+      // management key is configured; otherwise it stays a plain 404.
+      if (config.managementKey && url.pathname.startsWith("/admin")) {
+        handleAdminRequest(req, res, url, this.store, config.managementKey);
+        return;
+      }
       res.writeHead(404);
       res.end();
     });
@@ -55,11 +66,18 @@ export class StarfishServer {
   start(): Promise<void> {
     return new Promise((resolve) => {
       this.server.listen(this.config.port, () => {
-        console.log(`Starfish server listening on :${this.config.port}`);
+        console.log(`Starfish server listening on :${this.address()?.port ?? this.config.port}`);
         this.heartbeat.start();
         resolve();
       });
     });
+  }
+
+  /** The bound TCP address once `start()` has resolved, or `null` before then.
+   * Useful when listening on an ephemeral port (`port: 0`). */
+  address(): { port: number } | null {
+    const addr = this.server.address();
+    return addr && typeof addr === "object" ? { port: addr.port } : null;
   }
 
   registerClient(client: Client): void {
@@ -82,40 +100,40 @@ export class StarfishServer {
 
   getSession(
     name: string,
-    namespace: string = DEFAULT_NAMESPACE,
+    project: string = DEFAULT_PROJECT,
     instance: string = DEFAULT_INSTANCE,
   ): Session | undefined {
-    return this.sessions.get(sessionKey(name, namespace, instance));
+    return this.sessions.get(sessionKey(name, project, instance));
   }
 
   /** Resolve the session a client is joined to by name, using the connection's
-   * namespace and the instance recorded at join (§6.1). */
+   * Project and the instance recorded at join (§6.1). */
   getSessionFor(client: Client, name: string): Session | undefined {
     const instance = client.sessions.get(name);
     if (instance === undefined) return undefined;
-    return this.getSession(name, client.namespace, instance);
+    return this.getSession(name, client.project, instance);
   }
 
   getOrCreateSession(
     name: string,
-    namespace: string = DEFAULT_NAMESPACE,
+    project: string = DEFAULT_PROJECT,
     instance: string = DEFAULT_INSTANCE,
   ): Session {
-    const key = sessionKey(name, namespace, instance);
+    const key = sessionKey(name, project, instance);
     let session = this.sessions.get(key);
     if (session) return session;
 
-    session = new Session({ namespace, name, instance }, this);
+    session = new Session({ project, name, instance }, this);
     this.sessions.set(key, session);
     return session;
   }
 
   removeSession(
     name: string,
-    namespace: string = DEFAULT_NAMESPACE,
+    project: string = DEFAULT_PROJECT,
     instance: string = DEFAULT_INSTANCE,
   ): void {
-    const key = sessionKey(name, namespace, instance);
+    const key = sessionKey(name, project, instance);
     const session = this.sessions.get(key);
     if (session) {
       session.destroy();
@@ -123,17 +141,17 @@ export class StarfishServer {
     }
   }
 
-  getPool(name: string, namespace: string = DEFAULT_NAMESPACE): Pool | undefined {
-    return this.pools.get(poolKey(name, namespace));
+  getPool(name: string, project: string = DEFAULT_PROJECT): Pool | undefined {
+    return this.pools.get(poolKey(name, project));
   }
 
   getOrCreatePool(
     name: string,
     mode: PoolMode,
     groupSize: number,
-    namespace: string = DEFAULT_NAMESPACE,
+    project: string = DEFAULT_PROJECT,
   ): Pool {
-    const key = poolKey(name, namespace);
+    const key = poolKey(name, project);
     let pool = this.pools.get(key);
     if (pool) return pool;
 
@@ -142,8 +160,8 @@ export class StarfishServer {
     return pool;
   }
 
-  removePool(name: string, namespace: string = DEFAULT_NAMESPACE): void {
-    this.pools.delete(poolKey(name, namespace));
+  removePool(name: string, project: string = DEFAULT_PROJECT): void {
+    this.pools.delete(poolKey(name, project));
   }
 
   handleClientDisconnect(client: Client): void {
