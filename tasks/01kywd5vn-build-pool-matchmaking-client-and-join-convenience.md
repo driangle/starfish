@@ -1,13 +1,14 @@
 ---
 title: "Build pool matchmaking client and Join convenience in the Go SDK"
 id: "01kywd5vn"
-status: pending
+status: completed
 priority: high
 type: feature
 phase: multi-client
 dependencies: ["01kyvy26w"]
 tags: ["sdk", "golang", "protocol", "matchmaking"]
 created_at: "2026-07-31"
+completed_at: 2026-07-31
 ---
 
 # Build pool matchmaking client and Join convenience in the Go SDK
@@ -41,25 +42,31 @@ The Project error constants (`ErrPoolPolicyNotFound`, `ErrPoolPolicyRequired`,
 
 ## Tasks
 
-- [ ] Add a pool client (`starfish/pool.go` + supporting files) with `EnterPool`
+- [x] Add a pool client (`starfish/pool.go` + supporting files) with `EnterPool`
       supporting both the **ad-hoc/legacy** form (client supplies pool name +
       `mode`/`groupSize`/`filter`/`create`) and the **policy** form (named
       policy, or default policy when omitted). Mirror the wire payloads in
-      `sdks/typescript/src/pool-enter.ts`.
-- [ ] Emit a `pool/matched` event and maintain a member roster for claim-based
-      modes (mirror `pool-roster.ts`).
-- [ ] Add the interactive modes: `Claim`/`Accept`/`Reject` (claim/mutual/
+      `sdks/typescript/src/pool-enter.ts`. _(Go has no overloading: the ad-hoc
+      form is `Pool.Enter`, the policy form is `Pool.EnterPolicy`.)_
+- [x] Emit a `pool/matched` event and maintain a member roster for claim-based
+      modes (mirror `pool-roster.ts`). _(Callback registration `OnMatched`/
+      `OnMembersChange`/… returning `Unsubscribe`, matching the Go SDK idiom.)_
+- [x] Add the interactive modes: `Claim`/`Accept`/`Reject` (claim/mutual/
       propose) and `Assign` (delegated), reaching parity with the TS `Pool`.
-- [ ] Add a `Join(ctx, project, opts)`-style convenience that connects
+- [x] Add a `Join(ctx, project, opts)`-style convenience that connects
       (declaring the Project), enters the named-or-default policy, waits for the
       match, and auto-joins the minted session — the "join a Project, not a
       Session" ergonomic (§7.12). Policy-less join uses the Project's default
-      policy.
-- [ ] Handle the pool/Project error codes in the flow (`pool.policy_not_found`,
-      `pool.policy_required`, `project.lockdown`).
-- [ ] Unit tests for the pool client + `Join`; integration tests against the Go
-      and TS servers (mirror `[[01kxjn8r5]]`).
-- [ ] Update the Go SDK README with a pool/matchmaking + `Join` section.
+      policy. _(Named `Client.JoinProject`; `Client.Join` is the session join.)_
+- [x] Handle the pool/Project error codes in the flow (`pool.policy_not_found`,
+      `pool.policy_required`, `project.lockdown`). _(Surface unchanged from
+      `sendAndWait` as `*starfish.StarfishError`; verified E2E for
+      `pool.policy_not_found` against the TS server.)_
+- [x] Unit tests for the pool client + `Join`; integration tests against the Go
+      and TS servers (mirror `[[01kxjn8r5]]`). _(Ad-hoc auto-match verified vs.
+      the Go server; policy `EnterPolicy` + `JoinProject` + policy error verified
+      vs. the TS server with a declared default-policy Project.)_
+- [x] Update the Go SDK README with a pool/matchmaking + `Join` section.
 
 ## Acceptance Criteria
 

@@ -146,6 +146,75 @@ client.Peers()   // everyone except you
 client.Leave(ctx)
 ```
 
+## Pool matchmaking & Join
+
+A **pool** matches clients into a session (§7.3). Matchmaking precedes session
+membership, so pool operations do not require an active session — on a match the
+server mints a session name that the matched peers join. Access the matchmaking
+client via `client.Pool()`.
+
+### Enter a pool
+
+Two forms. The **ad-hoc** form names the pool and supplies its config (works in
+implicit and non-lockdown Projects):
+
+```go
+pool := client.Pool()
+
+pool.OnMatched(func(e starfish.PoolMatchedEvent) {
+	// The session is minted lazily; join it create-or-join.
+	client.Join(ctx, e.Session, &starfish.JoinOptions{Create: true})
+})
+
+pool.Enter(ctx, "lobby", &starfish.PoolEnterOptions{
+	GroupSize: 2,
+	Mode:      starfish.PoolModeAuto, // auto | claim | mutual | propose | delegated
+	Create:    true,
+})
+```
+
+The **policy-based** form references a declared matchmaking policy by name (or
+omits it for the Project's default policy); the policy owns
+`mode`/`groupSize`/`filter`:
+
+```go
+pool.EnterPolicy(ctx, &starfish.PoolPolicyEnterOptions{
+	Policy:     "duos",                          // empty uses the Project's default policy
+	Attributes: map[string]any{"language": "en"},
+})
+```
+
+### One-call Join
+
+`JoinProject` collapses connect + match + join into one call — the "join a
+Project, not a Session" ergonomic (§7.12). It connects (declaring the Project),
+enters the named-or-default policy, waits for the match, and joins the minted
+session. It awaits a match, so it is meant for `auto` policies:
+
+```go
+result, err := client.JoinProject(ctx, "studio-42", &starfish.JoinProjectOptions{
+	Policy: "duos", // empty uses the Project's default policy
+})
+// result.Clients is the roster of the matched session.
+```
+
+### Interactive modes
+
+For `claim`/`mutual`/`propose`/`delegated` pools, use `EnterPolicy` (or `Enter`)
+plus the explicit flow. The roster is available via `pool.Members()` and
+`pool.OnMembersChange`:
+
+```go
+pool.Claim(ctx, "lobby", "peer-id")   // claim / mutual
+pool.Accept(ctx, "lobby", "peer-id")  // propose
+pool.Reject(ctx, "lobby", "peer-id")  // propose
+pool.Assign(ctx, "lobby", [][]string{{"a", "b"}}) // delegated (matchmaker groups members)
+
+pool.OnProposal(func(e starfish.PoolProposalEvent) { /* someone proposed */ })
+pool.OnClaimRejected(func(e starfish.PoolClaimRejectedEvent) { /* your claim was rejected */ })
+pool.Leave(ctx, "lobby")
+```
+
 ## Topics (pub/sub)
 
 ```go

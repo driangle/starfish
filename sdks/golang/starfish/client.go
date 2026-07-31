@@ -28,6 +28,7 @@ type Client struct {
 	data      *dataManager
 	clock     *clockManager
 	rtc       *rtcManager
+	pool      *Pool
 
 	// Media is the realtime media-plane API (spec §18, RFC 0001). It is nil when
 	// RTC is not enabled, mirroring PeerConnection's nil behavior.
@@ -64,11 +65,13 @@ func NewClient(opts ClientOptions) *Client {
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
 	c.data = newDataManager(conn, idg, c.session.currentSession)
 	c.clock = newClockManager(conn, idg)
+	c.pool = newPool(conn, idg)
 
 	// Register internal frame handlers
 	bus.on(EventFilter{Resource: "session"}, c.session.handleFrame)
 	bus.on(EventFilter{Resource: "presence"}, c.presence.handleFrame)
 	bus.on(EventFilter{Resource: "topic"}, c.topics.handleFrame)
+	bus.on(EventFilter{Resource: "pool"}, c.pool.handleFrame)
 
 	if c.rtc != nil {
 		c.rtc.onFrame = c.dispatchRTCFrame
@@ -171,6 +174,7 @@ func (c *Client) Disconnect() {
 	}
 	c.conn.close()
 	c.presence.clear()
+	c.pool.clear()
 	c.setState(Disconnected)
 }
 
@@ -190,6 +194,20 @@ func (c *Client) Join(ctx context.Context, session string, opts *JoinOptions) (*
 // Leave leaves the current session.
 func (c *Client) Leave(ctx context.Context) error {
 	return c.session.leave(ctx)
+}
+
+// Pool returns the matchmaking client (§7.3). Use it to enter pools (ad-hoc or
+// policy-based), run interactive claim/assign flows, and observe matches.
+func (c *Client) Pool() *Pool {
+	return c.pool
+}
+
+// JoinProject joins a Project and lands in a session in one call (§7.12): it
+// connects (declaring project) if needed, enters the named-or-default policy,
+// waits for the match, and joins the minted session. For interactive policies,
+// use Pool().EnterPolicy plus the explicit claim/assign flow instead.
+func (c *Client) JoinProject(ctx context.Context, project string, opts *JoinProjectOptions) (*JoinResult, error) {
+	return joinProject(ctx, c, project, opts)
 }
 
 // Subscribe subscribes to a topic in the current session.
