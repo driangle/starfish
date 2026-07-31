@@ -2,7 +2,7 @@
 id: "01ky0fjtb"
 title: "Support auth credentials in the Python SDK"
 status: pending
-priority: high
+priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "py-sdk"]
 created_at: 2026-07-20

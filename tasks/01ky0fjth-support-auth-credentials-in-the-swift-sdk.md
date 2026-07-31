@@ -2,7 +2,7 @@
 id: "01ky0fjth"
 title: "Support auth credentials in the Swift SDK"
 status: pending
-priority: high
+priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "swift-sdk"]
 created_at: 2026-07-20
