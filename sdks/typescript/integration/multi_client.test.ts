@@ -1,15 +1,15 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { createClient, uniqueSession, uniqueNamespace } from "./setup.js";
+import { createClient, uniqueSession, uniqueProject } from "./setup.js";
 import type { StarfishClient } from "../src/index.js";
 
-// End-to-end conformance for the multi-client feature (protocol §3.5 namespaces,
-// §6.1 session instances, §25 rule 10). These exercise namespace/instance
+// End-to-end conformance for the multi-client feature (protocol §3.5 projects,
+// §6.1 session instances, §25 rule 10). These exercise project/instance
 // through the public SDK API against a running server, over the wire — they
 // cannot inspect server internals, so isolation is asserted purely through
 // client-observable state: session membership, presence, data reads, and pool
 // matches.
 //
-// The authenticator scenario (namespace override / `namespace.forbidden`)
+// The authenticator scenario (project override / `project.forbidden`)
 // requires a server configured with a custom authenticator, which the shared
 // allow-all test server never triggers; it is covered by the server unit tests
 // (servers/typescript/src/multi_client.test.ts,
@@ -17,8 +17,8 @@ import type { StarfishClient } from "../src/index.js";
 
 describe("SDK: multi-client", () => {
   const clients: StarfishClient[] = [];
-  const track = (name?: string, namespace?: string) => {
-    const c = createClient(name, namespace);
+  const track = (name?: string, project?: string) => {
+    const c = createClient(name, project);
     clients.push(c);
     return c;
   };
@@ -28,25 +28,25 @@ describe("SDK: multi-client", () => {
     clients.length = 0;
   });
 
-  // --- Namespace isolation ---
+  // --- Project isolation ---
 
-  describe("namespace isolation", () => {
-    it("same session name in different namespaces stays isolated", async () => {
+  describe("project isolation", () => {
+    it("same session name in different projects stays isolated", async () => {
       const session = uniqueSession();
-      const nsA = uniqueNamespace();
-      const nsB = uniqueNamespace();
+      const projA = uniqueProject();
+      const projB = uniqueProject();
 
-      const a = track("a", nsA);
+      const a = track("a", projA);
       await a.connect();
       await a.join(session);
 
-      const b = track("b", nsB);
+      const b = track("b", projB);
       await b.connect();
       await b.join(session);
 
-      // Effective namespaces are echoed back distinctly.
-      expect(a.namespace).toBe(nsA);
-      expect(b.namespace).toBe(nsB);
+      // Effective projects are echoed back distinctly.
+      expect(a.project).toBe(projA);
+      expect(b.project).toBe(projB);
 
       // Each joined a session of the same name but sees only itself.
       expect(a.clients$.value.map((c) => c.id)).toEqual([a.clientId]);
@@ -55,40 +55,40 @@ describe("SDK: multi-client", () => {
       expect(b.peers$.value).toHaveLength(0);
     });
 
-    it("does not leak presence across namespaces", async () => {
+    it("does not leak presence across projects", async () => {
       const session = uniqueSession();
 
-      const a = track("a", uniqueNamespace());
+      const a = track("a", uniqueProject());
       await a.connect();
       await a.join(session);
 
-      const b = track("b", uniqueNamespace());
+      const b = track("b", uniqueProject());
       await b.connect();
       await b.join(session);
 
       a.presence.set({ role: "dancer" });
 
-      // Give any (erroneous) cross-namespace presence time to propagate.
+      // Give any (erroneous) cross-project presence time to propagate.
       await new Promise((r) => setTimeout(r, 300));
 
       expect(b.presence$.value.size).toBe(0);
     });
 
-    it("does not leak session data across namespaces", async () => {
+    it("does not leak session data across projects", async () => {
       const session = uniqueSession();
 
-      const a = track("a", uniqueNamespace());
+      const a = track("a", uniqueProject());
       await a.connect();
       await a.join(session);
 
-      const b = track("b", uniqueNamespace());
+      const b = track("b", uniqueProject());
       await b.connect();
       await b.join(session);
 
       await a.save({ key: "score", scope: "session", op: "replace", data: 42 });
 
       // A reads its own store; B's identically-named session in another
-      // namespace has an independent (empty) store.
+      // project has an independent (empty) store.
       const aRead = await a.get({ key: "score", scope: "session" });
       const bRead = await b.get({ key: "score", scope: "session" });
       expect(aRead.data).toBe(42);
@@ -102,13 +102,13 @@ describe("SDK: multi-client", () => {
   describe("session instances", () => {
     it("different instances of the same name are distinct sessions", async () => {
       const session = uniqueSession();
-      const ns = uniqueNamespace();
+      const proj = uniqueProject();
 
-      const a = track("a", ns);
+      const a = track("a", proj);
       await a.connect();
       await a.join(session, { instance: "monday" });
 
-      const b = track("b", ns);
+      const b = track("b", proj);
       await b.connect();
       await b.join(session, { instance: "tuesday" });
 
@@ -116,15 +116,15 @@ describe("SDK: multi-client", () => {
       expect(b.peers$.value).toHaveLength(0);
     });
 
-    it("same (namespace, name, instance) merges", async () => {
+    it("same (project, name, instance) merges", async () => {
       const session = uniqueSession();
-      const ns = uniqueNamespace();
+      const proj = uniqueProject();
 
-      const a = track("a", ns);
+      const a = track("a", proj);
       await a.connect();
       await a.join(session, { instance: "monday" });
 
-      const b = track("b", ns);
+      const b = track("b", proj);
       await b.connect();
       await b.join(session, { instance: "monday" });
 
@@ -138,7 +138,7 @@ describe("SDK: multi-client", () => {
   // --- Backwards compatibility ---
 
   describe("backwards compatibility", () => {
-    it("clients omitting namespace/instance merge as default/default", async () => {
+    it("clients omitting project/instance merge as default/default", async () => {
       const session = uniqueSession();
 
       const a = track("a");
@@ -149,9 +149,9 @@ describe("SDK: multi-client", () => {
       await b.connect();
       await b.join(session);
 
-      // Effective namespace defaults to "default".
-      expect(a.namespace).toBe("default");
-      expect(b.namespace).toBe("default");
+      // Effective project defaults to "default".
+      expect(a.project).toBe("default");
+      expect(b.project).toBe("default");
 
       // They land in the same session and see each other.
       expect(b.peers$.value.map((c) => c.id)).toContain(a.clientId);
@@ -165,7 +165,7 @@ describe("SDK: multi-client", () => {
   describe("ambiguous instance", () => {
     it("second join of the same name with a different instance is rejected", async () => {
       const session = uniqueSession();
-      const a = track("a", uniqueNamespace());
+      const a = track("a", uniqueProject());
       await a.connect();
       await a.join(session, { instance: "monday" });
 
@@ -176,7 +176,7 @@ describe("SDK: multi-client", () => {
 
     it("re-joining the same name and instance succeeds", async () => {
       const session = uniqueSession();
-      const a = track("a", uniqueNamespace());
+      const a = track("a", uniqueProject());
       await a.connect();
       await a.join(session, { instance: "monday" });
 
@@ -188,14 +188,14 @@ describe("SDK: multi-client", () => {
   // --- Pool isolation ---
 
   describe("pool isolation", () => {
-    it("matchmaking pairs only within a namespace", async () => {
+    it("matchmaking pairs only within a project", async () => {
       const pool = `pool-${uniqueSession()}`;
 
-      // Two clients in *different* namespaces enter the same pool name.
-      const a = track("a", uniqueNamespace());
+      // Two clients in *different* projects enter the same pool name.
+      const a = track("a", uniqueProject());
       await a.connect();
       await a.join(uniqueSession());
-      const b = track("b", uniqueNamespace());
+      const b = track("b", uniqueProject());
       await b.connect();
       await b.join(uniqueSession());
 
@@ -210,14 +210,14 @@ describe("SDK: multi-client", () => {
       expect(matched).toBe(false);
     });
 
-    it("matchmaking pairs within a shared namespace", async () => {
-      const ns = uniqueNamespace();
+    it("matchmaking pairs within a shared project", async () => {
+      const proj = uniqueProject();
       const pool = `pool-${uniqueSession()}`;
 
-      const a = track("a", ns);
+      const a = track("a", proj);
       await a.connect();
       await a.join(uniqueSession());
-      const b = track("b", ns);
+      const b = track("b", proj);
       await b.connect();
       await b.join(uniqueSession());
 

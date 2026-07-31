@@ -3,6 +3,47 @@ import type { RTCOptions } from "./rtc-types.js";
 export type * from "./media-types.js";
 export type * from "./rtc-types.js";
 
+/**
+ * The structured error codes a Starfish server can return on the data plane
+ * (§20.2). `StarfishError.code` is a plain `string` (the SDK also raises its own
+ * client-side codes like `NO_SESSION`), but this union names the known
+ * server-originated codes so consumers can branch on them type-safely:
+ *
+ * ```ts
+ * if (err instanceof StarfishError && err.code === "project.lockdown") { … }
+ * ```
+ *
+ * Provisioning (control-plane) errors are HTTP status codes, not these codes,
+ * and are never surfaced through `StarfishError`.
+ */
+export type ServerErrorCode =
+  | "auth.required"
+  | "auth.failed"
+  | "project.forbidden"
+  | "project.not_found"
+  | "project.lockdown"
+  | "session.not_found"
+  | "session.ambiguous_instance"
+  | "client.not_found"
+  | "topic.invalid"
+  | "topic.not_subscribed"
+  | "transport.unavailable"
+  | "rtc.failed"
+  | "data.invalid_op"
+  | "data.conflict"
+  | "pool.not_found"
+  | "pool.not_member"
+  | "pool.target_not_found"
+  | "pool.mode_mismatch"
+  | "pool.role_required"
+  | "pool.invalid_group"
+  | "pool.policy_not_found"
+  | "pool.policy_required"
+  | "payload.too_large"
+  | "protocol.invalid_frame"
+  | "protocol.unsupported_version"
+  | "internal_error";
+
 export class StarfishError extends Error {
   constructor(
     public readonly code: string,
@@ -84,11 +125,15 @@ export interface StarfishClientOptions {
   server: string;
   ws?: WebSocketFactory;
   /**
-   * Isolation namespace for this connection (§3.5). All sessions and pools
-   * resolve within it. Omit for the `"default"` namespace. The effective
-   * namespace assigned by the server is exposed on `StarfishClient.namespace`.
+   * The Project this connection is scoped to (§3.5). All sessions and pools
+   * resolve within it. Omit for the reserved `"default"` Project. The effective
+   * Project assigned by the server is exposed on `StarfishClient.project`.
+   *
+   * A Project id that has been provisioned through the control-plane API is
+   * *declared* (it owns matchmaking policies and may be locked down); one that
+   * has not is *implicit* and behaves permissively, exactly as before (§3.5.2).
    */
-  namespace?: string;
+  project?: string;
   client?: ClientIdentity;
   auth?: { type: string; token?: string };
   reconnect?: ReconnectOptions;

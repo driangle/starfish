@@ -46,7 +46,7 @@ client.publish("lights", { cue: "blackout" });
 ```typescript
 const client = new StarfishClient({
   server: "ws://localhost:8080/starfish",
-  namespace: "studio-42", // isolation scope (see below)
+  project: "studio-42", // Project scope (see below)
   client: { name: "cam", role: "sensor" },
   auth: { type: "token", token: "…" }, // optional
   reconnect: { enabled: true }, // optional
@@ -86,12 +86,16 @@ const off = client.peers$.subscribe((peers) => render(peers));
 off(); // stop listening
 ```
 
-## Namespaces and session instances
+## Projects and session instances
 
-A **namespace** isolates your sessions and pools from everyone else's — the same
-session name in two namespaces is two different rooms. Set it once at
-construction; the effective namespace assigned by the server is on
-`client.namespace`.
+A **Project** isolates your sessions and pools from everyone else's — the same
+session name in two Projects is two different rooms. Set it once at construction;
+the effective Project assigned by the server is on `client.project`.
+
+A Project referenced but never provisioned through the control-plane API is
+_implicit_: fully permissive, exactly as before. A Project _declared_ via that
+API can also own matchmaking policies and be locked down (see
+[Pool matchmaking](#pool-matchmaking) and the protocol spec §3.5/§26).
 
 An **instance** lets a stable session name be reused for distinct rooms over time
 (e.g. one per event), without renaming.
@@ -99,16 +103,16 @@ An **instance** lets a stable session name be reused for distinct rooms over tim
 ```typescript
 const client = new StarfishClient({
   server: "ws://localhost:8080/starfish",
-  namespace: "studio-42",
+  project: "studio-42",
 });
 await client.connect();
-console.log(client.namespace); // "studio-42"
+console.log(client.project); // "studio-42"
 
 // A fresh instantiation of the same room name:
 await client.join("main-stage", { instance: "2026-07-27-evening" });
 ```
 
-Both default when omitted (`"default"` namespace, `"default"` instance), so
+Both default when omitted (`"default"` Project, `"default"` instance), so
 single-tenant apps need not set either.
 
 ## Sessions
@@ -183,6 +187,9 @@ client.key$("score").subscribe((r) => console.log("score:", r.data));
 
 ## Pool matchmaking
 
+Ad-hoc form — the client names the pool and supplies its config (works in
+implicit and non-lockdown Projects):
+
 ```typescript
 await client.pool.enter("distant-touch", { groupSize: 2 });
 
@@ -191,6 +198,22 @@ client.pool.matched$.subscribe(({ session }) => {
 });
 
 client.pool.leave("distant-touch");
+```
+
+Policy form — in a **declared** Project, reference a server-owned matchmaking
+policy by name (or omit it for the Project's default policy). The policy owns
+`mode`/`groupSize`/`filter`, so the client can't set them:
+
+```typescript
+await client.pool.enter({ policy: "duos", attributes: { language: "en" } });
+```
+
+Or use the one-call sugar to join a Project and land in a session — connect,
+enter the named-or-default policy, and auto-join the matched session:
+
+```typescript
+const joined = await client.joinProject("studio-42", { policy: "duos" });
+// `joined` is the session/join response; you're already in the matched session.
 ```
 
 Claim-based modes (`claim`, `mutual`, `propose`) and delegated matchmaking are
@@ -228,8 +251,9 @@ fallback. See `client.connectRTC`, `client.rtcPeers$`, and the media-plane API o
 ## Error handling
 
 Requests reject with a `StarfishError` carrying a machine-readable `code`
-(e.g. `session.not_found`, `namespace.forbidden`, `session.ambiguous_instance`,
-`data.conflict`):
+(e.g. `session.not_found`, `project.forbidden`, `project.lockdown`,
+`pool.policy_not_found`, `session.ambiguous_instance`, `data.conflict`). The
+`ServerErrorCode` union names the known server codes for type-safe branching:
 
 ```typescript
 import { StarfishError } from "@driangle/starfish-client";
@@ -242,8 +266,11 @@ try {
       case "session.not_found":
         // pass { create: true } to create it
         break;
-      case "namespace.forbidden":
-        // the server's authenticator denied this namespace
+      case "project.forbidden":
+        // the server's authenticator denied this Project
+        break;
+      case "project.lockdown":
+        // this Project only allows entry via a declared policy
         break;
     }
   }

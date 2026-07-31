@@ -43,13 +43,13 @@ class FakeWS implements WebSocketLike {
   }
 }
 
-function okWelcome(namespace?: string): WelcomeBuilder {
+function okWelcome(project?: string): WelcomeBuilder {
   return (hello) => ({
     status: "ok",
     version: 1,
     clientId: "client_1",
     resumeToken: "rt_1",
-    namespace: namespace ?? hello.namespace ?? "default",
+    project: project ?? hello.project ?? "default",
     heartbeatInterval: 15_000,
     serverTime: 1_000,
   });
@@ -59,26 +59,26 @@ function helloPayloadOf(fake: FakeWS): any {
   return JSON.parse(fake.sent[0]).payload;
 }
 
-describe("Connection namespace handshake", () => {
+describe("Connection project handshake", () => {
   beforeEach(() => {
     resetIdCounter();
   });
 
-  it("sends the declared namespace in the hello and stores the effective one", async () => {
+  it("sends the declared project in the hello and stores the effective one", async () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
       ws: () => (fake = new FakeWS(okWelcome())),
-      namespace: "studio-42",
+      project: "studio-42",
     });
 
     await conn.connect();
 
-    expect(helloPayloadOf(fake).namespace).toBe("studio-42");
-    expect(conn.namespace).toBe("studio-42");
+    expect(helloPayloadOf(fake).project).toBe("studio-42");
+    expect(conn.project).toBe("studio-42");
   });
 
-  it("omits namespace from the hello when unset and adopts the server default", async () => {
+  it("omits project from the hello when unset and adopts the server default", async () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
@@ -87,28 +87,42 @@ describe("Connection namespace handshake", () => {
 
     await conn.connect();
 
-    expect(helloPayloadOf(fake)).not.toHaveProperty("namespace");
-    expect(conn.namespace).toBe("default");
+    expect(helloPayloadOf(fake)).not.toHaveProperty("project");
+    expect(conn.project).toBe("default");
   });
 
-  it("adopts a server-assigned namespace that overrides the declared one", async () => {
+  it("adopts a server-assigned project that overrides the declared one", async () => {
     const conn = new Connection({
       server: "ws://test",
       ws: () => new FakeWS(okWelcome("forced")),
-      namespace: "ignored",
+      project: "ignored",
     });
 
     await conn.connect();
 
-    expect(conn.namespace).toBe("forced");
+    expect(conn.project).toBe("forced");
   });
 
-  it("rejects the handshake when the server denies the namespace", async () => {
+  it("declares a project set via setProject() before connecting", async () => {
+    let fake!: FakeWS;
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => (fake = new FakeWS(okWelcome())),
+    });
+
+    conn.setProject("studio-42");
+    await conn.connect();
+
+    expect(helloPayloadOf(fake).project).toBe("studio-42");
+    expect(conn.project).toBe("studio-42");
+  });
+
+  it("rejects the handshake when the server denies the project", async () => {
     const denyWelcome: WelcomeBuilder = () => ({
       status: "error",
       error: {
-        code: "namespace.forbidden",
-        message: "Requested namespace not granted.",
+        code: "project.forbidden",
+        message: "Requested Project not granted.",
         resource: "client",
         retry: false,
       },
@@ -116,10 +130,10 @@ describe("Connection namespace handshake", () => {
     const conn = new Connection({
       server: "ws://test",
       ws: () => new FakeWS(denyWelcome),
-      namespace: "secret",
+      project: "secret",
     });
 
-    await expect(conn.connect()).rejects.toMatchObject({ code: "namespace.forbidden" });
+    await expect(conn.connect()).rejects.toMatchObject({ code: "project.forbidden" });
   });
 });
 

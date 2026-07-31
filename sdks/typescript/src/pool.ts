@@ -1,15 +1,19 @@
-import { StarfishError, type StarfishFrame } from "./types.js";
-import type { PoolEnterOptions, PoolMatchedEvent, PoolMember } from "./pool-types.js";
+import type { StarfishFrame } from "./types.js";
+import type {
+  PoolEnterOptions,
+  PoolPolicyEnterOptions,
+  PoolMatchedEvent,
+  PoolMember,
+} from "./pool-types.js";
 import type { Connection } from "./connection.js";
-import type { Session } from "./session.js";
 import { nextId } from "./id.js";
 import { EventStream, type ReadonlyObservable } from "./emitter.js";
 import { PoolRoster } from "./pool-roster.js";
-import { requireIdentifier, requireGroupSize, requireGroups } from "./identifiers.js";
+import { requireIdentifier, requireGroups } from "./identifiers.js";
+import { buildAdHocEnter, buildPolicyEnter } from "./pool-enter.js";
 
 export class Pool {
   private connection: Connection;
-  private session: Session;
   private currentPool: string | null = null;
   private roster = new PoolRoster();
 
@@ -21,9 +25,8 @@ export class Pool {
   }>();
   readonly claimRejected$ = new EventStream<{ pool: string; target: string }>();
 
-  constructor(connection: Connection, session: Session) {
+  constructor(connection: Connection) {
     this.connection = connection;
-    this.session = session;
   }
 
   /** Read-only view of the current pool's members. */
@@ -31,22 +34,24 @@ export class Pool {
     return this.roster.members$;
   }
 
-  async enter(poolName: string, options: PoolEnterOptions): Promise<StarfishFrame> {
-    this.requireSession();
-    requireIdentifier(poolName, "Pool name");
-    requireGroupSize(options.groupSize, "groupSize");
-
-    // Only include optional fields when defined — the frame serializer rejects
-    // explicit `undefined` values.
-    const payload: Record<string, unknown> = {
-      pool: poolName,
-      groupSize: options.groupSize,
-    };
-    if (options.mode !== undefined) payload.mode = options.mode;
-    if (options.role !== undefined) payload.role = options.role;
-    if (options.attributes !== undefined) payload.attributes = options.attributes;
-    if (options.filter !== undefined) payload.filter = options.filter;
-    if (options.create !== undefined) payload.create = options.create;
+  /**
+   * Enter a pool to be matched into a session (§7.3). Two forms: **ad-hoc**
+   * `enter(poolName, { groupSize, … })` (client-named pool + config; implicit /
+   * non-lockdown Projects) and **policy-based** `enter({ policy, attributes })`
+   * (references a declared policy, or the Project default; the policy owns
+   * `mode`/`groupSize`/`filter`, §26.4). Matchmaking precedes session membership
+   * — on `matched` the client joins the server-minted session (§7.9).
+   */
+  async enter(poolName: string, options: PoolEnterOptions): Promise<StarfishFrame>;
+  async enter(options: PoolPolicyEnterOptions): Promise<StarfishFrame>;
+  async enter(
+    poolOrOptions: string | PoolPolicyEnterOptions,
+    options?: PoolEnterOptions,
+  ): Promise<StarfishFrame> {
+    const { payload, optimisticPool } =
+      typeof poolOrOptions === "string"
+        ? buildAdHocEnter(poolOrOptions, options as PoolEnterOptions)
+        : buildPolicyEnter(poolOrOptions);
 
     const frame: StarfishFrame = {
       header: {
@@ -61,9 +66,13 @@ export class Pool {
     // Set currentPool before awaiting so an immediate "matched" event (dropped by
     // handleFrame unless it matches currentPool) isn't lost. Catch rolls back (M7).
     const previousPool = this.currentPool;
-    this.currentPool = poolName;
+    this.currentPool = optimisticPool;
     try {
       const response = await this.connection.sendAndWait(frame);
+      // For a default-policy entry the pool name is unknown until the response;
+      // reconcile currentPool with the server-reported pool so events route.
+      const resolvedPool = response.payload?.pool;
+      if (typeof resolvedPool === "string") this.currentPool = resolvedPool;
       if (response.payload?.members) {
         this.roster.addAll(response.payload.members as PoolMember[]);
       }
@@ -71,7 +80,7 @@ export class Pool {
     } catch (err) {
       // Undo the optimistic currentPool (unless a concurrent enter already moved
       // it on) so handleFrame stops accepting events for a pool never entered.
-      if (this.currentPool === poolName) {
+      if (this.currentPool === optimisticPool) {
         this.currentPool = previousPool;
         if (previousPool === null) this.roster.clear();
       }
@@ -80,7 +89,6 @@ export class Pool {
   }
 
   leave(poolName: string): void {
-    this.requireSession();
     requireIdentifier(poolName, "Pool name");
 
     const frame: StarfishFrame = {
@@ -119,7 +127,6 @@ export class Pool {
   }
 
   async assign(poolName: string, groups: string[][]): Promise<StarfishFrame> {
-    this.requireSession();
     requireIdentifier(poolName, "Pool name");
     requireGroups(groups, "groups");
 
@@ -178,7 +185,6 @@ export class Pool {
   }
 
   private sendPoolRequest(method: string, payload: Record<string, unknown>): void {
-    this.requireSession();
     this.connection.send({
       header: { id: nextId("pool"), resource: "pool", method, kind: "request" },
       payload,
@@ -188,13 +194,5 @@ export class Pool {
   private clearState(): void {
     this.currentPool = null;
     this.roster.clear();
-  }
-
-  private requireSession(): string {
-    const session = this.session.current;
-    if (!session) {
-      throw new StarfishError("NO_SESSION", "Not in a session. Call join() first.");
-    }
-    return session;
   }
 }

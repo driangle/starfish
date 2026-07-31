@@ -11,15 +11,15 @@ export function uniqueSession(): string {
   return `sdk-test-${workerId}-${Date.now()}-${++counter}`;
 }
 
-export function uniqueNamespace(): string {
-  return `ns-${workerId}-${Date.now()}-${++counter}`;
+export function uniqueProject(): string {
+  return `proj-${workerId}-${Date.now()}-${++counter}`;
 }
 
-export function createClient(name = "sdk-test", namespace?: string): StarfishClient {
+export function createClient(name = "sdk-test", project?: string): StarfishClient {
   return new StarfishClient({
     server: SERVER_URL,
     ws: (url) => new WebSocket(url) as unknown as WebSocketLike,
-    namespace,
+    project,
     client: { name, role: "test" },
     auth: { type: "none" },
     reconnect: { enabled: false },

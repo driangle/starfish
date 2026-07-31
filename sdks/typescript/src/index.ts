@@ -1,6 +1,8 @@
 export { StarfishClient } from "./client.js";
 export { StarfishError } from "./types.js";
 
+export type { ServerErrorCode } from "./types.js";
+
 export type {
   StarfishFrame,
   StarfishHeader,
@@ -40,6 +42,7 @@ export type {
   PoolRole,
   PoolMember,
   PoolEnterOptions,
+  PoolPolicyEnterOptions,
   PoolMatchedEvent,
 } from "./pool-types.js";
 

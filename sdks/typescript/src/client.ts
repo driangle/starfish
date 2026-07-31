@@ -24,6 +24,7 @@ import { Data } from "./data.js";
 import { RTC } from "./rtc.js";
 import { Media } from "./media.js";
 import { Pool } from "./pool.js";
+import { joinProject, type JoinProjectOptions } from "./join-project.js";
 import { EventStream, type ReadonlyObservable, type Unsubscribe } from "./emitter.js";
 
 export class StarfishClient {
@@ -60,32 +61,27 @@ export class StarfishClient {
     this._messaging = new Messaging(this.connection, this._session, this._rtc);
     this._presence = new Presence(this.connection, this._session);
     this._data = new Data(this.connection, this._session);
-    this._pool = new Pool(this.connection, this._session);
+    this._pool = new Pool(this.connection);
 
-    this.connection.frames$.subscribe((frame) => {
-      if (frame.header.resource === "rtc" && this._rtc) {
-        this._rtc.handleFrame(frame);
-      } else {
-        this.dispatchFrame(frame);
-      }
-    });
-
-    this._rtc?.frames$.subscribe((frame) => this.dispatchFrame(frame));
-
-    this.connection.state$.subscribe((state) => {
-      state === "connected" ? this.heartbeat.start() : this.heartbeat.stop();
-    });
-  }
-  private dispatchFrame(frame: StarfishFrame): void {
-    // Internal state updates run before user listeners so they see this frame (M16).
-    this._session.handleFrame(frame);
-    this._topics.handleFrame(frame);
-    this._messaging.handleFrame(frame);
-    this._presence.handleFrame(frame);
-    this._data.handleFrame(frame);
-    this._media?.handleFrame(frame);
-    this._pool.handleFrame(frame);
-    this._events.dispatch(frame);
+    // Route an inbound frame to internal controllers (in order) before user
+    // listeners, so a handler reading reactive state sees this frame's effect (M16).
+    const dispatch = (frame: StarfishFrame): void => {
+      this._session.handleFrame(frame);
+      this._topics.handleFrame(frame);
+      this._messaging.handleFrame(frame);
+      this._presence.handleFrame(frame);
+      this._data.handleFrame(frame);
+      this._media?.handleFrame(frame);
+      this._pool.handleFrame(frame);
+      this._events.dispatch(frame);
+    };
+    this.connection.frames$.subscribe((frame) =>
+      frame.header.resource === "rtc" && this._rtc ? this._rtc.handleFrame(frame) : dispatch(frame),
+    );
+    this._rtc?.frames$.subscribe(dispatch);
+    this.connection.state$.subscribe((state) =>
+      state === "connected" ? this.heartbeat.start() : this.heartbeat.stop(),
+    );
   }
   get connection$(): ReadonlyObservable<ConnectionState> {
     return this.connection.state$;
@@ -93,11 +89,15 @@ export class StarfishClient {
   get clientId(): string | null {
     return this.connection.clientId;
   }
-  get namespace(): string | null {
-    return this.connection.namespace;
+  get project(): string | null {
+    return this.connection.project;
   }
-  async connect(): Promise<void> {
+  async connect(project?: string): Promise<void> {
+    if (project !== undefined) this.connection.setProject(project); // declares project at handshake (§3.5.1)
     await this.connection.connect();
+  }
+  async joinProject(project: string, options?: JoinProjectOptions): Promise<StarfishFrame> {
+    return joinProject(this, project, options);
   }
   async disconnect(): Promise<void> {
     this.heartbeat.stop();

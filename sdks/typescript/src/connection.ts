@@ -5,17 +5,14 @@ import {
   type WebSocketLike,
   type ConnectionState,
 } from "./types.js";
-import { nextId } from "./id.js";
 import { Observable, EventStream } from "./emitter.js";
 import { PendingRequests } from "./pending.js";
 import { validateSerializable } from "./validate.js";
-import { MAX_WS_MESSAGE_SIZE, validatePayloadSize } from "./limits.js";
+import { MAX_WS_MESSAGE_SIZE, validatePayloadSize, validateMetaSize } from "./limits.js";
 import { computeReconnectDelay } from "./reconnect.js";
 import { establishConnection } from "./establish.js";
 import { parseInboundFrame } from "./inbound-frame.js";
-import { buildHelloPayload } from "./hello-payload.js";
-import { requirePayload, requireString, optionalString, optionalNumber } from "./parse.js";
-import { validateMetaSize } from "./limits.js";
+import { buildHelloFrame, parseWelcome } from "./hello-payload.js";
 
 const DEFAULT_REQUEST_TIMEOUT = 10_000;
 /** How long a socket has to open and complete the handshake before we give up. */
@@ -30,8 +27,9 @@ export class Connection {
   private intentionalClose = false;
   clientId: string | null = null;
   resumeToken: string | null = null;
-  /** Effective isolation namespace assigned by the server (§3.5). */
-  namespace: string | null = null;
+  /** Effective Project from the welcome (§3.5); `requestedProject` is the one declared at handshake. */
+  project: string | null = null;
+  private requestedProject: string | undefined;
   heartbeatInterval = 15_000;
   serverTime: number | null = null;
   readonly state$ = new Observable<ConnectionState>("disconnected");
@@ -41,6 +39,12 @@ export class Connection {
     // Fail fast at construction: an oversized client.meta can never be sent.
     validateMetaSize(options.client?.meta, "Client meta");
     this.options = options;
+    this.requestedProject = options.project;
+  }
+
+  /** Declare the Project to bind at the next handshake (fixed once connected, §3.5.1). */
+  setProject(project: string): void {
+    this.requestedProject = project;
   }
 
   async connect(): Promise<StarfishFrame> {
@@ -98,7 +102,6 @@ export class Connection {
     this.intentionalClose = true;
     this.cancelReconnect();
     this.pending.rejectAll(new StarfishError("DISCONNECTED", "Client disconnected"));
-
     if (this.ws) {
       this.ws.onclose = null;
       this.ws.onmessage = null;
@@ -141,25 +144,22 @@ export class Connection {
   }
 
   private async doHandshake(): Promise<StarfishFrame> {
-    const welcome = await this.sendAndWait({
-      header: {
-        v: 1,
-        id: nextId("hello"),
-        resource: "client",
-        method: "hello",
-        kind: "request",
-        ts: Date.now(),
-      },
-      payload: buildHelloPayload({ options: this.options, resumeToken: this.resumeToken }),
+    const welcome = await this.sendAndWait(
+      buildHelloFrame({
+        options: this.options,
+        resumeToken: this.resumeToken,
+        project: this.requestedProject,
+      }),
+    );
+    const info = parseWelcome(welcome, {
+      project: this.project,
+      heartbeatInterval: this.heartbeatInterval,
     });
-
-    const payload = requirePayload(welcome, "Handshake");
-    this.clientId = requireString(payload, "clientId", "Handshake");
-    this.resumeToken = requireString(payload, "resumeToken", "Handshake");
-    this.namespace = optionalString(payload, "namespace", "Handshake") ?? this.namespace;
-    this.heartbeatInterval =
-      optionalNumber(payload, "heartbeatInterval", "Handshake") ?? this.heartbeatInterval;
-    this.serverTime = optionalNumber(payload, "serverTime", "Handshake") ?? null;
+    this.clientId = info.clientId;
+    this.resumeToken = info.resumeToken;
+    this.project = info.project;
+    this.heartbeatInterval = info.heartbeatInterval;
+    this.serverTime = info.serverTime;
     this.reconnectAttempt = 0;
     this.state$.set("connected");
     return welcome;

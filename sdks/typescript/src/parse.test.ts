@@ -55,18 +55,18 @@ describe("requireString / requireNumber", () => {
 
 describe("optionalString / optionalNumber", () => {
   it("returns undefined when absent or null", () => {
-    expect(optionalString({}, "namespace", "ctx")).toBeUndefined();
-    expect(optionalString({ namespace: null }, "namespace", "ctx")).toBeUndefined();
+    expect(optionalString({}, "project", "ctx")).toBeUndefined();
+    expect(optionalString({ project: null }, "project", "ctx")).toBeUndefined();
     expect(optionalNumber({}, "serverTime", "ctx")).toBeUndefined();
   });
 
   it("returns the value when present and well-typed", () => {
-    expect(optionalString({ namespace: "ns" }, "namespace", "ctx")).toBe("ns");
+    expect(optionalString({ project: "studio-42" }, "project", "ctx")).toBe("studio-42");
     expect(optionalNumber({ serverTime: 10 }, "serverTime", "ctx")).toBe(10);
   });
 
   it("throws when present but wrong-typed", () => {
-    expect(() => optionalString({ namespace: 5 }, "namespace", "ctx")).toThrow("to be a string");
+    expect(() => optionalString({ project: 5 }, "project", "ctx")).toThrow("to be a string");
     expect(() => optionalNumber({ serverTime: "x" }, "serverTime", "ctx")).toThrow(
       "to be a number",
     );

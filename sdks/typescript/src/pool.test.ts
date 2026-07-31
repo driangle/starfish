@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Pool } from "./pool.js";
-import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
 import type { PoolMatchedEvent } from "./pool-types.js";
 import { resetIdCounter } from "./id.js";
@@ -11,10 +10,6 @@ function mockConnection(): Connection {
     send: vi.fn(),
     sendAndWait: vi.fn(),
   } as unknown as Connection;
-}
-
-function mockSession(current: string | null = "room-1"): Session {
-  return { current } as unknown as Session;
 }
 
 function enterResponse(payload: Record<string, unknown> = {}) {
@@ -37,7 +32,7 @@ describe("Pool", () => {
   });
 
   it("starts with empty members", () => {
-    const pool = new Pool(mockConnection(), mockSession());
+    const pool = new Pool(mockConnection());
     expect(pool.members$.value).toEqual([]);
   });
 
@@ -46,7 +41,7 @@ describe("Pool", () => {
     const response = enterResponse({ mode: "auto", groupSize: 2 });
     vi.mocked(conn.sendAndWait).mockResolvedValue(response);
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     const result = await pool.enter("lobby", { groupSize: 2 });
 
     expect(conn.sendAndWait).toHaveBeenCalledWith(
@@ -71,7 +66,7 @@ describe("Pool", () => {
       }),
     );
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
 
     expect(pool.members$.value).toEqual([
@@ -84,7 +79,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", {
       groupSize: 3,
       mode: "delegated",
@@ -109,16 +104,11 @@ describe("Pool", () => {
     );
   });
 
-  it("enter() throws when not in a session", async () => {
-    const pool = new Pool(mockConnection(), mockSession(null));
-    await expect(pool.enter("lobby", { groupSize: 2 })).rejects.toThrow("Not in a session");
-  });
-
   it("enter() restores currentPool on failure so stray events are ignored (M7)", async () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockRejectedValue(new Error("timeout"));
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await expect(pool.enter("lobby", { groupSize: 2 })).rejects.toThrow("timeout");
 
     // The optimistic currentPool was rolled back to null, so a late event for
@@ -127,9 +117,68 @@ describe("Pool", () => {
     expect(pool.members$.value).toEqual([]);
   });
 
+  describe("policy-based enter", () => {
+    it("enter({ policy }) sends only policy + attributes, no client pool config", async () => {
+      const conn = mockConnection();
+      vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ pool: "duos", mode: "auto" }));
+
+      const pool = new Pool(conn);
+      await pool.enter({ policy: "duos", attributes: { language: "en" } });
+
+      expect(conn.sendAndWait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          header: expect.objectContaining({ resource: "pool", method: "enter" }),
+          payload: { policy: "duos", attributes: { language: "en" } },
+        }),
+      );
+    });
+
+    it("routes a matched event for a named policy's pool", async () => {
+      const conn = mockConnection();
+      vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ pool: "duos" }));
+
+      const pool = new Pool(conn);
+      await pool.enter({ policy: "duos" });
+
+      const events: PoolMatchedEvent[] = [];
+      pool.matched$.subscribe((e) => events.push(e));
+      pool.handleFrame(poolEvent("matched", { pool: "duos", session: "dt-1", peers: [] }));
+
+      expect(events).toHaveLength(1);
+      expect(events[0].session).toBe("dt-1");
+    });
+
+    it("default-policy enter (no name) sends an empty payload and adopts the server pool", async () => {
+      const conn = mockConnection();
+      // enterResponse defaults to pool "lobby" — the server-resolved default policy.
+      vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
+
+      const pool = new Pool(conn);
+      await pool.enter({});
+
+      expect(conn.sendAndWait).toHaveBeenCalledWith(expect.objectContaining({ payload: {} }));
+
+      // currentPool was reconciled from the response, so the match routes.
+      const events: PoolMatchedEvent[] = [];
+      pool.matched$.subscribe((e) => events.push(e));
+      pool.handleFrame(poolEvent("matched", { pool: "lobby", session: "dt-2", peers: [] }));
+      expect(events).toHaveLength(1);
+    });
+
+    it("enter({ policy }) rejects an empty policy name without sending", async () => {
+      const conn = mockConnection();
+      const pool = new Pool(conn);
+
+      await expect(pool.enter({ policy: "" })).rejects.toThrow(
+        "Policy name must be a non-empty string",
+      );
+      expect(conn.sendAndWait).not.toHaveBeenCalled();
+    });
+  });
+
   it("leave() sends pool.leave frame", () => {
     const conn = mockConnection();
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     pool.leave("lobby");
 
     expect(conn.send).toHaveBeenCalledWith(
@@ -140,14 +189,9 @@ describe("Pool", () => {
     );
   });
 
-  it("leave() throws when not in a session", () => {
-    const pool = new Pool(mockConnection(), mockSession(null));
-    expect(() => pool.leave("lobby")).toThrow("Not in a session");
-  });
-
   it("claim() sends pool.claim frame", () => {
     const conn = mockConnection();
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     pool.claim("lobby", "alice");
 
     expect(conn.send).toHaveBeenCalledWith(
@@ -160,7 +204,7 @@ describe("Pool", () => {
 
   it("accept() sends pool.accept frame", () => {
     const conn = mockConnection();
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     pool.accept("lobby", "alice");
 
     expect(conn.send).toHaveBeenCalledWith(
@@ -173,7 +217,7 @@ describe("Pool", () => {
 
   it("reject() sends pool.reject frame", () => {
     const conn = mockConnection();
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     pool.reject("lobby", "alice");
 
     expect(conn.send).toHaveBeenCalledWith(
@@ -202,7 +246,7 @@ describe("Pool", () => {
     };
     vi.mocked(conn.sendAndWait).mockResolvedValue(response);
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     const result = await pool.assign("lobby", [["alice", "bob"]]);
 
     expect(conn.sendAndWait).toHaveBeenCalledWith(
@@ -218,7 +262,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ mode: "claim", groupSize: 2 }));
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
 
     pool.handleFrame(
@@ -237,7 +281,7 @@ describe("Pool", () => {
       enterResponse({ mode: "claim", groupSize: 2, members: [{ id: "alice" }, { id: "bob" }] }),
     );
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
 
     pool.handleFrame(
@@ -250,7 +294,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2 });
 
     const events: PoolMatchedEvent[] = [];
@@ -282,7 +326,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ members: [{ id: "alice" }] }));
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
     expect(pool.members$.value).toHaveLength(1);
 
@@ -300,7 +344,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2 });
 
     pool.handleFrame(poolEvent("member-joined", { pool: "other-pool", member: { id: "alice" } }));
@@ -308,7 +352,7 @@ describe("Pool", () => {
   });
 
   it("ignores frames without pool payload", () => {
-    const pool = new Pool(mockConnection(), mockSession());
+    const pool = new Pool(mockConnection());
     pool.handleFrame(poolEvent("member-joined", { member: { id: "alice" } }));
     expect(pool.members$.value).toEqual([]);
   });
@@ -317,7 +361,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "propose" });
 
     const proposals: any[] = [];
@@ -335,7 +379,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "propose" });
 
     const rejections: any[] = [];
@@ -351,7 +395,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ members: [{ id: "alice" }] }));
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
     expect(pool.members$.value).toHaveLength(1);
 
@@ -363,7 +407,7 @@ describe("Pool", () => {
     const conn = mockConnection();
     vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse());
 
-    const pool = new Pool(conn, mockSession());
+    const pool = new Pool(conn);
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
 
     const updates: any[][] = [];
@@ -380,7 +424,7 @@ describe("Pool", () => {
   describe("input validation", () => {
     it("enter() rejects an empty pool name without sending", async () => {
       const conn = mockConnection();
-      const pool = new Pool(conn, mockSession());
+      const pool = new Pool(conn);
 
       await expect(pool.enter("", { groupSize: 2 })).rejects.toThrow(
         "Pool name must be a non-empty string",
@@ -390,7 +434,7 @@ describe("Pool", () => {
 
     it("enter() rejects an invalid groupSize", async () => {
       const conn = mockConnection();
-      const pool = new Pool(conn, mockSession());
+      const pool = new Pool(conn);
 
       await expect(pool.enter("lobby", { groupSize: 1 })).rejects.toThrow(
         "groupSize must be an integer of at least 2",
@@ -403,7 +447,7 @@ describe("Pool", () => {
 
     it("assign() rejects empty groups", async () => {
       const conn = mockConnection();
-      const pool = new Pool(conn, mockSession());
+      const pool = new Pool(conn);
 
       await expect(pool.assign("lobby", [])).rejects.toThrow(
         "groups must be a non-empty array of member-id groups",
@@ -416,7 +460,7 @@ describe("Pool", () => {
 
     it("leave()/claim()/accept()/reject() reject an empty pool name", () => {
       const conn = mockConnection();
-      const pool = new Pool(conn, mockSession());
+      const pool = new Pool(conn);
 
       expect(() => pool.leave("")).toThrow("Pool name must be a non-empty string");
       expect(() => pool.claim("", "alice")).toThrow("Pool name must be a non-empty string");

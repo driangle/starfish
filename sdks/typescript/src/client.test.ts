@@ -35,7 +35,7 @@ class FakeWS implements WebSocketLike {
           version: 1,
           clientId: "me",
           resumeToken: "rt_1",
-          namespace: "default",
+          project: (frame.payload as any)?.project ?? "default",
           heartbeatInterval: 15_000,
           serverTime: 1_000,
         },
@@ -51,6 +51,24 @@ class FakeWS implements WebSocketLike {
           session,
         },
         payload: { status: "ok", clients: [{ id: "me" }] },
+      });
+    } else if (frame.header.resource === "pool" && method === "enter") {
+      // Simulate a declared `auto` policy: ack the enter, then immediately match
+      // the client into a server-minted session (§7.9).
+      const policy = (frame.payload?.policy as string) ?? "pool-1";
+      this.push({
+        header: {
+          id: "pool_resp_1",
+          resource: "pool",
+          method: "enter",
+          kind: "response",
+          replyTo: id,
+        },
+        payload: { status: "ok", pool: policy, mode: "auto", groupSize: 2 },
+      });
+      this.push({
+        header: { id: "pool_evt_1", resource: "pool", method: "matched", kind: "event" },
+        payload: { pool: policy, session: "dt-matched", peers: [{ id: "me" }] },
       });
     }
   }
@@ -97,5 +115,34 @@ describe("StarfishClient frame dispatch ordering (M16)", () => {
     expect(seenByHandler).toHaveLength(1);
     expect(seenByHandler[0]).toContain("peer-1");
     expect(client.clients$.value.map((c) => c.id)).toEqual(["me", "peer-1"]);
+  });
+});
+
+describe("StarfishClient.joinProject (§7.12)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("connects, enters the policy, and auto-joins the matched session in one call", async () => {
+    let sentProject: string | undefined;
+    const fake = new (class extends FakeWS {
+      send(data: string): void {
+        const frame: StarfishFrame = JSON.parse(data);
+        if (frame.header.method === "hello") {
+          sentProject = (frame.payload as any)?.project;
+        }
+        super.send(data);
+      }
+    })();
+
+    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const response = await client.joinProject("studio-42", { policy: "duos" });
+
+    // The Project was declared on the (implicit) connect and echoed back.
+    expect(sentProject).toBe("studio-42");
+    expect(client.project).toBe("studio-42");
+    // Landed in the server-minted session, no explicit join call by the caller.
+    expect(response.header.session).toBe("dt-matched");
+    expect(client.clients$.value.map((c) => c.id)).toEqual(["me"]);
   });
 });

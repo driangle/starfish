@@ -1,12 +1,13 @@
 ---
 id: "01kyvxzp6"
 title: "Refactor TypeScript SDK for the Project model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "typescript", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Refactor TypeScript SDK for the Project model
@@ -24,20 +25,20 @@ it. Blocked on the spec task.
 
 ## Tasks
 
-- [ ] Rename the connect option `namespace` → `project` and parse the `project`
+- [x] Rename the connect option `namespace` → `project` and parse the `project`
       echo from the welcome (evolve the `01kyn7aab` code).
-- [ ] Add a `policy` field to the pool-enter API in lieu of client-supplied
+- [x] Add a `policy` field to the pool-enter API in lieu of client-supplied
       `mode`/`groupSize`/`filter`; keep the legacy client-config form working
       against implicit / non-lockdown Projects.
-- [ ] Add **`starfish.join(project, { policy?, attributes? })`** sugar that
+- [x] Add **`starfish.join(project, { policy?, attributes? })`** sugar that
       connects (declaring the Project), enters the named-or-default policy, and
       auto-joins the matched session — realizing "join a Project, not a Session."
-- [ ] Surface the new/renamed errors in `StarfishError`: `project.forbidden`,
+- [x] Surface the new/renamed errors in `StarfishError`: `project.forbidden`,
       `project.not_found`, `project.lockdown`, `pool.policy_not_found`,
       `pool.policy_required`.
-- [ ] (Optional, note only) do **not** add the control-plane admin API to the
+- [x] (Optional, note only) do **not** add the control-plane admin API to the
       client SDK; provisioning is server/dashboard side. Document this boundary.
-- [ ] Update unit tests and type definitions for the Project + policy API.
+- [x] Update unit tests and type definitions for the Project + policy API.
 
 ## Acceptance Criteria
 
