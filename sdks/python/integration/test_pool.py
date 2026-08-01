@@ -9,6 +9,12 @@ raised ``StarfishRequestError``s.
 
 Member-event visibility differs by mode: auto emits none; claim/mutual/propose
 broadcast to all members; delegated only to the matchmaker-role client.
+
+This suite is server-agnostic (``conftest.SERVER_URL`` selects the target) and is
+run against both the Go and TypeScript servers via the CI matrix. No behavioral
+differences between the two servers were observed -- error codes, member-event
+timing, and match semantics are identical, so no server-specific branches are
+needed here.
 """
 
 from __future__ import annotations
@@ -597,7 +603,9 @@ class TestPoolPolicyEntry:
         session_a = ja.header.session
         assert session_a
         assert jb.header.session == session_a
-        assert b.client_id in [c.id for c in a.peers.value]
+        # The peer roster is populated by a presence event that arrives shortly
+        # after the session join completes, so poll rather than assert synchronously.
+        assert await wait_for(lambda: b.client_id in [c.id for c in a.peers.value])
 
     async def test_default_policy_resolution(
         self, clients: list[StarfishClient], policy_project: str
