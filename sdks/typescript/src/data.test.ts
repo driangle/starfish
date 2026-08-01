@@ -273,6 +273,38 @@ describe("Data", () => {
     });
   });
 
+  it("handleFrame surfaces op and updatedBy from a data.changed event", () => {
+    const data = new Data(mockConnection(), mockSession());
+    const cb = vi.fn();
+    data.changed$.subscribe(cb);
+
+    data.handleFrame({
+      header: {
+        id: "evt_1",
+        resource: "data",
+        method: "changed",
+        kind: "event",
+      },
+      payload: {
+        key: "score",
+        scope: "session",
+        op: "counter.add",
+        data: 12,
+        version: 3,
+        updatedBy: "client_a7f3",
+      },
+    });
+
+    expect(cb).toHaveBeenCalledWith({
+      key: "score",
+      scope: "session",
+      data: 12,
+      version: 3,
+      op: "counter.add",
+      updatedBy: "client_a7f3",
+    });
+  });
+
   it("handleFrame routes data.changed to key-specific stream", () => {
     const data = new Data(mockConnection(), mockSession());
     const scoreCb = vi.fn();

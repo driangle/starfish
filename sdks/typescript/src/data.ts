@@ -1,4 +1,5 @@
-import { StarfishError, type StarfishFrame, type SaveOptions, type DataResult } from "./types.js";
+import { StarfishError, type StarfishFrame } from "./types.js";
+import type { SaveOptions, DataResult, DataOp } from "./data-types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
@@ -27,6 +28,8 @@ export class Data {
         scope: frame.payload.scope as "self" | "session",
         data: frame.payload.data,
         version: frame.payload.version as number,
+        op: frame.payload.op as DataOp | undefined,
+        updatedBy: frame.payload.updatedBy as string | undefined,
       };
       this.changed$.emit(result);
 

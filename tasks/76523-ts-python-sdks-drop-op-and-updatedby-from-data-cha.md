@@ -1,12 +1,13 @@
 ---
 id: "76523"
 title: "TS & Python SDKs drop `op` and `updatedBy` from data-change events"
-status: pending
+status: completed
 dependencies: []
 tags: ["bug"]
 sync_source: github
 external_id: "3"
 phase: critical-feedback
+completed_at: 2026-08-01
 ---
 
 ## Summary

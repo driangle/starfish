@@ -235,6 +235,37 @@ class TestDataChanged:
         assert received[0].data == {"points": 10}
         assert received[0].version == 2
 
+    def test_handle_frame_surfaces_op_and_updated_by(self):
+        conn = make_connection()
+        session = make_session(conn)
+        data = Data(conn, session)
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(
+            StarfishFrame(
+                header=StarfishHeader(
+                    id="evt_1",
+                    resource="data",
+                    method="changed",
+                    kind="event",
+                ),
+                payload={
+                    "key": "score",
+                    "scope": "session",
+                    "op": "counter.add",
+                    "data": 12,
+                    "version": 3,
+                    "updatedBy": "client_a7f3",
+                },
+            )
+        )
+
+        assert len(received) == 1
+        assert received[0].op == "counter.add"
+        assert received[0].updated_by == "client_a7f3"
+
     def test_handle_frame_emits_to_key_stream(self):
         conn = make_connection()
         session = make_session(conn)

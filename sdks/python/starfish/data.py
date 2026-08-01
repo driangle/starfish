@@ -38,6 +38,10 @@ class DataResult:
     scope: str
     data: Any
     version: int
+    # The operation that produced this change. Only set on data-change events.
+    op: DataOp | None = None
+    # The client that applied this change. Only set on data-change events.
+    updated_by: str | None = None
 
 
 class ConflictError(Exception):
@@ -61,6 +65,8 @@ class Data:
                 scope=frame.payload["scope"],
                 data=frame.payload.get("data"),
                 version=frame.payload["version"],
+                op=frame.payload.get("op"),
+                updated_by=frame.payload.get("updatedBy"),
             )
             self.changed.emit(result)
 

@@ -2,6 +2,7 @@ import type { RTCOptions } from "./rtc-types.js";
 
 export type * from "./media-types.js";
 export type * from "./rtc-types.js";
+export type * from "./data-types.js";
 
 /**
  * The structured error codes a Starfish server can return on the data plane
@@ -143,31 +144,6 @@ export interface StarfishClientOptions {
   auth?: { type: string; token?: string };
   reconnect?: ReconnectOptions;
   rtc?: RTCOptions;
-}
-
-export type DataOp =
-  | "replace"
-  | "merge"
-  | "set.add"
-  | "set.remove"
-  | "list.add"
-  | "list.remove"
-  | "counter.add"
-  | "delete";
-
-export interface SaveOptions {
-  key: string;
-  scope: "self" | "session";
-  op: DataOp;
-  data?: unknown;
-  expectedVersion?: number;
-}
-
-export interface DataResult {
-  key: string;
-  scope: "self" | "session";
-  data: unknown;
-  version: number;
 }
 
 export interface JoinOptions {
