@@ -1,9 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .client import Client
-from .errors import ERR_PROTOCOL_INVALID_FRAME, ERR_SESSION_NOT_FOUND, create_error_frame
+from .errors import (
+    ERR_PROJECT_LOCKDOWN,
+    ERR_PROTOCOL_INVALID_FRAME,
+    ERR_SESSION_NOT_FOUND,
+    create_error_frame,
+)
 from .types import StarfishFrame
 
 if TYPE_CHECKING:
@@ -20,14 +25,21 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
 
     payload = frame.get("payload") or {}
 
-    session = hub.get_session(session_name)
+    session = hub.get_session(session_name, client.project)
     if session is None:
         if not payload.get("create"):
             client.send_frame(
                 create_error_frame(hub.id_gen, header.get("id", ""), ERR_SESSION_NOT_FOUND, "session", "join")
             )
             return
-        session = hub.get_or_create_session(session_name)
+        # Ad-hoc creation is forbidden in a lockdown Project (§3.5.2, §6.2); only
+        # sessions minted by a declared policy may be joined.
+        if client.project_config is not None and client.project_config.lockdown:
+            client.send_frame(
+                create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROJECT_LOCKDOWN, "session", "join")
+            )
+            return
+        session = hub.get_or_create_session(session_name, client.project)
 
     clients = session.add_client(client)
     client.sessions.add(session_name)
@@ -103,7 +115,7 @@ def remove_client_from_session(
     session_name: str,
     reason: str,
 ) -> None:
-    session = hub.get_session(session_name)
+    session = hub.get_session(session_name, client.project)
     if session is None:
         return
 
@@ -122,4 +134,4 @@ def remove_client_from_session(
     })
 
     if empty:
-        hub.remove_session(session_name)
+        hub.remove_session(session_name, client.project)

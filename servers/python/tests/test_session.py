@@ -1,6 +1,5 @@
-import json
 
-from helpers import MockWebSocket, make_frame
+from helpers import MockWebSocket
 
 from starfish_server.client import Client
 from starfish_server.config import StarfishConfig

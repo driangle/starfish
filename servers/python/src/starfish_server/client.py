@@ -5,12 +5,14 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from .errors import ERR_PROTOCOL_INVALID_FRAME, create_error_frame
+from .keys import DEFAULT_PROJECT
 from .limits import MAX_SEND_QUEUE
 from .types import StarfishFrame
 
 if TYPE_CHECKING:
     from websockets import ServerConnection
 
+    from .project_store import ProjectConfig
     from .server import StarfishServer
 
 
@@ -81,6 +83,12 @@ class Client:
         self.rtc_capable = False
         self.authenticated = False
         self.last_activity = _now_ms()
+        # Connection-scoped isolation Project (§3.5), fixed at hello.
+        self.project = DEFAULT_PROJECT
+        # Declared Project config when the resolved Project is provisioned
+        # (§3.5.2), or None for an implicit (unprovisioned) Project. Drives
+        # policy/lockdown enforcement.
+        self.project_config: ProjectConfig | None = None
         self.sessions: set[str] = set()
         self.pools: set[str] = set()
         self.topics: dict[str, set[str]] = {}

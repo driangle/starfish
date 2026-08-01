@@ -1,11 +1,11 @@
-.PHONY: help check check-lite check-golang check-golang-lite check-bridge check-bridge-lite lint-bridge format-check-bridge check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-sdk-jvm check-sdk-jvm-lite lint-sdk-jvm format-check-sdk-jvm check-server-typescript check-server-typescript-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk-jvm-golang test-sdk-jvm-typescript test-sdk-jvm-python test-sdk-jvm test-sdk test-bridge-midi test-bridge test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
+.PHONY: help check check-lite check-golang check-golang-lite check-bridge check-bridge-lite lint-bridge format-check-bridge check-sdk-typescript check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python check-sdk-python-lite check-sdk-swift check-sdk-swift-lite check-sdk-jvm check-sdk-jvm-lite lint-sdk-jvm format-check-sdk-jvm check-server-typescript check-server-typescript-lite check-server-python check-server-python-lite check-integration test-golang test-typescript test-python test-sdk-typescript-golang test-sdk-typescript-typescript test-sdk-typescript-python test-sdk-typescript test-sdk-python-golang test-sdk-python-typescript test-sdk-python-python test-sdk-python test-sdk-golang-golang test-sdk-golang-typescript test-sdk-golang-python test-sdk-golang test-sdk-swift-golang test-sdk-swift-typescript test-sdk-swift-python test-sdk-swift test-sdk-jvm-golang test-sdk-jvm-typescript test-sdk-jvm-python test-sdk-jvm test-sdk test-bridge-midi test-bridge test-integration install-hooks lint lint-sdk-typescript lint-sdk-python lint-server-typescript lint-adapters-p5js lint-integration lint-examples-typescript lint-golang format format-sdk-python format-check format-check-sdk-typescript format-check-sdk-python format-check-adapters-p5js format-check-integration format-check-examples-typescript format-check-golang
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-20s %s\n", $$1, $$2}'
 
 # --- Check-lite (lint + compile only, no tests) ---
 
-check-lite: lint format-check check-golang-lite check-bridge-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-sdk-jvm-lite check-server-typescript-lite check-integration ## Lint, format-check, and compile all projects (no tests)
+check-lite: lint format-check check-golang-lite check-bridge-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-sdk-jvm-lite check-server-typescript-lite check-server-python-lite check-integration ## Lint, format-check, and compile all projects (no tests)
 
 check-golang-lite: ## Vet the Go server (no tests)
 	@echo "==> go vet (servers/golang)"
@@ -17,7 +17,7 @@ check-bridge-lite: ## Vet and compile the signal bridge CLI (no tests)
 
 # --- Check (lint, compile, unit test — no servers needed) ---
 
-check: check-lite check-golang check-bridge check-sdk-typescript check-sdk-python check-sdk-jvm check-server-typescript ## Run all lint, compile, and unit test checks
+check: check-lite check-golang check-bridge check-sdk-typescript check-sdk-python check-sdk-jvm check-server-typescript check-server-python ## Run all lint, compile, and unit test checks
 
 check-golang: check-golang-lite ## Vet and unit-test the Go server
 	@echo "==> go test (servers/golang)"
@@ -76,6 +76,13 @@ check-server-typescript-lite: ## Type-check the TypeScript server (no tests)
 check-server-typescript: check-server-typescript-lite ## Type-check and unit-test the TypeScript server
 	@echo "==> vitest run (servers/typescript)"
 	@cd servers/typescript && npx vitest run
+
+check-server-python-lite: ## Lint the Python server (no tests)
+	@cd servers/python && pip install -e ".[dev]" --quiet 2>/dev/null && echo "==> ruff check (servers/python)" && ruff check src/ tests/
+
+check-server-python: check-server-python-lite ## Lint and unit-test the Python server
+	@echo "==> pytest (servers/python)"
+	@cd servers/python && pytest
 
 check-integration: ## Type-check the integration test suite
 	@cd tests/integration && npm install --silent 2>/dev/null && echo "==> tsc --noEmit (tests/integration)" && npx tsc --noEmit

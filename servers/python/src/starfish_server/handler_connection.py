@@ -4,8 +4,15 @@ import json
 import time
 from typing import TYPE_CHECKING, Any
 
+from .auth import AuthRequest
 from .client import Client
-from .errors import ERR_PAYLOAD_TOO_LARGE, ERR_PROTOCOL_UNSUPPORTED_VERSION, create_error_frame
+from .errors import (
+    ERR_PAYLOAD_TOO_LARGE,
+    ERR_PROJECT_FORBIDDEN,
+    ERR_PROTOCOL_UNSUPPORTED_VERSION,
+    create_error_frame,
+)
+from .keys import DEFAULT_PROJECT
 from .limits import MAX_CLIENT_META_SIZE
 from .types import StarfishFrame
 
@@ -59,6 +66,9 @@ def _handle_resume(
         return False
 
     _restore_client(client, entry)
+    # Re-derive the operating mode from the current store rather than trusting a
+    # stale snapshot — a Project may have been provisioned or deleted meanwhile.
+    client.project_config = hub.store.get(client.project)
     hub.register_client(client)
     _rejoin_sessions(hub, client, entry)
 
@@ -83,10 +93,43 @@ def _handle_fresh_hello(
     version: int,
 ) -> None:
     header = frame.get("header", {})
+
+    # Resolve the effective Project and enforce auth policy (§3.4.6, §3.5). The
+    # authenticator may honor, override, or reject the declared Project.
+    declared_raw = payload.get("project")
+    declared_explicit = isinstance(declared_raw, str) and declared_raw != ""
+    declared_project = declared_raw if declared_explicit else DEFAULT_PROJECT
+    auth = payload.get("auth")
+
+    auth_result = hub.config.authenticator.authenticate(
+        AuthRequest(project=declared_project, auth=auth)
+    )
+    if not auth_result.ok:
+        client.send_frame(
+            create_error_frame(hub.id_gen, header.get("id", ""), auth_result.code, "client", "welcome")
+        )
+        return
+
+    # Credential → Project binding (§3.4.6, §26.3): a credential that maps to a
+    # Project via its `keys` is authoritative and overrides the declared value; a
+    # client that explicitly declared a different Project is rejected.
+    effective_project = auth_result.project or DEFAULT_PROJECT
+    bound = hub.store.find_by_key(auth)
+    if bound is not None:
+        if declared_explicit and declared_project != bound.id:
+            client.send_frame(
+                create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROJECT_FORBIDDEN, "client", "welcome")
+            )
+            return
+        effective_project = bound.id
+
     client_id = hub.id_gen.client_id()
     resume_token = hub.id_gen.resume_token()
 
     client.id = client_id
+    client.project = effective_project
+    # Found in the store → declared (policy-bearing); absent → implicit (§3.5.2).
+    client.project_config = hub.store.get(effective_project)
     client_info = payload.get("client", {})
     if client_info:
         meta = client_info.get("meta")
@@ -123,6 +166,7 @@ def _restore_client(client: Client, entry: ResumeEntry) -> None:
     client.name = entry.name
     client.role = entry.role
     client.meta = entry.meta
+    client.project = entry.project
     client.rtc_capable = entry.rtc_capable
     client.sessions = set(entry.sessions)
     client.topics = {k: set(v) for k, v in entry.topics.items()}
@@ -132,7 +176,7 @@ def _restore_client(client: Client, entry: ResumeEntry) -> None:
 
 def _rejoin_sessions(hub: StarfishServer, client: Client, entry: ResumeEntry) -> None:
     for sess_name in client.sessions:
-        sess = hub.get_session(sess_name)
+        sess = hub.get_session(sess_name, client.project)
         if sess is None:
             continue
         sess.add_client(client)
@@ -157,6 +201,7 @@ def _send_welcome(
         "status": "ok",
         "version": version,
         "clientId": client.id,
+        "project": client.project,
         "resumeToken": "",
         "resumeTimeout": hub.config.resume_timeout_ms,
         "serverTime": now,

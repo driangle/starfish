@@ -29,7 +29,7 @@ def handle_topic_subscribe(hub: StarfishServer, client: Client, frame: StarfishF
 
     header = frame.get("header", {})
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     session.subscribe(topic, client)
@@ -61,7 +61,7 @@ def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
 
     header = frame.get("header", {})
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     # Unsubscribing from a topic the client never subscribed to is an error.
@@ -101,7 +101,7 @@ def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFra
 
     header = frame.get("header", {})
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     subscribers = session.get_subscribers(topic)

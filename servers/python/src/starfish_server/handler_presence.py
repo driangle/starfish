@@ -24,6 +24,6 @@ def handle_presence_set(hub: StarfishServer, client: Client, frame: StarfishFram
         return
 
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
     session.set_presence(client.id, payload)

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 def handle_client_send(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
     header = frame.get("header", {})
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     targets = parse_to(header.get("to"))
@@ -42,7 +42,7 @@ def handle_client_send(hub: StarfishServer, client: Client, frame: StarfishFrame
 def handle_session_broadcast(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
     header = frame.get("header", {})
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     exclude_id = None if include_self(frame) else client.id

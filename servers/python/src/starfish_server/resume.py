@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .client import Client
 from .pool_broadcast import broadcast_pool_member_left
-from .types import StarfishFrame
 
 if TYPE_CHECKING:
     from .server import StarfishServer
@@ -19,6 +18,7 @@ class ResumeEntry:
     name: str
     role: str
     meta: Any
+    project: str
     rtc_capable: bool
     sessions: set[str]
     pools: set[str]
@@ -54,7 +54,7 @@ class ResumeRegistry:
 
         presence: dict[str, Any] = {}
         for sess_name in client.sessions:
-            sess = self._hub.get_session(sess_name)
+            sess = self._hub.get_session(sess_name, client.project)
             if sess:
                 data = sess.get_presence(client.id)
                 if data is not None:
@@ -73,6 +73,7 @@ class ResumeRegistry:
             name=client.name,
             role=client.role,
             meta=client.meta,
+            project=client.project,
             rtc_capable=client.rtc_capable,
             sessions=set(client.sessions),
             pools=set(client.pools),
@@ -85,7 +86,7 @@ class ResumeRegistry:
 
         # Remove client from sessions without broadcasting disconnect
         for sess_name in client.sessions:
-            sess = self._hub.get_session(sess_name)
+            sess = self._hub.get_session(sess_name, client.project)
             if sess:
                 sess.remove_client(client.id)
         client.sessions.clear()
@@ -112,7 +113,7 @@ class ResumeRegistry:
         self._by_client.pop(entry.client_id, None)
 
         for sess_name in entry.sessions:
-            sess = self._hub.get_session(sess_name)
+            sess = self._hub.get_session(sess_name, entry.project)
             if sess is None:
                 continue
             sess.broadcast({
@@ -127,17 +128,17 @@ class ResumeRegistry:
             })
 
         for pool_name in entry.pools:
-            pool = self._hub.get_pool(pool_name)
+            pool = self._hub.get_pool(pool_name, entry.project)
             if pool is None:
                 continue
             broadcast_pool_member_left(self._hub, pool, entry.client_id, "timeout")
             pool.remove_member(entry.client_id)
             if pool.is_empty:
-                self._hub.remove_pool(pool_name)
+                self._hub.remove_pool(pool_name, entry.project)
 
     def _expire_client(self, client: Client) -> None:
         for sess_name in list(client.sessions):
-            sess = self._hub.get_session(sess_name)
+            sess = self._hub.get_session(sess_name, client.project)
             if sess is None:
                 continue
 
@@ -155,17 +156,17 @@ class ResumeRegistry:
             })
 
             if empty:
-                self._hub.remove_session(sess_name)
+                self._hub.remove_session(sess_name, client.project)
 
         client.sessions.clear()
 
         for pool_name in list(client.pools):
-            pool = self._hub.get_pool(pool_name)
+            pool = self._hub.get_pool(pool_name, client.project)
             if pool is None:
                 continue
             broadcast_pool_member_left(self._hub, pool, client.id, "left")
             pool.remove_member(client.id)
             if pool.is_empty:
-                self._hub.remove_pool(pool_name)
+                self._hub.remove_pool(pool_name, client.project)
 
         client.pools.clear()

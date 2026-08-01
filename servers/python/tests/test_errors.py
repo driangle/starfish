@@ -2,7 +2,6 @@ from starfish_server.errors import (
     ERR_AUTH_REQUIRED,
     ERR_DATA_CONFLICT,
     ERR_PROTOCOL_INVALID_FRAME,
-    RETRYABLE_CODES,
     create_error_frame,
 )
 from starfish_server.id import IDGenerator

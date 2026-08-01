@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .client import Client
 from .data_store import ConflictError
@@ -41,7 +41,7 @@ def handle_data_save(hub: StarfishServer, client: Client, frame: StarfishFrame) 
         return
 
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     op = payload.get("op", "replace")
@@ -120,7 +120,7 @@ def handle_data_get(hub: StarfishServer, client: Client, frame: StarfishFrame) -
         return
 
     session_name = header["session"]
-    session = hub.get_session(session_name)
+    session = hub.get_session_for(client, session_name)
     assert session is not None
 
     entry = session.data.get(key, scope, client.id)

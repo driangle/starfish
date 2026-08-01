@@ -7,6 +7,9 @@ from .types import StarfishFrame
 
 ERR_AUTH_REQUIRED = "auth.required"
 ERR_AUTH_FAILED = "auth.failed"
+ERR_PROJECT_FORBIDDEN = "project.forbidden"
+ERR_PROJECT_NOT_FOUND = "project.not_found"
+ERR_PROJECT_LOCKDOWN = "project.lockdown"
 ERR_SESSION_NOT_FOUND = "session.not_found"
 ERR_CLIENT_NOT_FOUND = "client.not_found"
 ERR_TOPIC_INVALID = "topic.invalid"
@@ -24,11 +27,16 @@ ERR_POOL_TARGET_NOT_FOUND = "pool.target_not_found"
 ERR_POOL_MODE_MISMATCH = "pool.mode_mismatch"
 ERR_POOL_ROLE_REQUIRED = "pool.role_required"
 ERR_POOL_INVALID_GROUP = "pool.invalid_group"
+ERR_POOL_POLICY_NOT_FOUND = "pool.policy_not_found"
+ERR_POOL_POLICY_REQUIRED = "pool.policy_required"
 ERR_INTERNAL_ERROR = "internal_error"
 
 ERROR_MESSAGES: dict[str, str] = {
     ERR_AUTH_REQUIRED: "Authentication required.",
     ERR_AUTH_FAILED: "Authentication failed.",
+    ERR_PROJECT_FORBIDDEN: "Requested Project not granted.",
+    ERR_PROJECT_NOT_FOUND: "Referenced Project not found.",
+    ERR_PROJECT_LOCKDOWN: "Ad-hoc creation is not permitted in a locked-down Project.",
     ERR_SESSION_NOT_FOUND: "Session does not exist.",
     ERR_CLIENT_NOT_FOUND: "Target client not found.",
     ERR_TOPIC_INVALID: "Invalid topic name.",
@@ -46,12 +54,17 @@ ERROR_MESSAGES: dict[str, str] = {
     ERR_POOL_MODE_MISMATCH: "Operation not allowed in this pool mode.",
     ERR_POOL_ROLE_REQUIRED: "Operation requires matchmaker role.",
     ERR_POOL_INVALID_GROUP: "Group size does not match pool groupSize.",
+    ERR_POOL_POLICY_NOT_FOUND: "Referenced matchmaking policy is not declared on the Project.",
+    ERR_POOL_POLICY_REQUIRED: "No policy named and the Project declares no default policy.",
     ERR_INTERNAL_ERROR: "Server internal error.",
 }
 
 ERROR_RESOURCES: dict[str, str] = {
     ERR_AUTH_REQUIRED: "client",
     ERR_AUTH_FAILED: "client",
+    ERR_PROJECT_FORBIDDEN: "client",
+    ERR_PROJECT_NOT_FOUND: "client",
+    ERR_PROJECT_LOCKDOWN: "client",
     ERR_SESSION_NOT_FOUND: "session",
     ERR_CLIENT_NOT_FOUND: "message",
     ERR_TOPIC_INVALID: "topic",
@@ -69,6 +82,8 @@ ERROR_RESOURCES: dict[str, str] = {
     ERR_POOL_MODE_MISMATCH: "pool",
     ERR_POOL_ROLE_REQUIRED: "pool",
     ERR_POOL_INVALID_GROUP: "pool",
+    ERR_POOL_POLICY_NOT_FOUND: "pool",
+    ERR_POOL_POLICY_REQUIRED: "pool",
     ERR_INTERNAL_ERROR: "client",
 }
 

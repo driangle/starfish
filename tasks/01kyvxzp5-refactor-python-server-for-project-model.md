@@ -1,12 +1,13 @@
 ---
 id: "01kyvxzp5"
 title: "Refactor Python server for the Project control-plane model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "python", "protocol", "control-plane", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-07-31
 ---
 
 # Refactor Python server for the Project control-plane model
@@ -23,25 +24,25 @@ pool matchmaking (`[[01kxjn8kw]]`). Blocked on the spec task.
 
 ## Tasks
 
-- [ ] Rename `namespace` → `project` in handshake/welcome and all scoping keys
+- [x] Rename `namespace` → `project` in handshake/welcome and all scoping keys
       (sessions, pools, topics, data store).
-- [ ] Add the **control-plane HTTP REST API** (`/admin/projects` CRUD) with
+- [x] Add the **control-plane HTTP REST API** (`/admin/projects` CRUD) with
       management-key Bearer auth, separate from the WebSocket data plane.
-- [ ] Add a **Project store** (interface + in-memory default; pluggable) holding
+- [x] Add a **Project store** (interface + in-memory default; pluggable) holding
       `id`, `displayName`, `lockdown`, `keys`, `policies`.
-- [ ] Resolve implicit (undeclared, permissive) vs declared (provisioned,
+- [x] Resolve implicit (undeclared, permissive) vs declared (provisioned,
       enforced) Project modes on connect.
-- [ ] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
+- [x] Implement **MatchmakingPolicy** as pre-declared pools; resolve `pool/enter`
       by `policy` name (default fallback), errors `pool.policy_required` /
       `pool.policy_not_found`; reuse the existing pool engine.
-- [ ] Enforce **lockdown** (`project.lockdown` on ad-hoc `create: true`).
-- [ ] Wire the **credential → Project** binding (`keys`), authoritative over the
+- [x] Enforce **lockdown** (`project.lockdown` on ad-hoc `create: true`).
+- [x] Wire the **credential → Project** binding (`keys`), authoritative over the
       declared project; mismatch → `project.forbidden`. Compose with the auth
       authenticator (`[[01ky0fjt5]]`).
-- [ ] Add/rename error codes (`project.forbidden`, `project.not_found`,
+- [x] Add/rename error codes (`project.forbidden`, `project.not_found`,
       `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`;
       HTTP 401/404/409).
-- [ ] Update server tests to the Project + policy model.
+- [x] Update server tests to the Project + policy model.
 
 ## Acceptance Criteria
 
@@ -53,3 +54,26 @@ pool matchmaking (`[[01kxjn8kw]]`). Blocked on the spec task.
   Projects preserve today's permissive behavior.
 - Credential→Project binding and new/renamed error codes behave per spec; server
   test suite passes.
+
+## Implementation Notes
+
+Two deliberate deviations from the TypeScript reference (`[[01kyvxzp4]]`), both
+driven by the Python baseline / runtime rather than the spec:
+
+- **No `instance` dimension.** The Python server predates the multi-client
+  session-instance work; its sessions are keyed by name only. Scoping keys are
+  `(project, name)` for sessions and pools — Project isolation per §3.5.4 — but
+  the per-instantiation `instance` split (`[[01kyn7a52]]`, §6.1) is left to that
+  separate work. `client.sessions` stays a `set[str]`.
+- **Control plane on its own port.** The data plane rides the `websockets`
+  server, whose handshake hook cannot read HTTP request bodies. The control
+  plane (spec §26, explicitly a *separate, out-of-band service*) therefore runs
+  as a small dedicated asyncio HTTP listener (`admin_server.py`) on
+  `management_port`, started only when `management_key` is set. The routing core
+  (`admin_api.handle_admin_request`) is transport-agnostic and unit-tested
+  directly, with an end-to-end HTTP test over the real socket.
+
+New modules: `keys.py`, `auth.py`, `project_store.py`, `admin_api.py`,
+`admin_server.py`. New tests: `test_project_store.py`, `test_admin_api.py`,
+`test_admin_server.py`, `test_project_policy.py`, `test_integration_project.py`
+(111 tests pass; `ruff` clean).

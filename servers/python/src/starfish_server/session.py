@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .client import Client, ClientInfo
+from .client import Client
 from .data_store import DataStore
 from .presence import PresenceThrottle
 from .types import StarfishFrame

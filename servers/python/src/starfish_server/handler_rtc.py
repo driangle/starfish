@@ -39,7 +39,7 @@ def _relay_rtc(hub: StarfishServer, client: Client, frame: StarfishFrame) -> Non
     target_id = targets[0]
     session_name = header.get("session")
 
-    session = hub.get_session(session_name) if session_name else None
+    session = hub.get_session_for(client, session_name) if session_name else None
     if session is None:
         client.send_frame(
             create_error_frame(hub.id_gen, header.get("id", ""), ERR_SESSION_NOT_FOUND, "rtc", header.get("method"))

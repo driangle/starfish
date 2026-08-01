@@ -57,7 +57,7 @@ def handle_pool_claim(hub: StarfishServer, client: Client, frame: StarfishFrame)
         if target:
             target.pools.discard(pool.name)
         if pool.is_empty:
-            hub.remove_pool(pool.name)
+            hub.remove_pool(pool.name, client.project)
 
     elif pool.mode == "mutual":
         if pool.has_claim(target_id, client.id):
@@ -69,7 +69,7 @@ def handle_pool_claim(hub: StarfishServer, client: Client, frame: StarfishFrame)
             if target:
                 target.pools.discard(pool.name)
             if pool.is_empty:
-                hub.remove_pool(pool.name)
+                hub.remove_pool(pool.name, client.project)
         else:
             pool.add_claim(client.id, target_id)
             client.send_frame({
@@ -126,7 +126,7 @@ def handle_pool_accept(hub: StarfishServer, client: Client, frame: StarfishFrame
     if proposer:
         proposer.pools.discard(pool.name)
     if pool.is_empty:
-        hub.remove_pool(pool.name)
+        hub.remove_pool(pool.name, client.project)
 
 
 def handle_pool_reject(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
@@ -234,4 +234,4 @@ def handle_pool_assign(hub: StarfishServer, client: Client, frame: StarfishFrame
     })
 
     if pool.is_empty:
-        hub.remove_pool(pool.name)
+        hub.remove_pool(pool.name, client.project)

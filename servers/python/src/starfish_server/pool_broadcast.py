@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .client import Client
 from .errors import ERR_POOL_NOT_FOUND, ERR_POOL_NOT_MEMBER, create_error_frame
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 def resolve_pool(hub: StarfishServer, client: Client, frame: StarfishFrame) -> Pool | None:
     payload = frame.get("payload") or {}
     pool_name = payload.get("pool")
-    pool = hub.get_pool(pool_name) if pool_name else None
+    pool = hub.get_pool(pool_name, client.project) if pool_name else None
     if pool is None:
         header = frame.get("header", {})
         client.send_frame(
