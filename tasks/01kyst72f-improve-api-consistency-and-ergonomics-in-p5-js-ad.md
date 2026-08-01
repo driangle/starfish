@@ -15,7 +15,7 @@ created_at: 2026-07-30
 
 Make the p5.js adapter surface consistent with itself and predictable to use.
 Resolves the ergonomics findings from the API review
-(`docs/internal/api-reviews/p5js-adapter.md`): **I3, I4, I7, I8, I9, N6**.
+(`docs/internal/api-reviews/2026-07-30-p5js-adapter.md`): **I3, I4, I7, I8, I9, N6**.
 
 ## Tasks
 

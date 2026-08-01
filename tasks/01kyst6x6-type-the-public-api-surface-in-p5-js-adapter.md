@@ -15,7 +15,7 @@ created_at: 2026-07-30
 
 Tighten the type contract of the p5.js adapter so it delivers the safety a
 typed SDK should. Resolves the typing findings from the API review
-(`docs/internal/api-reviews/p5js-adapter.md`): **I1, I2, I6, N2, N3**.
+(`docs/internal/api-reviews/2026-07-30-p5js-adapter.md`): **I1, I2, I6, N2, N3**.
 
 ## Tasks
 

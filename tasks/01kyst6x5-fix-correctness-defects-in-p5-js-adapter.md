@@ -14,7 +14,7 @@ completed_at: 2026-07-30
 ## Objective
 
 Fix the three critical findings from the p5.js adapter API review
-(`docs/internal/api-reviews/p5js-adapter.md`): **C1, C2, C3**. Each breaks
+(`docs/internal/api-reviews/2026-07-30-p5js-adapter.md`): **C1, C2, C3**. Each breaks
 expected behavior in the everyday creative-coding path.
 
 ## Tasks

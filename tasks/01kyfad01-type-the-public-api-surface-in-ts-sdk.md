@@ -14,7 +14,7 @@ created_at: 2026-07-26
 ## Objective
 
 Tighten the public type surface per the API review
-(`docs/internal/api-reviews/ts-sdk.md`), covering findings **M3, M5, M6, M10, M11**.
+(`docs/internal/api-reviews/2026-07-26-ts-sdk.md`), covering findings **M3, M5, M6, M10, M11**.
 Today the API leaks `any`, hides input types inline, emits anonymous event types,
 returns raw protocol frames, and types error codes as bare strings — all of which
 weaken call-site type safety and force consumers to reverse-engineer shapes.

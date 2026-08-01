@@ -14,7 +14,7 @@ completed_at: 2026-07-31
 ## Objective
 
 Close the documentation gap and land the low-severity polish from the Three.js
-adapter API review (`docs/internal/api-reviews/threejs-adapter.md`): **I5, I12,
+adapter API review (`docs/internal/api-reviews/2026-07-30-threejs-adapter.md`): **I5, I12,
 N1, N3, N4, N6, N7, N8, N9**.
 
 ## Tasks

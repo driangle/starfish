@@ -14,7 +14,7 @@ created_at: 2026-07-30
 ## Objective
 
 Close the documentation gap and land the low-severity polish from the p5.js
-adapter API review (`docs/internal/api-reviews/p5js-adapter.md`): **I5, N1, N4,
+adapter API review (`docs/internal/api-reviews/2026-07-30-p5js-adapter.md`): **I5, N1, N4,
 N5, N7, N8**.
 
 ## Tasks

@@ -15,7 +15,7 @@ completed_at: 2026-07-31
 
 Tighten the type contract of the Three.js adapter so it delivers the safety a
 typed SDK should. Resolves the typing findings from the API review
-(`docs/internal/api-reviews/threejs-adapter.md`): **I1, I2, I6, N2, N11**.
+(`docs/internal/api-reviews/2026-07-30-threejs-adapter.md`): **I1, I2, I6, N2, N11**.
 
 ## Tasks
 

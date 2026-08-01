@@ -14,7 +14,7 @@ completed_at: 2026-07-31
 ## Objective
 
 Fix the three critical findings from the Three.js adapter API review
-(`docs/internal/api-reviews/threejs-adapter.md`): **C1, C2, C3**. Each breaks
+(`docs/internal/api-reviews/2026-07-30-threejs-adapter.md`): **C1, C2, C3**. Each breaks
 expected behavior in the everyday render-loop path.
 
 These three defects are **shared with the p5.js adapter** — `StarfishThree` and

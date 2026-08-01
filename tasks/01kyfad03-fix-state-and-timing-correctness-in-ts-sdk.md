@@ -14,7 +14,7 @@ completed_at: 2026-07-29
 ## Objective
 
 Fix the state-lifecycle and timing correctness issues from the API review
-(`docs/internal/api-reviews/ts-sdk.md`): findings **M7, M8, M15, M16** plus related
+(`docs/internal/api-reviews/2026-07-26-ts-sdk.md`): findings **M7, M8, M15, M16** plus related
 low-severity items. These leave observable state polluted, over-promise in return
 types, or hide failure.
 

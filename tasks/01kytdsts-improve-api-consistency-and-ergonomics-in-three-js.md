@@ -15,7 +15,7 @@ completed_at: 2026-07-31
 
 Make the Three.js adapter surface consistent with itself, with the p5.js
 adapter, and predictable to use. Resolves the ergonomics and surface-area
-findings from the API review (`docs/internal/api-reviews/threejs-adapter.md`):
+findings from the API review (`docs/internal/api-reviews/2026-07-30-threejs-adapter.md`):
 **I3, I4, I7, I8, I9, I10, I11, N5, N10**.
 
 ## Tasks

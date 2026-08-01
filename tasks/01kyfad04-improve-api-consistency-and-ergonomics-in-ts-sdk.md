@@ -14,7 +14,7 @@ created_at: 2026-07-26
 ## Objective
 
 Resolve the cross-cutting consistency findings from the API review
-(`docs/internal/api-reviews/ts-sdk.md`): **M1, M2, M13, M14**. The same concepts are
+(`docs/internal/api-reviews/2026-07-26-ts-sdk.md`): **M1, M2, M13, M14**. The same concepts are
 handled differently across the surface, which forces consumers to learn several
 mental models for one idea.
 

@@ -30,7 +30,7 @@ Review all public exports, types, and interfaces of the TypeScript SDK (`sdks/ty
 
 ## Findings
 
-Full report: [`docs/internal/api-reviews/ts-sdk.md`](../docs/internal/api-reviews/ts-sdk.md).
+Full report: [`docs/internal/api-reviews/2026-07-26-ts-sdk.md`](../docs/internal/api-reviews/2026-07-26-ts-sdk.md).
 
 34 deduplicated findings (High: 6, Medium: 17, Low: 11) across six dimensions.
 High-severity items: (H1) participant identity modeled by four overlapping types

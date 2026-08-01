@@ -13,7 +13,7 @@ completed_at: 2026-07-29
 
 ## Objective
 
-Fix finding **H3** from the API review (`docs/internal/api-reviews/ts-sdk.md`).
+Fix finding **H3** from the API review (`docs/internal/api-reviews/2026-07-26-ts-sdk.md`).
 `Observable.set()` (`emitter.ts:26`) is public, and `StarfishClient` hands out its
 live internal Observables directly — `connection$`, `clients$`, `peers$`,
 `presence$`, `pool.members$` (`client.ts:90/106/109/154`, `presence.ts:14`,

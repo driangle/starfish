@@ -36,5 +36,5 @@ Review all public exports and interfaces of the p5.js adapter (`adapters/p5js/`)
 
 ## Deliverable
 
-Internal-only findings report: `docs/internal/api-reviews/p5js-adapter.md`
+Internal-only findings report: `docs/internal/api-reviews/2026-07-30-p5js-adapter.md`
 (under `docs/internal/`, excluded from the public site build).
