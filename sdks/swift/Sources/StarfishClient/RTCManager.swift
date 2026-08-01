@@ -110,12 +110,12 @@ final class RTCManager: @unchecked Sendable {
     func send(peerId: String, channel: String, payload: [String: AnyCodable]) throws {
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: idGen.nextId(prefix: "rtc"),
                 resource: "message",
                 method: "send",
                 kind: .request,
-                ts: Int(Date().timeIntervalSince1970 * 1000),
+                timestamp: Int(Date().timeIntervalSince1970 * 1000),
                 session: session(),
                 to: .single(peerId)
             ),
@@ -215,7 +215,7 @@ final class RTCManager: @unchecked Sendable {
     func sendSignal(method: String, kind: FrameKind, to: String, payload: [String: AnyCodable]?) {
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: idGen.nextId(prefix: "rtc"),
                 resource: "rtc",
                 method: method,

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Manages topic subscriptions, publishing, and per-topic event streams.
-final class Topics: @unchecked Sendable {
+/// Pub/sub topics scoped to the session (spec §17). Reachable via
+/// `StarfishClient.topics`.
+public final class Topics: @unchecked Sendable {
     private let connection: Connection
     private let session: Session
     private let rtc: RTCManager?
@@ -15,7 +16,15 @@ final class Topics: @unchecked Sendable {
         self.rtc = rtc
     }
 
-    func subscribe(topic: String, callback: (@Sendable (StarfishFrame) -> Void)? = nil) async throws -> StarfishFrame {
+    /// An AsyncStream of messages published to a specific topic.
+    public func messages(forTopic topic: String) -> AsyncStream<StarfishFrame> {
+        topic$(topic).stream
+    }
+
+    /// Subscribe to a topic. The optional `callback` fires for each message, in
+    /// addition to the `messages(forTopic:)` stream.
+    @discardableResult
+    public func subscribe(topic: String, callback: (@Sendable (StarfishFrame) -> Void)? = nil) async throws -> StarfishFrame {
         try validateTopicName(topic)
         let sessionName = try session.require()
 
@@ -40,7 +49,8 @@ final class Topics: @unchecked Sendable {
         return response
     }
 
-    func unsubscribe(topic: String) throws {
+    /// Unsubscribe from a topic.
+    public func unsubscribe(topic: String) throws {
         let sessionName = try session.require()
 
         let frame = StarfishFrame(
@@ -59,7 +69,8 @@ final class Topics: @unchecked Sendable {
         topicPeers.removeValue(forKey: topic)
     }
 
-    func publish(topic: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
+    /// Publish a message to a topic.
+    public func publish(topic: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
         try validateTopicName(topic)
         let sessionName = try session.require()
 

@@ -67,7 +67,7 @@ let client = StarfishClient(options: StarfishClientOptions(
         role: "performer",
         meta: ["version": "1.0"]
     ),
-    auth: AuthConfig(type: "token", token: "my-secret"),
+    auth: AuthOptions(type: "token", token: "my-secret"),
     reconnect: ReconnectOptions(
         enabled: true,
         maxRetries: 10,

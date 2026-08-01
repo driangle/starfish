@@ -34,7 +34,7 @@ public final class Clock: @unchecked Sendable {
                     resource: "clock",
                     method: "sync",
                     kind: .request,
-                    ts: Int(t1)
+                    timestamp: Int(t1)
                 )
             )
 
@@ -56,15 +56,18 @@ public final class Clock: @unchecked Sendable {
         return _offset
     }
 
-    /// Schedule a callback to fire at a specific server time.
+    /// Schedule a callback to fire at a specific server time. Returns an
+    /// ``Unsubscribe`` that cancels the pending callback, matching the SDK's
+    /// other subscription APIs.
     @discardableResult
-    public func at(serverTime: Int, callback: @escaping @Sendable () -> Void) -> Task<Void, Never> {
+    public func at(serverTime: Int, callback: @escaping @Sendable () -> Void) -> Unsubscribe {
         let localTime = Double(serverTime) - _offset
         let delay = max(0, localTime - Date().timeIntervalSince1970 * 1000)
-        return Task {
+        let task = Task {
             try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000))
             guard !Task.isCancelled else { return }
             callback()
         }
+        return { task.cancel() }
     }
 }

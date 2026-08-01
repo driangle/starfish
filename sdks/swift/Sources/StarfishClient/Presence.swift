@@ -6,7 +6,14 @@ public final class Presence: @unchecked Sendable {
     private let session: Session
     private var presenceMap: [String: AnyCodable] = [:]
 
-    public let presence$ = Observable<[String: AnyCodable]>([:])
+    // Internal reactive backing; the public surface exposes AsyncStream views.
+    let presence$ = Observable<[String: AnyCodable]>([:])
+
+    /// Current presence for all peers, keyed by client ID (snapshot).
+    public var presence: [String: AnyCodable] { presence$.value }
+
+    /// Emits the full presence map on every peer presence update.
+    public var presenceUpdates: AsyncStream<[String: AnyCodable]> { presence$.stream }
 
     init(connection: Connection, session: Session) {
         self.connection = connection

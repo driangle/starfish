@@ -35,23 +35,23 @@ try await client.connect()
 try await client.join(session: "my-room")
 
 // Subscribe to a topic
-try await client.subscribe(topic: "chat")
+try await client.topics.subscribe(topic: "chat")
 
 // Listen for messages
 Task {
-    for await frame in client.topicStream("chat") {
+    for await frame in client.topics.messages(forTopic: "chat") {
         print("Received: \(frame.payload)")
     }
 }
 
 // Publish a message
-try client.publish(topic: "chat", payload: AnyCodable(["text": "Hello!"]))
+try client.topics.publish(topic: "chat", payload: AnyCodable(["text": "Hello!"]))
 
 // Send a direct message
-try client.send(to: "peer-client-id", payload: AnyCodable(["gesture": "wave"]))
+try client.messaging.send(to: "peer-client-id", payload: AnyCodable(["gesture": "wave"]))
 
 // Broadcast to all peers
-try client.broadcast(payload: AnyCodable("hey everyone"))
+try client.messaging.broadcast(payload: AnyCodable("hey everyone"))
 
 // Disconnect
 client.disconnect()
@@ -126,9 +126,9 @@ waits for the match, and joins the server-minted session in one call:
 // One-call join: land in a session matched by the "duos" policy.
 try await client.join(project: "studio-42", policy: "duos", attributes: ["language": "en"])
 
-// Or enter a policy explicitly (e.g. to observe pool.matched$ yourself):
-try await client.enterPool(PoolPolicyEnterOptions(policy: "duos"))
-for await match in client.poolMatched {
+// Or enter a policy explicitly (e.g. to observe pool.matched yourself):
+try await client.pool.enter(PoolPolicyEnterOptions(policy: "duos"))
+for await match in client.pool.matched {
     try await client.join(session: match.session)
     break
 }
@@ -138,31 +138,32 @@ The **ad-hoc** form — where the client names the pool and supplies its own
 config — still works in implicit and non-lockdown Projects:
 
 ```swift
-try await client.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: "lobby")
+try await client.pool.enter("lobby", options: PoolEnterOptions(groupSize: 2, create: true))
 ```
 
-Server-side errors surface as `StarfishError`; branch on `error.serverCode`
-against `ServerErrorCode` (e.g. `project.lockdown`, `pool.policy_not_found`,
-`pool.policy_required`).
+Server-side errors surface as `StarfishError`; branch on the typed
+`error.serverErrorCode` (a `ServerErrorCode?`, e.g. `.projectLockdown`,
+`.poolPolicyNotFound`, `.poolPolicyRequired`). The raw wire string is on
+`error.serverCode`.
 
 ### Topics (Pub/Sub)
 
 ```swift
-try await client.subscribe(topic: "events")
-try client.unsubscribe(topic: "events")
-try client.publish(topic: "events", payload: AnyCodable(["action": "fire"]))
+try await client.topics.subscribe(topic: "events")
+try client.topics.unsubscribe(topic: "events")
+try client.topics.publish(topic: "events", payload: AnyCodable(["action": "fire"]))
 
-for await frame in client.topicStream("events") {
-    print("From \(frame.from): \(frame.payload)")
+for await frame in client.topics.messages(forTopic: "events") {
+    print("From \(frame.header.from ?? "?"): \(frame.payload ?? [:])")
 }
 ```
 
 ### Direct Messaging
 
 ```swift
-try client.send(to: "client-id", payload: AnyCodable("hello"))
-try client.send(to: .multiple(["a", "b"]), payload: AnyCodable("hi"))
-try client.broadcast(payload: AnyCodable("hey"))
+try client.messaging.send(to: "client-id", payload: AnyCodable("hello"))
+try client.messaging.send(to: .multiple(["a", "b"]), payload: AnyCodable("hi"))
+try client.messaging.broadcast(payload: AnyCodable("hey"))
 ```
 
 ### Presence
@@ -170,7 +171,7 @@ try client.broadcast(payload: AnyCodable("hey"))
 ```swift
 try client.presence.set(AnyCodable(["status": "online"]))
 
-for await presenceMap in client.presenceStream {
+for await presenceMap in client.presence.presenceUpdates {
     for (clientId, data) in presenceMap {
         print("\(clientId): \(data)")
     }
@@ -181,7 +182,7 @@ for await presenceMap in client.presenceStream {
 
 ```swift
 // Save data
-let result = try await client.save(SaveOptions(
+let result = try await client.data.save(SaveOptions(
     key: "game-state",
     scope: .session,
     op: .merge,
@@ -189,10 +190,10 @@ let result = try await client.save(SaveOptions(
 ))
 
 // Get data
-let data = try await client.get(key: "game-state", scope: .session)
+let data = try await client.data.get(key: "game-state", scope: .session)
 
 // Observe changes
-for await change in client.keyStream("game-state") {
+for await change in client.data.changes(forKey: "game-state") {
     print("Version \(change.version): \(change.data)")
 }
 ```
@@ -216,13 +217,13 @@ client.at(serverTime: serverTime + 5000) {
 for await frame in client.events() { ... }
 
 // Filtered events
-for await frame in client.events(filter: EventFilter(type: "topic.message", topic: "chat")) {
+for await frame in client.events(filter: EventFilter(method: "message", topic: "chat")) {
     print("Chat message: \(frame.payload)")
 }
 
 // Callback-based
 let unsub = client.on { frame in
-    print("Event: \(frame.type)")
+    print("Event: \(frame.header.resource).\(frame.header.method)")
 }
 unsub() // Stop listening
 ```

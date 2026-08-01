@@ -89,12 +89,12 @@ final class TypesTests: XCTestCase {
     func testFrameRoundTrip() throws {
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: "test_1",
                 resource: "client",
                 method: "hello",
                 kind: .request,
-                ts: 1234567890,
+                timestamp: 1234567890,
                 session: "my-session",
                 topic: "chat"
             ),
@@ -108,7 +108,7 @@ final class TypesTests: XCTestCase {
         XCTAssertEqual(decoded.header.resource, "client")
         XCTAssertEqual(decoded.header.method, "hello")
         XCTAssertEqual(decoded.header.kind, .request)
-        XCTAssertEqual(decoded.header.ts, 1234567890)
+        XCTAssertEqual(decoded.header.timestamp, 1234567890)
         XCTAssertEqual(decoded.header.session, "my-session")
         XCTAssertEqual(decoded.header.topic, "chat")
         XCTAssertEqual(decoded.payloadString("message"), "hello")

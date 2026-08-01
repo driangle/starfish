@@ -222,7 +222,7 @@ final class MediaPublisher: @unchecked Sendable {
 
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: idGen.nextId(prefix: "media"),
                 resource: "media",
                 method: "map",

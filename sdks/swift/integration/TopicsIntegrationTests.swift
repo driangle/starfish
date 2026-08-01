@@ -16,7 +16,7 @@ final class TopicsIntegrationTests: XCTestCase {
         _ = try await subscriber.join(session: session, options: JoinOptions(create: true))
 
         let topic = "test-topic"
-        _ = try await subscriber.subscribe(topic: topic)
+        _ = try await subscriber.topics.subscribe(topic: topic)
 
         let waiter = listen(on: subscriber) {
             $0.header.resource == "topic" && $0.header.method == "message" && $0.header.topic == topic
@@ -24,7 +24,7 @@ final class TopicsIntegrationTests: XCTestCase {
 
         // Give the subscription time to propagate before publishing.
         try await Task.sleep(nanoseconds: 100_000_000)
-        try publisher.publish(topic: topic, payload: AnyCodable(["hello": "world"]))
+        try publisher.topics.publish(topic: topic, payload: AnyCodable(["hello": "world"]))
 
         let frame = await waiter.value()
         XCTAssertNotNil(frame, "timed out waiting for topic message")

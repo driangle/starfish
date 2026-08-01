@@ -33,12 +33,12 @@ final class ValidateTests: XCTestCase {
     func testFrameWithAllFields() throws {
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: "full_1",
                 resource: "message",
                 method: "send",
                 kind: .request,
-                ts: 1234567890,
+                timestamp: 1234567890,
                 session: "my-session",
                 from: "sender",
                 to: .single("receiver"),
@@ -53,12 +53,12 @@ final class ValidateTests: XCTestCase {
         let json = try encodeFrame(frame)
         let decoded = try decodeFrame(json)
 
-        XCTAssertEqual(decoded.header.v, 1)
+        XCTAssertEqual(decoded.header.version, 1)
         XCTAssertEqual(decoded.header.id, "full_1")
         XCTAssertEqual(decoded.header.resource, "message")
         XCTAssertEqual(decoded.header.method, "send")
         XCTAssertEqual(decoded.header.kind, .request)
-        XCTAssertEqual(decoded.header.ts, 1234567890)
+        XCTAssertEqual(decoded.header.timestamp, 1234567890)
         XCTAssertEqual(decoded.header.session, "my-session")
         XCTAssertEqual(decoded.header.from, "sender")
         XCTAssertEqual(decoded.header.to, .single("receiver"))

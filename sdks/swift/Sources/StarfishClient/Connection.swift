@@ -137,12 +137,12 @@ final class Connection: @unchecked Sendable {
     private func doHandshake() async throws -> StarfishFrame {
         let hello = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: idGen.nextId(prefix: "hello"),
                 resource: "client",
                 method: "hello",
                 kind: .request,
-                ts: Int(Date().timeIntervalSince1970 * 1000)
+                timestamp: Int(Date().timeIntervalSince1970 * 1000)
             ),
             payload: buildHelloPayload()
         )

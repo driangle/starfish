@@ -7,10 +7,26 @@ public final class Pool: @unchecked Sendable {
     private var currentPool: String?
     private var membersMap: [String: PoolMember] = [:]
 
-    public let members$ = Observable<[PoolMember]>([])
-    public let matched$ = EventStream<PoolMatchResult>()
-    public let proposals$ = EventStream<PoolProposal>()
-    public let claimRejected$ = EventStream<PoolClaimRejected>()
+    // Internal reactive backing; the public surface exposes AsyncStream views.
+    let members$ = Observable<[PoolMember]>([])
+    let matched$ = EventStream<PoolMatchedEvent>()
+    let proposals$ = EventStream<PoolProposal>()
+    let claimRejected$ = EventStream<PoolClaimRejected>()
+
+    /// The current pool roster (snapshot).
+    public var members: [PoolMember] { members$.value }
+
+    /// Emits the full pool roster on every membership change.
+    public var membersUpdates: AsyncStream<[PoolMember]> { members$.stream }
+
+    /// Emits a `PoolMatchedEvent` each time this client is matched into a session.
+    public var matched: AsyncStream<PoolMatchedEvent> { matched$.stream }
+
+    /// Emits a `PoolProposal` each time a peer proposes a match (propose mode).
+    public var proposals: AsyncStream<PoolProposal> { proposals$.stream }
+
+    /// Emits a `PoolClaimRejected` each time a claim/proposal this client made is rejected.
+    public var claimRejected: AsyncStream<PoolClaimRejected> { claimRejected$.stream }
 
     init(connection: Connection, session: Session) {
         self.connection = connection
@@ -20,7 +36,7 @@ public final class Pool: @unchecked Sendable {
     /// Enter a matchmaking pool with the ad-hoc (legacy) client-config form: the
     /// client names the pool and supplies its config (spec §7.3).
     @discardableResult
-    public func enter(_ options: PoolEnterOptions, pool poolName: String) async throws -> StarfishFrame {
+    public func enter(_ poolName: String, options: PoolEnterOptions) async throws -> StarfishFrame {
         var payloadDict: [String: AnyCodable] = [
             "pool": AnyCodable(poolName),
             "groupSize": AnyCodable(options.groupSize),
@@ -217,7 +233,7 @@ public final class Pool: @unchecked Sendable {
         case "matched":
             let session = payload["session"]?.value as? String ?? ""
             let peers = parsePeers(payload["peers"]?.value)
-            matched$.emit(PoolMatchResult(pool: pool, session: session, peers: peers))
+            matched$.emit(PoolMatchedEvent(pool: pool, session: session, peers: peers))
             clearState()
 
         case "proposal":

@@ -129,10 +129,10 @@ await client.publish("topic", data, HeaderOptions(delivery=...))
 
 ```swift [Swift]
 // v1
-try client.publish(topic: "t", payload: data, options: FrameOptions(...))
+try client.topics.publish(topic: "t", payload: data, options: FrameOptions(...))
 
 // v2
-try client.publish(topic: "t", payload: data, options: HeaderOptions(...))
+try client.topics.publish(topic: "t", payload: data, options: HeaderOptions(...))
 ```
 
 :::

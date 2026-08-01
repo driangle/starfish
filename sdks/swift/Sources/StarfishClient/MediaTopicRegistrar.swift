@@ -52,7 +52,7 @@ final class MediaTopicRegistrar: @unchecked Sendable {
         guard let sessionName = session() else { return }
         let frame = StarfishFrame(
             header: StarfishHeader(
-                v: 1,
+                version: 1,
                 id: idGen.nextId(prefix: "reg"),
                 resource: "topic",
                 method: method,

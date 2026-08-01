@@ -286,23 +286,23 @@ await client.unsubscribe("drawing")
 
 ```swift [Swift]
 let drawingTask = Task {
-    for await frame in client.topicStream("drawing") {
+    for await frame in client.topics.messages(forTopic: "drawing") {
         let x = frame.payloadInt("x") ?? 0
         let y = frame.payloadInt("y") ?? 0
         drawPoint(x: x, y: y)
     }
 }
 
-try await client.subscribe(topic: "drawing")
+try await client.topics.subscribe(topic: "drawing")
 
 // Publish drawing events
-try client.publish(topic: "drawing", payload: [
+try client.topics.publish(topic: "drawing", payload: [
     "x": x, "y": y, "color": currentColor
 ])
 
 // Clean up
 drawingTask.cancel()
-try client.unsubscribe(topic: "drawing")
+try client.topics.unsubscribe(topic: "drawing")
 ```
 
 :::
@@ -356,7 +356,7 @@ try client.presence.set([
 
 // Render other clients' cursors
 Task {
-    for await presenceMap in client.presenceStream {
+    for await presenceMap in client.presence.presenceUpdates {
         for (clientId, data) in presenceMap {
             if clientId != client.clientId {
                 renderCursor(clientId: clientId, data: data)
@@ -394,7 +394,7 @@ client.key$("likes").subscribe((result) => {
 ```python [Python]
 from starfish import SaveOptions
 
-await client.save(SaveOptions(
+await client.data.save(SaveOptions(
     key="likes",
     scope="session",
     op="counter.add",
@@ -407,7 +407,7 @@ client.data_key_stream("likes").subscribe(
 ```
 
 ```swift [Swift]
-try await client.save(SaveOptions(
+try await client.data.save(SaveOptions(
     key: "likes",
     scope: .session,
     op: .counterAdd,
@@ -415,7 +415,7 @@ try await client.save(SaveOptions(
 ))
 
 Task {
-    for await result in client.keyStream("likes") {
+    for await result in client.data.changes(forKey: "likes") {
         print("Likes:", result.data)
     }
 }
@@ -497,13 +497,13 @@ await client.broadcast({"type": "announcement", "text": "Starting in 10s"})
 
 ```swift [Swift]
 // Send to one client
-try client.send(to: peerId, payload: ["type": "offer", "data": myOffer])
+try client.messaging.send(to: peerId, payload: ["type": "offer", "data": myOffer])
 
 // Send to multiple clients
-try client.send(to: .multiple([peerId1, peerId2]), payload: ["type": "sync"])
+try client.messaging.send(to: .multiple([peerId1, peerId2]), payload: ["type": "sync"])
 
 // Broadcast to everyone in the session
-try client.broadcast(payload: ["type": "announcement", "text": "Starting in 10s"])
+try client.messaging.broadcast(payload: ["type": "announcement", "text": "Starting in 10s"])
 ```
 
 :::
@@ -549,10 +549,10 @@ try await client.clock.sync()
 
 let targetTime = client.clock.now() + 5000
 
-try client.publish(topic: "sync", payload: ["action": "flash", "at": targetTime])
+try client.topics.publish(topic: "sync", payload: ["action": "flash", "at": targetTime])
 
 Task {
-    for await frame in client.topicStream("sync") {
+    for await frame in client.topics.messages(forTopic: "sync") {
         if let at = frame.payloadInt("at") {
             client.at(serverTime: at) {
                 triggerFlash()

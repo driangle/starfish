@@ -30,7 +30,7 @@ enum Integration {
             server: url,
             project: project,
             client: ClientIdentity(name: name, role: "test"),
-            auth: AuthConfig(type: "none"),
+            auth: AuthOptions(type: "none"),
             reconnect: ReconnectOptions(enabled: false)
         ))
     }

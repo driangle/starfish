@@ -94,16 +94,16 @@ try await client.join(session: "my-room")
 
 // 4. Listen for messages on a topic
 Task {
-    for await frame in client.topicStream("chat") {
+    for await frame in client.topics.messages(forTopic: "chat") {
         if let text = frame.payloadString("text") {
             print("\(frame.header.from ?? "unknown"): \(text)")
         }
     }
 }
-try await client.subscribe(topic: "chat")
+try await client.topics.subscribe(topic: "chat")
 
 // 5. Publish a message
-try client.publish(topic: "chat", payload: ["text": "Hello, Starfish!"])
+try client.topics.publish(topic: "chat", payload: ["text": "Hello, Starfish!"])
 ```
 
 :::

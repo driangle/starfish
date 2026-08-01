@@ -23,7 +23,7 @@ final class Heartbeat: @unchecked Sendable {
                         resource: "connection",
                         method: "ping",
                         kind: .request,
-                        ts: Int(Date().timeIntervalSince1970 * 1000)
+                        timestamp: Int(Date().timeIntervalSince1970 * 1000)
                     )
                 )
                 try? conn.send(frame)

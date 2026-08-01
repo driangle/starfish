@@ -1,7 +1,8 @@
 import Foundation
 
-/// Handles direct messaging and broadcasting.
-final class Messaging: @unchecked Sendable {
+/// Direct messaging and broadcast within the session (spec §12). Reachable via
+/// `StarfishClient.messaging`.
+public final class Messaging: @unchecked Sendable {
     private let connection: Connection
     private let session: Session
     private let rtc: RTCManager?
@@ -12,7 +13,13 @@ final class Messaging: @unchecked Sendable {
         self.rtc = rtc
     }
 
-    func send(to: FrameTarget, payload: AnyCodable, options: HeaderOptions? = nil) throws {
+    /// Send a direct message to a single client.
+    public func send(to clientId: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
+        try send(to: .single(clientId), payload: payload, options: options)
+    }
+
+    /// Send a direct message to one or more clients.
+    public func send(to: FrameTarget, payload: AnyCodable, options: HeaderOptions? = nil) throws {
         let sessionName = try session.require()
 
         let frame = StarfishFrame(
@@ -34,7 +41,8 @@ final class Messaging: @unchecked Sendable {
         try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: { _ in [] })
     }
 
-    func broadcast(payload: AnyCodable, options: HeaderOptions? = nil) throws {
+    /// Broadcast a message to all clients in the session.
+    public func broadcast(payload: AnyCodable, options: HeaderOptions? = nil) throws {
         let sessionName = try session.require()
 
         let frame = StarfishFrame(

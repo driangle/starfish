@@ -191,20 +191,20 @@ await client.unsubscribe("cursor")
 
 ```swift [Swift]
 // Subscribe to a topic
-try await client.subscribe(topic: "cursor")
+try await client.topics.subscribe(topic: "cursor")
 
 // Listen for messages
 Task {
-    for await frame in client.topicStream("cursor") {
+    for await frame in client.topics.messages(forTopic: "cursor") {
         print(frame.header.from, frame.payload)
     }
 }
 
 // Publish to a topic
-try client.publish(topic: "cursor", payload: ["x": 100, "y": 200])
+try client.topics.publish(topic: "cursor", payload: ["x": 100, "y": 200])
 
 // Unsubscribe
-try client.unsubscribe(topic: "cursor")
+try client.topics.unsubscribe(topic: "cursor")
 ```
 
 :::
@@ -224,7 +224,7 @@ await client.subscribe("cursor", lambda frame: print(frame.payload))
 ```
 
 ```swift [Swift]
-try await client.subscribe(topic: "cursor") { frame in
+try await client.topics.subscribe(topic: "cursor") { frame in
     print(frame.payload)
 }
 ```
@@ -265,7 +265,7 @@ try client.presence.set(["cursor": ["x": 50, "y": 75], "tool": "brush"])
 
 // Observe all presence data
 Task {
-    for await presenceMap in client.presenceStream {
+    for await presenceMap in client.presence.presenceUpdates {
         for (clientId, data) in presenceMap {
             print(clientId, data)
         }
@@ -311,7 +311,7 @@ client.changed$.subscribe((result) => {
 from starfish import SaveOptions
 
 # Save data
-await client.save(SaveOptions(
+await client.data.save(SaveOptions(
     key="score",
     scope="session",
     op="replace",
@@ -335,7 +335,7 @@ client.data_changed.subscribe(
 
 ```swift [Swift]
 // Save data
-let result = try await client.save(SaveOptions(
+let result = try await client.data.save(SaveOptions(
     key: "score",
     scope: .session,
     op: .replace,
@@ -343,19 +343,19 @@ let result = try await client.save(SaveOptions(
 ))
 
 // Read data
-let current = try await client.get(key: "score", scope: .session)
+let current = try await client.data.get(key: "score", scope: .session)
 print(current.data, current.version)
 
 // Listen for changes to a specific key
 Task {
-    for await result in client.keyStream("score") {
+    for await result in client.data.changes(forKey: "score") {
         print("Score updated:", result.data)
     }
 }
 
 // Listen for all data changes
 Task {
-    for await result in client.dataChanges {
+    for await result in client.data.changes {
         print(result.key, result.data)
     }
 }
@@ -404,7 +404,7 @@ await client.save({
 ```python [Python]
 current = await client.get("score", scope="session")
 
-await client.save(SaveOptions(
+await client.data.save(SaveOptions(
     key="score",
     scope="session",
     op="replace",
@@ -414,9 +414,9 @@ await client.save(SaveOptions(
 ```
 
 ```swift [Swift]
-let current = try await client.get(key: "score", scope: .session)
+let current = try await client.data.get(key: "score", scope: .session)
 
-try await client.save(SaveOptions(
+try await client.data.save(SaveOptions(
     key: "score",
     scope: .session,
     op: .replace,

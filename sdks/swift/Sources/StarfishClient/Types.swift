@@ -177,41 +177,69 @@ extension FrameTarget: Codable {
 
 // MARK: - Enums
 
+/// Whether a frame is a request, a response to one, or a fire-and-forget event
+/// (spec §2).
 public enum FrameKind: String, Sendable, Codable {
+    /// A request expecting a matching response.
     case request
+    /// A response correlated to a request by `replyTo`.
     case response
+    /// A one-way event with no response.
     case event
 }
 
+/// The transport a frame travelled over: the WebSocket control plane or a
+/// WebRTC data channel.
 public enum TransportKind: String, Sendable, Codable {
+    /// WebSocket.
     case ws
+    /// WebRTC data channel.
     case rtc
 }
 
+/// The lifecycle state of the client's connection to the server.
 public enum ConnectionState: String, Sendable {
+    /// Not connected and not attempting to connect.
     case disconnected
+    /// Establishing the initial connection.
     case connecting
+    /// Connected and handshake complete.
     case connected
+    /// The connection dropped and is being re-established.
     case reconnecting
 }
 
+/// Delivery reliability for a message (spec §14). `latest` keeps only the most
+/// recent value, dropping superseded ones.
 public enum Reliability: String, Sendable, Codable {
+    /// Guaranteed, retransmitted delivery.
     case reliable
+    /// Best-effort; may be dropped.
     case unreliable
+    /// Best-effort, keeping only the latest value.
     case latest
 }
 
+/// Whether messages must be delivered in send order (spec §14).
 public enum Ordering: String, Sendable, Codable {
+    /// Delivered in the order sent.
     case ordered
+    /// May arrive out of order.
     case unordered
 }
 
+/// The transport a caller prefers for a message; `auto` lets the SDK choose
+/// (spec §14).
 public enum PreferredTransport: String, Sendable, Codable {
+    /// Prefer the WebSocket.
     case ws
+    /// Prefer a WebRTC data channel.
     case rtc
+    /// Let the SDK pick based on availability.
     case auto
 }
 
+/// Relative scheduling priority for a message (spec §14).
 public enum Priority: String, Sendable, Codable {
     case low
     case normal
@@ -219,19 +247,33 @@ public enum Priority: String, Sendable, Codable {
     case critical
 }
 
+/// A shared-data mutation operation (spec §8). Set/list/counter variants apply
+/// a CRDT-style delta rather than replacing the whole value.
 public enum DataOp: String, Sendable, Codable {
+    /// Replace the value wholesale.
     case replace
+    /// Deep-merge into the existing object.
     case merge
+    /// Add an element to a set.
     case setAdd = "set.add"
+    /// Remove an element from a set.
     case setRemove = "set.remove"
+    /// Append an element to a list.
     case listAdd = "list.add"
+    /// Remove an element from a list.
     case listRemove = "list.remove"
+    /// Increment (or decrement) a counter.
     case counterAdd = "counter.add"
+    /// Delete the key.
     case delete
 }
 
+/// The visibility scope of a shared-data key (spec §8): private to this client
+/// or shared across the session.
 public enum DataScope: String, Sendable, Codable {
+    /// Visible only to the owning client.
     case `self`
+    /// Shared with every client in the session.
     case session
 }
 
@@ -293,7 +335,7 @@ public struct ClientIdentity: Sendable, Codable {
     }
 }
 
-public struct AuthConfig: Sendable, Codable {
+public struct AuthOptions: Sendable, Codable {
     public var type: String
     public var token: String?
 
@@ -333,9 +375,9 @@ public struct StarfishClientOptions: Sendable {
     /// available via `StarfishClient.project`.
     public var project: String?
     public var client: ClientIdentity?
-    public var auth: AuthConfig?
+    public var auth: AuthOptions?
     public var reconnect: ReconnectOptions?
-    public var webSocketFactory: (@Sendable (URL) -> any WebSocketTransport)?
+    public var webSocketFactory: WebSocketFactory?
     /// Enables the WebRTC data plane when provided. Advertises the `rtc`
     /// capability during the handshake.
     public var rtc: RTCOptions?
@@ -344,9 +386,9 @@ public struct StarfishClientOptions: Sendable {
         server: URL,
         project: String? = nil,
         client: ClientIdentity? = nil,
-        auth: AuthConfig? = nil,
+        auth: AuthOptions? = nil,
         reconnect: ReconnectOptions? = nil,
-        webSocketFactory: (@Sendable (URL) -> any WebSocketTransport)? = nil,
+        webSocketFactory: WebSocketFactory? = nil,
         rtc: RTCOptions? = nil
     ) {
         self.server = server
@@ -509,7 +551,7 @@ public struct PoolPolicyEnterOptions: Sendable {
     }
 }
 
-public struct PoolMatchResult: Sendable {
+public struct PoolMatchedEvent: Sendable {
     public var pool: String
     public var session: String
     public var peers: [PoolMember]
@@ -590,12 +632,14 @@ public struct EventFilter: Sendable {
 // MARK: - StarfishHeader
 
 public struct StarfishHeader: Sendable, Codable {
-    public var v: Int?
+    /// Protocol version. Serialized as `v` on the wire.
+    public var version: Int?
     public var id: String
     public var resource: String
     public var method: String
     public var kind: FrameKind
-    public var ts: Int?
+    /// Send timestamp in ms since epoch. Serialized as `ts` on the wire.
+    public var timestamp: Int?
     public var session: String?
     public var from: String?
     public var to: FrameTarget?
@@ -609,13 +653,21 @@ public struct StarfishHeader: Sendable, Codable {
     public var ttl: Int?
     public var meta: [String: AnyCodable]?
 
+    /// Maps the readable Swift property names to their compact wire keys.
+    enum CodingKeys: String, CodingKey {
+        case version = "v"
+        case id, resource, method, kind
+        case timestamp = "ts"
+        case session, from, to, topic, replyTo, transport, delivery, priority, ttl, meta
+    }
+
     public init(
-        v: Int? = nil,
+        version: Int? = nil,
         id: String,
         resource: String,
         method: String,
         kind: FrameKind,
-        ts: Int? = nil,
+        timestamp: Int? = nil,
         session: String? = nil,
         from: String? = nil,
         to: FrameTarget? = nil,
@@ -627,12 +679,12 @@ public struct StarfishHeader: Sendable, Codable {
         ttl: Int? = nil,
         meta: [String: AnyCodable]? = nil
     ) {
-        self.v = v
+        self.version = version
         self.id = id
         self.resource = resource
         self.method = method
         self.kind = kind
-        self.ts = ts
+        self.timestamp = timestamp
         self.session = session
         self.from = from
         self.to = to

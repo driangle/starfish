@@ -1,5 +1,10 @@
 import Foundation
 
+/// Builds a `WebSocketTransport` for a given server URL. Injected via
+/// `StarfishClientOptions.webSocketFactory`; mirrors `PeerConnectionFactory` on
+/// the RTC side.
+public typealias WebSocketFactory = @Sendable (URL) -> any WebSocketTransport
+
 /// Protocol abstracting WebSocket connections for testability and platform flexibility.
 public protocol WebSocketTransport: Sendable {
     func send(_ string: String) async throws

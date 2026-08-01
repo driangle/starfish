@@ -81,10 +81,10 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await a.join(session: session, options: JoinOptions(create: true))
         _ = try await b.join(session: session, options: JoinOptions(create: true))
 
-        _ = try await a.save(SaveOptions(key: "score", scope: .session, op: .replace, data: AnyCodable(42)))
+        _ = try await a.data.save(SaveOptions(key: "score", scope: .session, op: .replace, data: AnyCodable(42)))
 
-        let aRead = try await a.get(key: "score", scope: .session)
-        let bRead = try await b.get(key: "score", scope: .session)
+        let aRead = try await a.data.get(key: "score", scope: .session)
+        let bRead = try await b.data.get(key: "score", scope: .session)
         XCTAssertEqual(aRead.data?.value as? Int, 42)
         // b's identically-named session in another project has an independent,
         // empty store: the key is absent (version 0) and never sees a's value.
@@ -217,12 +217,12 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await b.join(session: Integration.uniqueSession("pb"), options: JoinOptions(create: true))
 
         let matched = LatestBox<Bool>(false)
-        let ua = a.pool.matched$.subscribe { _ in matched.set(true) }
-        let ub = b.pool.matched$.subscribe { _ in matched.set(true) }
-        defer { ua(); ub() }
+        let ta = Task { for await _ in a.pool.matched { matched.set(true) } }
+        let tb = Task { for await _ in b.pool.matched { matched.set(true) } }
+        defer { ta.cancel(); tb.cancel() }
 
-        _ = try await a.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: pool)
-        _ = try await b.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: pool)
+        _ = try await a.pool.enter(pool, options: PoolEnterOptions(groupSize: 2, create: true))
+        _ = try await b.pool.enter(pool, options: PoolEnterOptions(groupSize: 2, create: true))
 
         try await Task.sleep(nanoseconds: 800_000_000)
         XCTAssertFalse(matched.current, "cross-project pools must not match")
@@ -242,14 +242,14 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await a.join(session: Integration.uniqueSession("pa"), options: JoinOptions(create: true))
         _ = try await b.join(session: Integration.uniqueSession("pb"), options: JoinOptions(create: true))
 
-        let aMatched = ResultBox<PoolMatchResult>()
-        let bMatched = ResultBox<PoolMatchResult>()
-        let ua = a.pool.matched$.subscribe { aMatched.fulfill($0) }
-        let ub = b.pool.matched$.subscribe { bMatched.fulfill($0) }
-        defer { ua(); ub() }
+        let aMatched = ResultBox<PoolMatchedEvent>()
+        let bMatched = ResultBox<PoolMatchedEvent>()
+        let ta = Task { for await ev in a.pool.matched { aMatched.fulfill(ev); break } }
+        let tb = Task { for await ev in b.pool.matched { bMatched.fulfill(ev); break } }
+        defer { ta.cancel(); tb.cancel() }
 
-        _ = try await a.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: pool)
-        _ = try await b.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: pool)
+        _ = try await a.pool.enter(pool, options: PoolEnterOptions(groupSize: 2, create: true))
+        _ = try await b.pool.enter(pool, options: PoolEnterOptions(groupSize: 2, create: true))
 
         let ma = await aMatched.wait(timeout: 3.0)
         let mb = await bMatched.wait(timeout: 3.0)

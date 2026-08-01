@@ -24,7 +24,7 @@ extension StarfishClient {
         // `.stream` registers the continuation synchronously, and AsyncStream
         // buffers the event until the awaiting task consumes it.
         let matchedStream = pool.matched$.stream
-        let matchTask = Task { () -> PoolMatchResult? in
+        let matchTask = Task { () -> PoolMatchedEvent? in
             for await match in matchedStream { return match }
             return nil
         }

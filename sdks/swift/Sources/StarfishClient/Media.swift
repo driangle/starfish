@@ -62,9 +62,9 @@ public final class Media: @unchecked Sendable {
     /// A snapshot of all current inbound streams.
     public var remoteStreams: [RemoteStream] { receiver.remoteStreams() }
 
-    /// A reactive stream of the full inbound-stream set, emitted on every change —
-    /// the `media.remoteStreams` publisher (RFC 0001 §7).
-    public var remoteStreams$: AsyncStream<[RemoteStream]> { receiver.remote$.stream }
+    /// Emits the full inbound-stream set on every change — the
+    /// `media.remoteStreams` publisher (RFC 0001 §7).
+    public var remoteStreamsUpdates: AsyncStream<[RemoteStream]> { receiver.remote$.stream }
 
     /// An async stream yielding each `RemoteStream`: those already known, then each
     /// new one as it arrives. Each call returns an independent stream.

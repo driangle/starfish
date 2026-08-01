@@ -30,7 +30,7 @@ final class MessagingIntegrationTests: XCTestCase {
         guard let target = receiver.clientId else { return XCTFail("receiver has no client ID") }
 
         let waiter = listen(on: receiver, where: isDirectMessage)
-        try sender.send(to: target, payload: AnyCodable(["gesture": "wave"]))
+        try sender.messaging.send(to: target, payload: AnyCodable(["gesture": "wave"]))
 
         let frame = await waiter.value()
         XCTAssertNotNil(frame, "timed out waiting for direct message")
@@ -60,7 +60,7 @@ final class MessagingIntegrationTests: XCTestCase {
 
         let w1 = listen(on: recv1, where: isDirectMessage)
         let w2 = listen(on: recv2, where: isDirectMessage)
-        try sender.send(to: .multiple([id1, id2]), payload: AnyCodable(["command": "stop"]))
+        try sender.messaging.send(to: .multiple([id1, id2]), payload: AnyCodable(["command": "stop"]))
 
         let m1 = await w1.value()
         let m2 = await w2.value()
@@ -74,7 +74,7 @@ final class MessagingIntegrationTests: XCTestCase {
         defer { broadcaster.disconnect(); listener.disconnect() }
 
         let waiter = listen(on: listener, where: isBroadcast)
-        try broadcaster.broadcast(payload: AnyCodable(["alert": "go"]))
+        try broadcaster.messaging.broadcast(payload: AnyCodable(["alert": "go"]))
 
         let frame = await waiter.value()
         XCTAssertNotNil(frame, "timed out waiting for broadcast")
@@ -90,7 +90,7 @@ final class MessagingIntegrationTests: XCTestCase {
         _ = try await client.join(session: Integration.uniqueSession("self"), options: JoinOptions(create: true))
 
         let waiter = listen(on: client, where: isBroadcast)
-        try client.broadcast(
+        try client.messaging.broadcast(
             payload: AnyCodable(["echo": true]),
             options: HeaderOptions(delivery: DeliveryOptions(includeSelf: true))
         )

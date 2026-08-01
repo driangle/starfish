@@ -55,7 +55,7 @@ final class PoolTests: XCTestCase {
                 ))
             }
         }
-        try await client.enterPool(options, pool: poolName)
+        try await client.pool.enter(poolName, options: options)
     }
 
     // MARK: - enter
@@ -82,9 +82,9 @@ final class PoolTests: XCTestCase {
             }
         }
 
-        let response = try await client.enterPool(
-            PoolEnterOptions(groupSize: 2),
-            pool: "lobby"
+        let response = try await client.pool.enter(
+            "lobby",
+            options: PoolEnterOptions(groupSize: 2)
         )
 
         XCTAssertEqual(response.header.method, "entered")
@@ -121,9 +121,9 @@ final class PoolTests: XCTestCase {
             }
         }
 
-        try await client.enterPool(
-            PoolEnterOptions(groupSize: 2, mode: .claim),
-            pool: "lobby"
+        try await client.pool.enter(
+            "lobby",
+            options: PoolEnterOptions(groupSize: 2, mode: .claim)
         )
 
         let members = client.pool.members$.value
@@ -153,7 +153,7 @@ final class PoolTests: XCTestCase {
             }
         }
 
-        try await client.enterPool(PoolPolicyEnterOptions(policy: "duos", attributes: ["language": "en"]))
+        try await client.pool.enter(PoolPolicyEnterOptions(policy: "duos", attributes: ["language": "en"]))
 
         let poolFrames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "enter" }
         XCTAssertEqual(poolFrames.count, 1)
@@ -185,7 +185,7 @@ final class PoolTests: XCTestCase {
             }
         }
 
-        try await client.enterPool(PoolPolicyEnterOptions())
+        try await client.pool.enter(PoolPolicyEnterOptions())
 
         let poolFrames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "enter" }
         XCTAssertEqual(poolFrames.count, 1)
@@ -193,7 +193,7 @@ final class PoolTests: XCTestCase {
 
         // Prove routing was reconciled: a matched event for the server-assigned
         // pool must be delivered.
-        let events = Collected<PoolMatchResult>()
+        let events = Collected<PoolMatchedEvent>()
         client.pool.matched$.subscribe { events.append($0) }
 
         mock.injectFrame(StarfishFrame(
@@ -234,7 +234,7 @@ final class PoolTests: XCTestCase {
         }
 
         do {
-            try await client.enterPool(PoolPolicyEnterOptions(policy: "ghost"))
+            try await client.pool.enter(PoolPolicyEnterOptions(policy: "ghost"))
             XCTFail("expected policy_not_found error")
         } catch let error as StarfishError {
             XCTAssertEqual(error.serverCode, "pool.policy_not_found")
@@ -243,7 +243,7 @@ final class PoolTests: XCTestCase {
 
         // After a failed enter, a stray matched event for the never-entered pool
         // must be ignored (currentPool rolled back to nil).
-        let events = Collected<PoolMatchResult>()
+        let events = Collected<PoolMatchedEvent>()
         client.pool.matched$.subscribe { events.append($0) }
         mock.injectFrame(StarfishFrame(
             header: StarfishHeader(id: "evt_1", resource: "pool", method: "matched", kind: .event),
@@ -261,7 +261,7 @@ final class PoolTests: XCTestCase {
 
         try await enterPool(client, mock: mock, responsePayload: ["pool": AnyCodable("lobby")])
 
-        let events = Collected<PoolMatchResult>()
+        let events = Collected<PoolMatchedEvent>()
         client.pool.matched$.subscribe { events.append($0) }
 
         mock.injectFrame(StarfishFrame(
@@ -428,7 +428,7 @@ final class PoolTests: XCTestCase {
         let (client, mock) = try await makeClient()
         mock.reset()
 
-        try client.leavePool("lobby")
+        try client.pool.leave(pool: "lobby")
         try await Task.sleep(nanoseconds: 50_000_000)
 
         let frames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "leave" }

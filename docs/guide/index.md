@@ -65,9 +65,9 @@ let client = StarfishClient(options: StarfishClientOptions(
 try await client.connect()
 try await client.join(session: "my-session")
 
-try client.publish(topic: "cursor", payload: ["x": 100, "y": 200])
+try client.topics.publish(topic: "cursor", payload: ["x": 100, "y": 200])
 
-for await frame in client.topicStream("cursor") {
+for await frame in client.topics.messages(forTopic: "cursor") {
     print(frame.header.from, frame.payload)
 }
 ```

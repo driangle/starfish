@@ -130,9 +130,9 @@ The SDKs share the same concepts but adapt to each language's conventions:
 | Subscribe callback | `.subscribe(cb)` | `.subscribe(cb)` | `for await ... in stream` or `.subscribe(cb)` |
 | Unsubscribe | Call returned function | Call returned function | Call returned closure |
 | Errors | `StarfishError` thrown | `StarfishError` raised | `StarfishError` thrown |
-| Topic stream | `topic$(name)` | `topic_stream(name)` | `topicStream(name)` |
-| Data key stream | `key$(name)` | `data_key_stream(name)` | `keyStream(name)` |
-| Presence observable | `presence$` | `presence` | `presenceStream` |
+| Topic stream | `topic$(name)` | `topic_stream(name)` | `topics.messages(forTopic:)` |
+| Data key stream | `key$(name)` | `data_key_stream(name)` | `data.changes(forKey:)` |
+| Presence observable | `presence$` | `presence` | `presence.presenceUpdates` |
 | Connection observable | `connection$` | `connection_state` | `connectionState` |
 
 ## Observable vs EventStream
@@ -198,7 +198,7 @@ unsub = client.data_changed.subscribe(
 ```
 
 ```swift [Swift]
-for await result in client.dataChanges {
+for await result in client.data.changes {
     print("Data changed:", result.key, result.data)
 }
 ```

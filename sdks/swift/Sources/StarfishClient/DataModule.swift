@@ -1,12 +1,22 @@
 import Foundation
 
-/// Manages shared data operations: save, get, and change observation.
-final class DataModule: @unchecked Sendable {
+/// Shared, versioned key/value data scoped to the session or the client
+/// (spec §8). Reachable via `StarfishClient.data`.
+public final class DataModule: @unchecked Sendable {
     private let connection: Connection
     private let session: Session
     private var dataStreams: [String: EventStream<DataResult>] = [:]
 
+    // Internal reactive backing; the public surface exposes AsyncStream views.
     let changed$ = EventStream<DataResult>()
+
+    /// Emits every shared-data change observed in the session.
+    public var changes: AsyncStream<DataResult> { changed$.stream }
+
+    /// Emits changes for a specific key.
+    public func changes(forKey key: String) -> AsyncStream<DataResult> {
+        key$(key).stream
+    }
 
     init(connection: Connection, session: Session) {
         self.connection = connection
@@ -41,7 +51,8 @@ final class DataModule: @unchecked Sendable {
         return stream
     }
 
-    func save(_ options: SaveOptions) async throws -> DataResult {
+    /// Applies a data operation and returns the resulting value + version.
+    public func save(_ options: SaveOptions) async throws -> DataResult {
         let sessionName = try session.require()
 
         if let data = options.data {
@@ -81,7 +92,8 @@ final class DataModule: @unchecked Sendable {
         )
     }
 
-    func get(key: String, scope: DataScope) async throws -> DataResult {
+    /// Reads the current value + version for a key in the given scope.
+    public func get(key: String, scope: DataScope) async throws -> DataResult {
         let sessionName = try session.require()
 
         let frame = StarfishFrame(

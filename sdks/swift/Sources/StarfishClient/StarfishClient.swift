@@ -16,6 +16,7 @@ public final class StarfishClient: @unchecked Sendable {
     private let _data: DataModule
     private let _pool: Pool
     private let _rtc: RTCManager?
+    private let _rtcFacade: RTC?
     private let _media: Media?
 
     /// Server time synchronization.
@@ -65,6 +66,9 @@ public final class StarfishClient: @unchecked Sendable {
         } else {
             self._media = nil
         }
+
+        // Public RTC facade; nil mirrors "RTC not enabled" like `media`.
+        self._rtcFacade = _rtc.map { RTC(manager: $0) }
 
         // Route frames delivered over RTC data channels back through the normal
         // dispatch path, and feed server-provided ICE config from the welcome.
@@ -145,68 +149,15 @@ public final class StarfishClient: @unchecked Sendable {
         connection.disconnect()
     }
 
-    // MARK: - WebRTC (data plane)
+    // MARK: - WebRTC
 
-    /// Whether the WebRTC data plane is enabled (RTC options were provided).
-    public var isRTCEnabled: Bool { _rtc != nil }
+    /// The WebRTC data plane (spec §15), or `nil` when RTC was not enabled via
+    /// `RTCOptions`. Use it to open peer connections and send over data channels.
+    public var rtc: RTC? { _rtcFacade }
 
-    /// Establish a WebRTC connection to a peer. When no channels are given the
-    /// three standard channels (control/stream/state) are created.
-    public func connectRTC(peerId: String, channels: [String] = []) throws {
-        guard let rtc = _rtc else { throw rtcNotEnabledError() }
-        try rtc.connect(peerId: peerId, channels: channels)
-    }
-
-    /// Tear down the WebRTC connection to a peer.
-    public func disconnectRTC(peerId: String) throws {
-        guard let rtc = _rtc else { throw rtcNotEnabledError() }
-        rtc.disconnect(peerId: peerId)
-    }
-
-    /// Deliver a payload directly to a peer over the given data-channel label
-    /// (e.g. `RTCChannel.control`).
-    public func rtcSend(peerId: String, channel: String, payload: [String: AnyCodable]) throws {
-        guard let rtc = _rtc else { throw rtcNotEnabledError() }
-        try rtc.send(peerId: peerId, channel: channel, payload: payload)
-    }
-
-    /// A snapshot of all WebRTC peer connections.
-    public func rtcPeers() -> [RTCPeerInfo] {
-        _rtc?.rtcPeers() ?? []
-    }
-
-    /// Whether a peer has an established RTC connection.
-    public func isRTCPeerConnected(_ peerId: String) -> Bool {
-        _rtc?.isPeerConnected(peerId) ?? false
-    }
-
-    /// The IDs of all connected RTC peers.
-    public func connectedRTCPeers() -> [String] {
-        _rtc?.getConnectedPeerIds() ?? []
-    }
-
-    /// Register a handler invoked whenever the RTC peer set or a peer's state
-    /// changes. Returns an unsubscribe closure (a no-op if RTC is disabled).
-    @discardableResult
-    public func onRTCPeersChange(_ handler: @escaping @Sendable ([RTCPeerInfo]) -> Void) -> Unsubscribe {
-        _rtc?.onPeersChange(handler) ?? {}
-    }
-
-    /// The underlying peer connection for a peer, or nil. Escape hatch for
-    /// advanced use (e.g. adding media tracks) not covered by the SDK surface.
-    public func peerConnection(_ peerId: String) -> PeerConnectionLike? {
-        _rtc?.getPeerConnection(peerId)
-    }
-
-    // MARK: - WebRTC (media plane)
-
-    /// The realtime media plane (spec §18, RFC 0001), or nil when RTC is not
+    /// The realtime media plane (spec §18, RFC 0001), or `nil` when RTC is not
     /// enabled. Use it to `share` local tracks and receive remote streams.
     public var media: Media? { _media }
-
-    private func rtcNotEnabledError() -> StarfishError {
-        StarfishError(code: .rtcNotEnabled, message: "RTC is not enabled; provide RTC options in StarfishClientOptions")
-    }
 
     // MARK: - Session
 
@@ -232,113 +183,22 @@ public final class StarfishClient: @unchecked Sendable {
         try _session.leave()
     }
 
-    // MARK: - Topics
+    // MARK: - Subsystems
 
-    /// Subscribe to a topic.
-    @discardableResult
-    public func subscribe(topic: String, callback: (@Sendable (StarfishFrame) -> Void)? = nil) async throws -> StarfishFrame {
-        try await _topics.subscribe(topic: topic, callback: callback)
-    }
+    /// Pub/sub topics (spec §17).
+    public var topics: Topics { _topics }
 
-    /// Unsubscribe from a topic.
-    public func unsubscribe(topic: String) throws {
-        try _topics.unsubscribe(topic: topic)
-    }
+    /// Direct messaging and broadcast (spec §12).
+    public var messaging: Messaging { _messaging }
 
-    /// Publish a message to a topic.
-    public func publish(topic: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
-        try _topics.publish(topic: topic, payload: payload, options: options)
-    }
-
-    /// Get an AsyncStream of messages for a specific topic.
-    public func topicStream(_ topic: String) -> AsyncStream<StarfishFrame> {
-        _topics.topic$(topic).stream
-    }
-
-    // MARK: - Messaging
-
-    /// Send a direct message to one or more clients.
-    public func send(to: FrameTarget, payload: AnyCodable, options: HeaderOptions? = nil) throws {
-        try _messaging.send(to: to, payload: payload, options: options)
-    }
-
-    /// Send a direct message to a single client.
-    public func send(to clientId: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
-        try _messaging.send(to: .single(clientId), payload: payload, options: options)
-    }
-
-    /// Broadcast a message to all clients in the session.
-    public func broadcast(payload: AnyCodable, options: HeaderOptions? = nil) throws {
-        try _messaging.broadcast(payload: payload, options: options)
-    }
-
-    // MARK: - Presence
-
-    /// Access the presence manager.
+    /// Client presence (spec §11).
     public var presence: Presence { _presence }
 
-    /// Presence data for all peers as an AsyncStream.
-    public var presenceStream: AsyncStream<[String: AnyCodable]> {
-        _presence.presence$.stream
-    }
+    /// Shared, versioned key/value data (spec §8).
+    public var data: DataModule { _data }
 
-    // MARK: - Data
-
-    /// Save shared data.
-    public func save(_ options: SaveOptions) async throws -> DataResult {
-        try await _data.save(options)
-    }
-
-    /// Get shared data.
-    public func get(key: String, scope: DataScope) async throws -> DataResult {
-        try await _data.get(key: key, scope: scope)
-    }
-
-    /// Stream of all data changes.
-    public var dataChanges: AsyncStream<DataResult> {
-        _data.changed$.stream
-    }
-
-    /// Stream of changes for a specific key.
-    public func keyStream(_ key: String) -> AsyncStream<DataResult> {
-        _data.key$(key).stream
-    }
-
-    // MARK: - Pool
-
-    /// Access the pool matchmaking manager.
+    /// Pool matchmaking (spec §7).
     public var pool: Pool { _pool }
-
-    /// Enter a matchmaking pool with the ad-hoc (legacy) client-config form: the
-    /// client names the pool and supplies its config. Works in implicit and
-    /// non-lockdown declared Projects (spec §7.3).
-    @discardableResult
-    public func enterPool(_ options: PoolEnterOptions, pool poolName: String) async throws -> StarfishFrame {
-        try await _pool.enter(options, pool: poolName)
-    }
-
-    /// Enter a matchmaking pool by referencing a declared policy (spec §7.3): the
-    /// policy owns `mode`/`groupSize`/`filter`. Omit `policy` to use the
-    /// Project's default policy.
-    @discardableResult
-    public func enterPool(_ options: PoolPolicyEnterOptions = PoolPolicyEnterOptions()) async throws -> StarfishFrame {
-        try await _pool.enter(options)
-    }
-
-    /// Leave a matchmaking pool.
-    public func leavePool(_ poolName: String) throws {
-        try _pool.leave(pool: poolName)
-    }
-
-    /// Pool members as an AsyncStream.
-    public var poolMembers: AsyncStream<[PoolMember]> {
-        _pool.members$.stream
-    }
-
-    /// Pool match events as an AsyncStream.
-    public var poolMatched: AsyncStream<PoolMatchResult> {
-        _pool.matched$.stream
-    }
 
     // MARK: - Events
 
@@ -353,9 +213,10 @@ public final class StarfishClient: @unchecked Sendable {
         _events.subscribe(callback)
     }
 
-    /// Schedule a callback at a specific server time.
+    /// Schedule a callback at a specific server time. Returns an ``Unsubscribe``
+    /// that cancels the pending callback.
     @discardableResult
-    public func at(serverTime: Int, callback: @escaping @Sendable () -> Void) -> Task<Void, Never> {
+    public func at(serverTime: Int, callback: @escaping @Sendable () -> Void) -> Unsubscribe {
         clock.at(serverTime: serverTime, callback: callback)
     }
 }
