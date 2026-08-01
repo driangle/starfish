@@ -1,12 +1,13 @@
 ---
 id: "01kyz1k4s"
 title: "Add typed error and payload accessors in Swift SDK"
-status: pending
+status: completed
 priority: medium
 phase: mvp
 dependencies: ["01kxnr7rk"]
 tags: ["swift", "sdk", "api", "swift-api-review"]
 created_at: 2026-08-01
+completed_at: 2026-08-01
 ---
 
 # Add typed error and payload accessors in Swift SDK
@@ -19,18 +20,18 @@ already have the underlying types in place — the accessors just don't expose t
 
 ## Tasks
 
-- [ ] **I4** Add `var serverErrorCode: ServerErrorCode?` on `StarfishError`
-      alongside the existing `serverCode: String?` (`StarfishError.swift:27`), so
-      consumers can `switch error.serverErrorCode { case .dataConflict: … }`
-      instead of comparing `serverCode == ServerErrorCode.dataConflict.rawValue`.
-      Update the doc example (`StarfishError.swift:56-59`)
-- [ ] **I6** Add typed accessors on `AnyCodable` (`Types.swift:6`) —
-      `stringValue`, `intValue`, `boolValue`, `doubleValue`, `arrayValue`,
-      `dictValue` — so payload/attribute reads don't require
-      `value as? T` at every call site; document the `Any`/`Sendable` boxing
-- [ ] Consider consolidating `StarfishFrame.payloadString`/`payloadInt`/
-      `payloadValue` (`Types.swift:601-618`) on top of the new `AnyCodable` accessors
-- [ ] Run the SDK verification suite (`swift build`, `swift test`)
+- [x] **I4** Added `var serverErrorCode: ServerErrorCode?` on `StarfishError`
+      (`serverCode.flatMap(ServerErrorCode.init(rawValue:))`), kept raw `serverCode`
+      for unrecognized codes, and refreshed both doc examples to the typed
+      `error.serverErrorCode == .projectLockdown` form
+- [x] **I6** Added typed accessors on `AnyCodable` — `stringValue`, `intValue`,
+      `boolValue`, `doubleValue` (with Int→Double promotion), `arrayValue`,
+      `dictValue` — in a documented extension noting the `Any`/`Sendable` boxing
+- [x] Consolidated `StarfishFrame.payloadString`/`payloadInt` on top of the new
+      accessors (`payloadValue` still returns the raw `Any?`); behavior unchanged
+- [x] Added unit tests (AnyCodable scalar + array/dict accessors; `serverErrorCode`
+      in the pool policy-not-found test) and ran the suite — `swift build` +
+      `swift test` pass; 154 tests, 0 failures (21 integration skipped)
 
 ## Acceptance Criteria
 

@@ -42,6 +42,32 @@ final class TypesTests: XCTestCase {
         XCTAssertEqual(original, decoded)
     }
 
+    // MARK: - AnyCodable typed accessors
+
+    func testAnyCodableScalarAccessors() {
+        XCTAssertEqual(AnyCodable("hi").stringValue, "hi")
+        XCTAssertEqual(AnyCodable(42).intValue, 42)
+        XCTAssertEqual(AnyCodable(true).boolValue, true)
+        XCTAssertEqual(AnyCodable(3.5).doubleValue, 3.5)
+        // A whole-number JSON value decodes as Int; doubleValue promotes it.
+        XCTAssertEqual(AnyCodable(7).doubleValue, 7.0)
+        // Wrong-type reads return nil rather than crashing.
+        XCTAssertNil(AnyCodable("hi").intValue)
+        XCTAssertNil(AnyCodable(42).stringValue)
+    }
+
+    func testAnyCodableArrayAndDictAccessors() throws {
+        let decoded = try JSONDecoder().decode(
+            AnyCodable.self,
+            from: Data(#"{"tags":["a","b"],"meta":{"n":1}}"#.utf8)
+        )
+        XCTAssertEqual(decoded.dictValue?["tags"]?.arrayValue?.compactMap(\.stringValue), ["a", "b"])
+        XCTAssertEqual(decoded.dictValue?["meta"]?.dictValue?["n"]?.intValue, 1)
+        // Non-collection values yield nil for the collection accessors.
+        XCTAssertNil(AnyCodable("hi").arrayValue)
+        XCTAssertNil(AnyCodable(42).dictValue)
+    }
+
     // MARK: - FrameTarget
 
     func testFrameTargetSingleRoundTrip() throws {

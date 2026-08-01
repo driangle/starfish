@@ -238,6 +238,7 @@ final class PoolTests: XCTestCase {
             XCTFail("expected policy_not_found error")
         } catch let error as StarfishError {
             XCTAssertEqual(error.serverCode, "pool.policy_not_found")
+            XCTAssertEqual(error.serverErrorCode, .poolPolicyNotFound)
         }
 
         // After a failed enter, a stray matched event for the never-entered pool

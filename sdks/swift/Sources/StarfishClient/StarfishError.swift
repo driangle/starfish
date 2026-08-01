@@ -22,10 +22,28 @@ public struct StarfishError: Error, Sendable, CustomStringConvertible {
     /// The server-originated wire error code (spec §20.2) when this error came
     /// from a server error frame, e.g. `"project.lockdown"`; `nil` for
     /// client-side errors. Server errors surface as `code == .serverError` with
-    /// the wire code carried in `details["code"]`; compare against
-    /// `ServerErrorCode` for type-safe branching.
+    /// the wire code carried in `details["code"]`. This is the raw string as
+    /// received — prefer ``serverErrorCode`` to branch on a known code.
     public var serverCode: String? {
         (details?.value as? [String: Any])?["code"] as? String
+    }
+
+    /// The server wire error code parsed into a ``ServerErrorCode`` when it is a
+    /// known code; `nil` for client-side errors or an unrecognized wire code
+    /// (read ``serverCode`` for the raw string in that case). Lets consumers
+    /// branch type-safely:
+    ///
+    /// ```swift
+    /// if let error = error as? StarfishError {
+    ///     switch error.serverErrorCode {
+    ///     case .dataConflict: … // optimistic-concurrency conflict
+    ///     case .projectLockdown: …
+    ///     default: …
+    ///     }
+    /// }
+    /// ```
+    public var serverErrorCode: ServerErrorCode? {
+        serverCode.flatMap(ServerErrorCode.init(rawValue:))
     }
 
     public enum ErrorCode: String, Sendable, Codable {
@@ -46,17 +64,16 @@ public struct StarfishError: Error, Sendable, CustomStringConvertible {
 }
 
 /// The structured error codes a Starfish server can return on the data plane
-/// (spec §20.2). `StarfishError.serverCode` is a plain `String?` (the wire code
-/// as-received); this enum names the known server-originated codes so consumers
-/// can branch on them safely:
+/// (spec §20.2). This enum names the known server-originated codes so consumers
+/// can branch on them safely via `StarfishError.serverErrorCode`:
 ///
 /// ```swift
-/// if let error = error as? StarfishError,
-///    error.serverCode == ServerErrorCode.projectLockdown.rawValue { … }
+/// if let error = error as? StarfishError, error.serverErrorCode == .projectLockdown { … }
 /// ```
 ///
-/// Provisioning (control-plane) errors are HTTP status codes, not these codes,
-/// and are never surfaced through `StarfishError`.
+/// (`StarfishError.serverCode` still exposes the raw wire string for unrecognized
+/// codes.) Provisioning (control-plane) errors are HTTP status codes, not these
+/// codes, and are never surfaced through `StarfishError`.
 public enum ServerErrorCode: String, Sendable, CaseIterable {
     case authRequired = "auth.required"
     case authFailed = "auth.failed"

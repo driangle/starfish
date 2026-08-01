@@ -34,6 +34,41 @@ public struct AnyCodable: Sendable, Equatable {
     }
 }
 
+// MARK: - AnyCodable typed accessors
+
+/// Typed reads over the type-erased `value`, so callers don't cast `as? T` at
+/// every use site. Each returns `nil` when the boxed value isn't of that type.
+/// `value` stays `Any` (hence `AnyCodable`'s `@unchecked`-style `Sendable`
+/// conformance rests on the boxed value being an immutable JSON value).
+extension AnyCodable {
+    /// The boxed value as a `String`, or `nil`.
+    public var stringValue: String? { value as? String }
+
+    /// The boxed value as an `Int`, or `nil`.
+    public var intValue: Int? { value as? Int }
+
+    /// The boxed value as a `Bool`, or `nil`.
+    public var boolValue: Bool? { value as? Bool }
+
+    /// The boxed value as a `Double`, or `nil`. A whole-number JSON value that
+    /// decoded as `Int` is promoted, since JSON does not distinguish the two.
+    public var doubleValue: Double? {
+        if let double = value as? Double { return double }
+        if let int = value as? Int { return Double(int) }
+        return nil
+    }
+
+    /// The boxed value as an array of `AnyCodable`, or `nil` if it isn't an array.
+    public var arrayValue: [AnyCodable]? {
+        (value as? [Any])?.map { AnyCodable($0) }
+    }
+
+    /// The boxed value as a `[String: AnyCodable]` object, or `nil` if it isn't one.
+    public var dictValue: [String: AnyCodable]? {
+        (value as? [String: Any])?.mapValues { AnyCodable($0) }
+    }
+}
+
 extension AnyCodable: Codable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -631,19 +666,16 @@ public struct StarfishFrame: Sendable, Codable {
 extension StarfishFrame {
     /// Access a string value from the payload dictionary.
     public func payloadString(_ key: String) -> String? {
-        guard let dict = payload else { return nil }
-        return dict[key]?.value as? String
+        payload?[key]?.stringValue
     }
 
     /// Access an int value from the payload dictionary.
     public func payloadInt(_ key: String) -> Int? {
-        guard let dict = payload else { return nil }
-        return dict[key]?.value as? Int
+        payload?[key]?.intValue
     }
 
     /// Access a nested value from the payload dictionary.
     public func payloadValue(_ key: String) -> Any? {
-        guard let dict = payload else { return nil }
-        return dict[key]?.value
+        payload?[key]?.value
     }
 }
