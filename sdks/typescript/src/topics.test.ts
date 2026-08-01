@@ -292,7 +292,7 @@ describe("Topics", () => {
 
       const cb = vi.fn();
       await topics.subscribe("chat", cb);
-      topics.handleFrame(topicMsg("chat", { text: "hello" }, { transport: "rtc" } as any));
+      topics.handleFrame(topicMsg("chat", { text: "hello" }, { transport: "rtc" }));
       expect(cb).toHaveBeenCalled();
     });
 
@@ -300,7 +300,7 @@ describe("Topics", () => {
       const topics = new Topics(mockConnection(), mockSession());
       const cb = vi.fn();
       topics.topic$("secret").subscribe(cb);
-      topics.handleFrame(topicMsg("secret", { text: "unauthorized" }, { transport: "rtc" } as any));
+      topics.handleFrame(topicMsg("secret", { text: "unauthorized" }, { transport: "rtc" }));
       expect(cb).not.toHaveBeenCalled();
     });
 

@@ -321,6 +321,8 @@ describe("RTC", () => {
 
       expect(received).toHaveLength(1);
       expect(received[0].payload).toEqual({ data: "test" });
+      // Inbound RTC frames are tagged locally so topic receivers can enforce §17.
+      expect(received[0].header.transport).toBe("rtc");
     });
 
     it("throws when sending to non-existent peer", () => {

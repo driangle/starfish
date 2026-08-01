@@ -85,6 +85,11 @@ export interface StarfishHeader {
   to?: string | string[];
   topic?: string;
   replyTo?: string;
+  // Transport a frame was delivered over. A local, receive-time annotation set on
+  // inbound RTC frames (see rtc-peer-connection) so topic receivers can enforce
+  // §17 validation. Never sent to the server: it is undefined on outbound frames,
+  // so JSON.stringify omits it and it stays off the wire.
+  transport?: "ws" | "rtc";
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;

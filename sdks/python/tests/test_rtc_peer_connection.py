@@ -148,6 +148,8 @@ class TestSetupDataChannel:
         assert len(received) == 1
         assert received[0].header.id == "m1"
         assert received[0].payload == {"hi": 1}
+        # Inbound RTC frames are tagged locally so topic receivers can enforce §17.
+        assert received[0].header.transport == "rtc"
 
     def test_oversized_message_dropped(self):
         dc = FakeDataChannel("starfish.stream")
@@ -174,3 +176,33 @@ class TestSetupDataChannel:
         dc.trigger_close()
 
         assert "starfish.control" not in entry.channels
+
+
+class TestTransportNotSerialized:
+    """`transport` is a local receive-time annotation, never on the wire (spec §4.9)."""
+
+    def test_frame_to_dict_omits_transport(self):
+        frame = StarfishFrame(
+            header=StarfishHeader(
+                id="m1", resource="topic", method="message", kind="event", transport="rtc"
+            ),
+            payload={"x": 1},
+        )
+        assert "transport" not in frame_to_dict(frame)["header"]
+
+    def test_frame_from_dict_ignores_transport(self):
+        from starfish.types import frame_from_dict
+
+        frame = frame_from_dict(
+            {
+                "header": {
+                    "id": "m1",
+                    "resource": "topic",
+                    "method": "message",
+                    "kind": "event",
+                    "transport": "rtc",
+                },
+                "payload": {"x": 1},
+            }
+        )
+        assert frame.header.transport is None

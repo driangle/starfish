@@ -140,10 +140,7 @@ export class Topics {
 
     if (frame.header.method === "message" && frame.header.topic) {
       // Receiver-side validation: drop RTC messages for unsubscribed topics
-      if (
-        (frame.header as any).transport === "rtc" &&
-        !this.subscriptions.has(frame.header.topic)
-      ) {
+      if (frame.header.transport === "rtc" && !this.subscriptions.has(frame.header.topic)) {
         return;
       }
 

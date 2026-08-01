@@ -180,6 +180,9 @@ export function setupDataChannel(opts: {
     if (size > limit) return;
 
     const frame: StarfishFrame = JSON.parse(data);
+    // Tag the transport locally so topic receivers can enforce §17 validation.
+    // Never serialized onto the wire (see StarfishHeader.transport).
+    frame.header.transport = "rtc";
     frames$.emit(frame);
   };
 

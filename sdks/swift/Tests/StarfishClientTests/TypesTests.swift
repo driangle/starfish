@@ -114,6 +114,28 @@ final class TypesTests: XCTestCase {
         XCTAssertEqual(decoded.payloadString("message"), "hello")
     }
 
+    // `transport` is a local receive-time annotation, never on the wire (spec §4.9).
+    func testTransportNotEncoded() throws {
+        let frame = StarfishFrame(
+            header: StarfishHeader(
+                id: "m1", resource: "topic", method: "message", kind: .event, transport: .rtc
+            ),
+            payload: ["x": AnyCodable(1)]
+        )
+
+        let json = try encodeFrame(frame)
+        XCTAssertFalse(json.contains("transport"))
+    }
+
+    func testTransportIgnoredOnDecode() throws {
+        let json = """
+        {"header":{"id":"m1","resource":"topic","method":"message","kind":"event",\
+        "transport":"rtc"},"payload":{"x":1}}
+        """
+        let decoded = try decodeFrame(json)
+        XCTAssertNil(decoded.header.transport)
+    }
+
     func testFrameWithTarget() throws {
         let frame = StarfishFrame(
             header: StarfishHeader(

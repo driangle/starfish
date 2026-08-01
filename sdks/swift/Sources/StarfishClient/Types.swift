@@ -645,8 +645,10 @@ public struct StarfishHeader: Sendable, Codable {
     public var to: FrameTarget?
     public var topic: String?
     public var replyTo: String?
-    /// Transport a frame was delivered over. Set locally on inbound RTC frames;
-    /// nil (omitted) on frames sent to the server.
+    /// Transport a frame was delivered over. This is a local, receive-time
+    /// annotation set on inbound RTC frames (see RTCPeerConnection) so topic
+    /// receivers can enforce §17 validation. It is never serialized onto the wire
+    /// (excluded from `CodingKeys`) and is absent on frames sent to the server.
     public var transport: TransportKind?
     public var delivery: DeliveryOptions?
     public var priority: Priority?
@@ -658,7 +660,9 @@ public struct StarfishHeader: Sendable, Codable {
         case version = "v"
         case id, resource, method, kind
         case timestamp = "ts"
-        case session, from, to, topic, replyTo, transport, delivery, priority, ttl, meta
+        // `transport` is intentionally omitted: it is a local receive-time
+        // annotation, never part of the wire envelope (spec §4.9).
+        case session, from, to, topic, replyTo, delivery, priority, ttl, meta
     }
 
     public init(

@@ -3,6 +3,9 @@ id:
   strategy: ulid
   length: 9
 phases:
+  - id: critical-feedback
+    name: "Critical Feedback"
+    description: "Issues imported from the GitHub critical-review pass — cross-SDK drift bugs, docs accuracy, protocol schema/conformance, and larger protocol/resilience enhancements (imported from driangle/starfish issues #1-29)"
   - id: mvp
     name: "MVP"
     description: "Minimum viable product — consolidates v0.1 (ship what's built), v0.1.1 (pool matchmaking), and v0.2 (complete SDK/server matrix)"
@@ -12,6 +15,3 @@ phases:
   - id: sfu-media-router
     name: "SFU Media Router"
     description: "SFU media scaling — optional server-side selective forwarding for large-audience media. See protocol/rfcs/0001-realtime-media.md §9"
-  - id: critical-feedback
-    name: "Critical Feedback"
-    description: "Issues imported from the GitHub critical-review pass — cross-SDK drift bugs, docs accuracy, protocol schema/conformance, and larger protocol/resilience enhancements (imported from driangle/starfish issues #1-29)"

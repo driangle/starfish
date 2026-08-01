@@ -95,6 +95,10 @@ class StarfishHeader:
     to: str | list[str] | None = None
     topic: str | None = None
     reply_to: str | None = None
+    # Transport a frame was delivered over ("ws" | "rtc"). This is a local,
+    # receive-time annotation set on inbound RTC frames (see rtc_peer_connection)
+    # so topic receivers can enforce §17 validation. It is never serialized onto
+    # the wire and is absent on frames sent to the server.
     transport: str | None = None
     delivery: DeliveryOptions | None = None
     priority: Literal["low", "normal", "high", "critical"] | None = None
@@ -196,8 +200,6 @@ def _header_to_dict(h: StarfishHeader) -> dict[str, Any]:
         d["topic"] = h.topic
     if h.reply_to is not None:
         d["replyTo"] = h.reply_to
-    if h.transport is not None:
-        d["transport"] = h.transport
     if h.delivery is not None:
         d["delivery"] = _delivery_to_dict(h.delivery)
     if h.priority is not None:
@@ -242,7 +244,6 @@ def _header_from_dict(d: dict[str, Any]) -> StarfishHeader:
         to=d.get("to"),
         topic=d.get("topic"),
         reply_to=d.get("replyTo"),
-        transport=d.get("transport"),
         delivery=_delivery_from_dict(delivery_d) if delivery_d else None,
         priority=d.get("priority"),
         ttl=d.get("ttl"),

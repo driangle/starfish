@@ -356,7 +356,11 @@ def setup_data_channel(
             return
         from .types import frame_from_dict
 
-        frames.emit(frame_from_dict(json.loads(data)))
+        frame = frame_from_dict(json.loads(data))
+        # Tag the transport locally so topic receivers can enforce §17 validation.
+        # Never serialized onto the wire (see StarfishHeader.transport).
+        frame.header.transport = "rtc"
+        frames.emit(frame)
 
     def on_close() -> None:
         entry = peers.get(peer_id)
