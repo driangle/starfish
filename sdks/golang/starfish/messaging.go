@@ -8,19 +8,31 @@ import (
 // SendOptions configures a direct message or broadcast.
 type SendOptions struct {
 	Delivery *DeliveryOptions
-	Priority string
-	TTL      *int64
+	Priority Priority
+	// TTL discards the message if it is not delivered within this duration. The
+	// zero value means no TTL. Sub-millisecond precision is not preserved.
+	TTL time.Duration
+}
+
+// ttlMillis converts a TTL duration to the wire representation (milliseconds),
+// returning nil for a non-positive duration so the field is omitted.
+func ttlMillis(d time.Duration) *int64 {
+	if d <= 0 {
+		return nil
+	}
+	ms := d.Milliseconds()
+	return &ms
 }
 
 // messagingManager handles direct messaging and broadcast.
 type messagingManager struct {
 	conn    *connection
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 	rtc     *rtcManager
 }
 
-func newMessagingManager(conn *connection, idg *IDGenerator, session func() string, rtc *rtcManager) *messagingManager {
+func newMessagingManager(conn *connection, idg *idGenerator, session func() string, rtc *rtcManager) *messagingManager {
 	return &messagingManager{
 		conn:    conn,
 		idg:     idg,
@@ -60,7 +72,7 @@ func (m *messagingManager) broadcast(ctx context.Context, payload map[string]any
 	if opts != nil {
 		frame.Header.Delivery = opts.Delivery
 		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = opts.TTL
+		frame.Header.TTL = ttlMillis(opts.TTL)
 	}
 	return m.conn.send(ctx, frame)
 }
@@ -83,7 +95,7 @@ func (m *messagingManager) buildSend(to Target, payload map[string]any, opts *Se
 	if opts != nil {
 		frame.Header.Delivery = opts.Delivery
 		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = opts.TTL
+		frame.Header.TTL = ttlMillis(opts.TTL)
 	}
 	return frame
 }

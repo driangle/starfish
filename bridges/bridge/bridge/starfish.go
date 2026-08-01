@@ -129,11 +129,11 @@ func buildDelivery(reliability, transport string) *starfish.DeliveryOptions {
 	d := &starfish.DeliveryOptions{}
 	empty := true
 	if reliability != "" && reliability != "reliable" {
-		d.Reliability = reliability
+		d.Reliability = starfish.Reliability(reliability)
 		empty = false
 	}
 	if transport != "" && transport != "auto" {
-		d.PreferTransport = transport
+		d.PreferTransport = starfish.Transport(transport)
 		empty = false
 	}
 	if empty {

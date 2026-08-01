@@ -120,7 +120,7 @@ func TestRTCControlChannelMessage(t *testing.T) {
 		if f.Payload["msg"] != "hi" {
 			t.Fatalf("unexpected payload: %v", f.Payload)
 		}
-		if f.Header.Transport != string(starfish.TransportRTC) {
+		if f.Header.Transport != starfish.TransportRTC {
 			t.Fatalf("frame should be tagged transport=rtc, got %q", f.Header.Transport)
 		}
 	case <-time.After(5 * time.Second):
@@ -152,7 +152,7 @@ func TestRTCPreferTransportRouting(t *testing.T) {
 		if f.Payload["via"] != "rtc" {
 			t.Fatalf("unexpected payload: %v", f.Payload)
 		}
-		if f.Header.Transport != string(starfish.TransportRTC) {
+		if f.Header.Transport != starfish.TransportRTC {
 			t.Fatalf("prefer-rtc message should arrive over RTC, got transport %q", f.Header.Transport)
 		}
 	case <-time.After(5 * time.Second):

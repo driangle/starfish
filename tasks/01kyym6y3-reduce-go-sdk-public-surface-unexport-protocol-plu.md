@@ -2,12 +2,13 @@
 title: "Reduce Go SDK public surface: unexport protocol plumbing and return typed results"
 id: "01kyym6y3"
 phase: mvp
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["api-review", "golang", "sdk"]
 created_at: "2026-08-01"
 dependencies: ["01kxnr7r4"]
+completed_at: 2026-08-01
 ---
 
 # Reduce Go SDK public surface: unexport protocol plumbing and return typed results
@@ -52,16 +53,26 @@ instead of raw frames. Source: API review of task `01kxnr7r4`.
 
 ## Tasks
 
-- [ ] Define typed pool result structs (mirroring `JoinResult`) and change
-      `Pool.Enter`/`EnterPolicy`/`Assign` to return them (or `error`-only if the
-      reply carries nothing the caller needs)
-- [ ] Give handlers a typed event view instead of raw `*Frame` (or document
-      `Frame` as an intentional low-level escape hatch)
-- [ ] Unexport protocol plumbing that has no external callers
-- [ ] Remove `HelloPayload`
-- [ ] Wire `RTCDisconnected` into teardown, or remove it
-- [ ] Remove the unreachable `Underlying()` methods and fix the `RemoteTrack` doc
-- [ ] Update tests and `integration/` callers
+- [x] Added `PoolEnterResult{Pool, Members}`; `Pool.Enter`/`EnterPolicy` now
+      return `(*PoolEnterResult, error)` (resolved pool name + roster snapshot).
+      `Pool.Assign` returns `error` only (its reply is a bare ack).
+- [x] Documented `Frame`/`Header`/`Target` as intentional low-level escape hatches
+      (they have 94/50 external references — handlers, bridge, examples all use
+      them). Deferred a parallel typed event view as a larger design change, not a
+      surface-reduction cleanup.
+- [x] Unexported the zero-external-ref plumbing: `MarshalFrame`→`marshalFrame`,
+      `UnmarshalFrame`→`unmarshalFrame`, `NewHelloFrame`→`newHelloFrame`,
+      `NewResumeFrame`→`newResumeFrame`, `ParseWelcome`→`parseWelcome`,
+      `WelcomePayload`→`welcomePayload`, `IDGenerator`→`idGenerator`, and removed
+      the now-unused exported `ParseErrorPayload` wrapper. (`idGenerator`'s
+      `Next`/`NextMessage` stay capitalized — harmless, hidden from `go doc` once
+      the type is unexported.)
+- [x] Removed `HelloPayload` (dead)
+- [x] Removed `RTCDisconnected` (never produced; teardown deletes the peer entry)
+- [x] Removed the unreachable `Underlying()` methods and fixed the `RemoteTrack` doc
+- [x] Bonus: lowercased the exported-on-unexported-type `mediaReceiver.Tracks`/
+      `RemoteStreams` → `tracks`/`remoteStreams`
+- [x] Updated SDK tests, `integration/` callers, and the `bridge` module
 
 ## Acceptance Criteria
 

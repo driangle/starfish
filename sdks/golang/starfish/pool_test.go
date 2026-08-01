@@ -53,7 +53,7 @@ func (f *fakePoolConn) lastFrame() *Frame {
 
 func newTestPool(response *Frame) (*Pool, *fakePoolConn) {
 	conn := &fakePoolConn{response: response}
-	return newPool(conn, &IDGenerator{}), conn
+	return newPool(conn, &idGenerator{}), conn
 }
 
 func enterResponse(extra map[string]any) *Frame {
@@ -85,8 +85,8 @@ func TestPool_EnterSendsFrameAndReturnsResponse(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Enter: %v", err)
 	}
-	if got != resp {
-		t.Fatalf("expected the enter response to be returned")
+	if got == nil || got.Pool != "lobby" {
+		t.Fatalf("expected resolved pool \"lobby\", got %+v", got)
 	}
 	frame := conn.lastFrame()
 	if frame.Header.Resource != "pool" || frame.Header.Method != "enter" {
@@ -274,12 +274,8 @@ func TestPool_AssignSendsFrameAndReturnsResponse(t *testing.T) {
 	}
 	pool, conn := newTestPool(resp)
 
-	got, err := pool.Assign(ctx(), "lobby", [][]string{{"alice", "bob"}})
-	if err != nil {
+	if err := pool.Assign(ctx(), "lobby", [][]string{{"alice", "bob"}}); err != nil {
 		t.Fatalf("Assign: %v", err)
-	}
-	if got != resp {
-		t.Fatalf("expected assign response returned")
 	}
 	frame := conn.lastFrame()
 	if frame.Header.Method != "assign" || frame.Payload["pool"] != "lobby" {
@@ -404,10 +400,10 @@ func TestPool_Validation(t *testing.T) {
 	if _, err := pool.Enter(ctx(), "lobby", &PoolEnterOptions{GroupSize: 1}); err == nil {
 		t.Fatal("expected groupSize < 2 to error")
 	}
-	if _, err := pool.Assign(ctx(), "lobby", nil); err == nil {
+	if err := pool.Assign(ctx(), "lobby", nil); err == nil {
 		t.Fatal("expected empty groups to error")
 	}
-	if _, err := pool.Assign(ctx(), "lobby", [][]string{{}}); err == nil {
+	if err := pool.Assign(ctx(), "lobby", [][]string{{}}); err == nil {
 		t.Fatal("expected an empty group to error")
 	}
 	if err := pool.Claim(ctx(), "", "alice"); err == nil {

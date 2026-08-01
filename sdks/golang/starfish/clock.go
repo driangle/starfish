@@ -14,12 +14,12 @@ const defaultClockSamples = 5
 type clockManager struct {
 	mu     sync.RWMutex
 	conn   *connection
-	idg    *IDGenerator
+	idg    *idGenerator
 	offset int64 // estimated server-client offset in ms
 	synced bool
 }
 
-func newClockManager(conn *connection, idg *IDGenerator) *clockManager {
+func newClockManager(conn *connection, idg *idGenerator) *clockManager {
 	return &clockManager{
 		conn: conn,
 		idg:  idg,

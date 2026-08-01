@@ -232,7 +232,7 @@ func newFakeFactory() (peerConnectionFactory, *[]*fakePeerConnection) {
 func newTestRTCManager(session string) (*rtcManager, *fakeSender, *[]*fakePeerConnection) {
 	sender := &fakeSender{}
 	factory, created := newFakeFactory()
-	m := newRTCManager(sender, &IDGenerator{}, func() string { return session }, RTCOptions{factory: factory})
+	m := newRTCManager(sender, &idGenerator{}, func() string { return session }, RTCOptions{factory: factory})
 	return m, sender, created
 }
 

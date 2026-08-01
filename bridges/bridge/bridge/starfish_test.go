@@ -30,10 +30,10 @@ func TestBuildDelivery(t *testing.T) {
 			if d == nil {
 				t.Fatalf("want non-nil delivery")
 			}
-			if d.Reliability != tt.wantReliability {
+			if string(d.Reliability) != tt.wantReliability {
 				t.Fatalf("reliability: got %q want %q", d.Reliability, tt.wantReliability)
 			}
-			if d.PreferTransport != tt.wantTransport {
+			if string(d.PreferTransport) != tt.wantTransport {
 				t.Fatalf("transport: got %q want %q", d.PreferTransport, tt.wantTransport)
 			}
 		})

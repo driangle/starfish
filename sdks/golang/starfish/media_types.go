@@ -16,15 +16,12 @@ type RemoteStream struct {
 }
 
 // ShareOptions selects the declarative scope of a shared track. Leaving both To
-// and Topic unset shares to the whole session. Simulcast is reserved for the
-// future SFU topology and is a no-op in the mesh phase (RFC 0001 §9).
+// and Topic unset shares to the whole session.
 type ShareOptions struct {
 	// To scopes the share to a specific subset of peers.
 	To []string
 	// Topic scopes the share to whoever is subscribed to that media topic.
 	Topic string
-	// Simulcast is reserved for a future SFU; ignored in the mesh phase.
-	Simulcast any
 }
 
 // scopeKind is the declarative audience category for a publication (spec §18.1).

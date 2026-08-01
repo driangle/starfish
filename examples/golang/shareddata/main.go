@@ -120,13 +120,13 @@ func get(ctx context.Context, c *starfish.Client, key string) *starfish.DataResu
 }
 
 // report explains the outcome of a conditional write, unwrapping the structured
-// StarfishError to show the server's error code when the version check fails.
+// starfish.Error to show the server's error code when the version check fails.
 func report(label string, err error) {
 	if err == nil {
 		log.Printf("  %s: succeeded", label)
 		return
 	}
-	var sfErr *starfish.StarfishError
+	var sfErr *starfish.Error
 	if errors.As(err, &sfErr) {
 		log.Printf("  %s: rejected (code=%s: %s)", label, sfErr.Code, sfErr.Message)
 		return

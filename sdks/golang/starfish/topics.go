@@ -10,7 +10,7 @@ import (
 // server-pushed subscription map used for RTC topic routing.
 type topicManager struct {
 	conn    *connection
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 	rtc     *rtcManager
 
@@ -19,7 +19,7 @@ type topicManager struct {
 	topicPeers    map[string][]string
 }
 
-func newTopicManager(conn *connection, idg *IDGenerator, session func() string, rtc *rtcManager) *topicManager {
+func newTopicManager(conn *connection, idg *idGenerator, session func() string, rtc *rtcManager) *topicManager {
 	return &topicManager{
 		conn:          conn,
 		idg:           idg,
@@ -88,8 +88,10 @@ func (t *topicManager) unsubscribe(ctx context.Context, topic string) error {
 // PublishOptions configures a topic publish.
 type PublishOptions struct {
 	Delivery *DeliveryOptions
-	Priority string
-	TTL      *int64
+	Priority Priority
+	// TTL discards the message if it is not delivered within this duration. The
+	// zero value means no TTL. Sub-millisecond precision is not preserved.
+	TTL time.Duration
 }
 
 // publish sends a topic.publish message over the selected transport.
@@ -117,7 +119,7 @@ func (t *topicManager) publish(ctx context.Context, topic string, payload map[st
 	if opts != nil {
 		frame.Header.Delivery = opts.Delivery
 		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = opts.TTL
+		frame.Header.TTL = ttlMillis(opts.TTL)
 		delivery = opts.Delivery
 	}
 

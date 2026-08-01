@@ -9,12 +9,22 @@ import (
 	"time"
 )
 
-// ErrRTCNotEnabled is returned by RTC methods when the client was created
-// without RTC options.
-var ErrRTCNotEnabled = errors.New("starfish: RTC is not enabled; provide RTC options in ClientOptions")
-
-// errRTCNoSession is returned when an RTC connection is attempted outside a session.
-var errRTCNoSession = errors.New("starfish: cannot establish an RTC connection without joining a session")
+// RTC-related sentinel errors. Match them with errors.Is; errors that wrap them
+// add the peer or channel that failed.
+var (
+	// ErrRTCNotEnabled is returned by RTC methods when the client was created
+	// without RTC options.
+	ErrRTCNotEnabled = errors.New("starfish: RTC is not enabled; provide RTC options in ClientOptions")
+	// ErrRTCNoSession is returned when an RTC connection is attempted outside a
+	// session.
+	ErrRTCNoSession = errors.New("starfish: cannot establish an RTC connection without joining a session")
+	// ErrNoRTCPeer is returned when a peer-scoped RTC operation targets a peer
+	// with no established connection.
+	ErrNoRTCPeer = errors.New("starfish: no RTC connection to peer")
+	// ErrRTCChannelClosed is returned when sending on an RTC data channel that is
+	// not open.
+	ErrRTCChannelClosed = errors.New("starfish: RTC channel not open")
+)
 
 // Standard data-channel labels.
 const (
@@ -36,7 +46,7 @@ type rtcManager struct {
 	serverICEServers []ICEServer
 
 	conn    frameSender
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 	opts    RTCOptions
 	factory peerConnectionFactory
@@ -52,7 +62,7 @@ type rtcManager struct {
 	peersHandlers []func([]RTCPeerInfo)
 }
 
-func newRTCManager(conn frameSender, idg *IDGenerator, session func() string, opts RTCOptions) *rtcManager {
+func newRTCManager(conn frameSender, idg *idGenerator, session func() string, opts RTCOptions) *rtcManager {
 	factory := opts.factory
 	if factory == nil {
 		factory = defaultPeerConnectionFactory
@@ -70,7 +80,7 @@ func newRTCManager(conn frameSender, idg *IDGenerator, session func() string, op
 // connect establishes an RTC connection to peerID as the impolite initiator.
 func (m *rtcManager) connect(peerID string, channels []string) error {
 	if m.session() == "" {
-		return errRTCNoSession
+		return ErrRTCNoSession
 	}
 	if len(channels) == 0 {
 		channels = defaultChannels
@@ -175,16 +185,16 @@ func (m *rtcManager) send(peerID, channel string, payload map[string]any) error 
 func (m *rtcManager) sendToPeer(peerID, channel string, frame *Frame) error {
 	entry := m.getPeer(peerID)
 	if entry == nil {
-		return fmt.Errorf("starfish: no RTC connection to peer: %s", peerID)
+		return fmt.Errorf("%w: %s", ErrNoRTCPeer, peerID)
 	}
 	entry.mu.Lock()
 	dc := entry.channels[channel]
 	entry.mu.Unlock()
 	if dc == nil || dc.ReadyState() != "open" {
-		return fmt.Errorf("starfish: RTC channel %s not open for peer: %s", channel, peerID)
+		return fmt.Errorf("%w: channel %s peer %s", ErrRTCChannelClosed, channel, peerID)
 	}
 
-	data, err := MarshalFrame(frame)
+	data, err := marshalFrame(frame)
 	if err != nil {
 		return err
 	}
@@ -247,7 +257,7 @@ func (m *rtcManager) renegotiate(peerID string) {
 func (m *rtcManager) addTrackToPeer(peerID string, track TrackLocal) (rtpSender, error) {
 	entry := m.getPeer(peerID)
 	if entry == nil {
-		return nil, fmt.Errorf("starfish: no RTC connection to peer: %s", peerID)
+		return nil, fmt.Errorf("%w: %s", ErrNoRTCPeer, peerID)
 	}
 	entry.mu.Lock()
 	pc := entry.pc

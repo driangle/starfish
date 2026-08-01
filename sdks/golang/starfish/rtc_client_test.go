@@ -105,7 +105,7 @@ func channelByLabel(pc *fakePeerConnection, label string) *fakeDataChannel {
 
 func TestMessagingRoutesDirectSendOverRTC(t *testing.T) {
 	m, pc := connectedPeer(t, "peer-a")
-	mgr := newMessagingManager(nil, &IDGenerator{}, func() string { return "test-session" }, m)
+	mgr := newMessagingManager(nil, &idGenerator{}, func() string { return "test-session" }, m)
 
 	if err := mgr.send(context.Background(), "peer-a", map[string]any{"hi": true}, nil); err != nil {
 		t.Fatalf("send: %v", err)
@@ -119,7 +119,7 @@ func TestMessagingRoutesDirectSendOverRTC(t *testing.T) {
 
 func TestTopicPublishRoutesUnreliableOverRTC(t *testing.T) {
 	m, pc := connectedPeer(t, "peer-a")
-	tm := newTopicManager(nil, &IDGenerator{}, func() string { return "test-session" }, m)
+	tm := newTopicManager(nil, &idGenerator{}, func() string { return "test-session" }, m)
 	tm.subscriptions["pose"] = true
 	tm.handleFrame(&Frame{
 		Header:  Header{Resource: "topic", Method: "peers", Topic: "pose"},
@@ -139,7 +139,7 @@ func TestTopicPublishRoutesUnreliableOverRTC(t *testing.T) {
 }
 
 func TestTopicHandleFrameStoresSubscribers(t *testing.T) {
-	tm := newTopicManager(nil, &IDGenerator{}, func() string { return "s" }, nil)
+	tm := newTopicManager(nil, &idGenerator{}, func() string { return "s" }, nil)
 	tm.handleFrame(&Frame{
 		Header:  Header{Resource: "topic", Method: "peers", Topic: "pose"},
 		Payload: map[string]any{"subscribers": []any{"peer-a", "peer-b"}},

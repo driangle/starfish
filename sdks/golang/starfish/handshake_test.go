@@ -1,17 +1,18 @@
 package starfish
 
 import (
+	"errors"
 	"testing"
 )
 
 func TestNewHelloFrame(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	opts := &ClientOptions{
 		Server: "ws://localhost:8000",
 		Client: &ClientIdentity{Name: "test-client", Role: "player"},
 	}
 
-	f := NewHelloFrame(&gen, opts)
+	f := newHelloFrame(&gen, opts)
 
 	if f.Header.V != 1 {
 		t.Errorf("V = %d, want 1", f.Header.V)
@@ -47,10 +48,10 @@ func TestNewHelloFrame(t *testing.T) {
 }
 
 func TestNewHelloFrame_Defaults(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	opts := &ClientOptions{Server: "ws://localhost:8000"}
 
-	f := NewHelloFrame(&gen, opts)
+	f := newHelloFrame(&gen, opts)
 
 	client := f.Payload["client"].(map[string]any)
 	if client["name"] != "starfish-client" {
@@ -67,10 +68,10 @@ func TestNewHelloFrame_Defaults(t *testing.T) {
 }
 
 func TestNewHelloFrame_Project(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	opts := &ClientOptions{Server: "ws://localhost:8000", Project: "studio-42"}
 
-	f := NewHelloFrame(&gen, opts)
+	f := newHelloFrame(&gen, opts)
 
 	if f.Payload["project"] != "studio-42" {
 		t.Errorf("project = %v, want studio-42", f.Payload["project"])
@@ -78,10 +79,10 @@ func TestNewHelloFrame_Project(t *testing.T) {
 }
 
 func TestNewHelloFrame_NoProject(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	opts := &ClientOptions{Server: "ws://localhost:8000"}
 
-	f := NewHelloFrame(&gen, opts)
+	f := newHelloFrame(&gen, opts)
 
 	if _, ok := f.Payload["project"]; ok {
 		t.Errorf("project should be omitted when unset, got %v", f.Payload["project"])
@@ -89,8 +90,8 @@ func TestNewHelloFrame_NoProject(t *testing.T) {
 }
 
 func TestNewResumeFrame(t *testing.T) {
-	var gen IDGenerator
-	f := NewResumeFrame(&gen, "rt_abc123")
+	var gen idGenerator
+	f := newResumeFrame(&gen, "rt_abc123")
 
 	if f.Header.V != 1 {
 		t.Errorf("V = %d, want 1", f.Header.V)
@@ -129,7 +130,7 @@ func TestParseWelcome_Success(t *testing.T) {
 		},
 	}
 
-	w, sfErr := ParseWelcome(f)
+	w, sfErr := parseWelcome(f)
 	if sfErr != nil {
 		t.Fatalf("unexpected error: %v", sfErr)
 	}
@@ -167,7 +168,7 @@ func TestParseWelcome_Project(t *testing.T) {
 		},
 	}
 
-	w, sfErr := ParseWelcome(f)
+	w, sfErr := parseWelcome(f)
 	if sfErr != nil {
 		t.Fatalf("unexpected error: %v", sfErr)
 	}
@@ -195,12 +196,16 @@ func TestParseWelcome_Error(t *testing.T) {
 		},
 	}
 
-	w, sfErr := ParseWelcome(f)
+	w, err := parseWelcome(f)
 	if w != nil {
 		t.Error("expected nil welcome on error")
 	}
-	if sfErr == nil {
-		t.Fatal("expected non-nil StarfishError")
+	if err == nil {
+		t.Fatal("expected non-nil error")
+	}
+	var sfErr *Error
+	if !errors.As(err, &sfErr) {
+		t.Fatalf("expected *Error, got %T", err)
 	}
 	if sfErr.Code != "protocol.unsupported_version" {
 		t.Errorf("Code = %v, want protocol.unsupported_version", sfErr.Code)
@@ -211,7 +216,7 @@ func TestParseWelcome_NilPayload(t *testing.T) {
 	f := &Frame{
 		Header: Header{ID: "msg_1", Resource: "client", Method: "welcome", Kind: "response"},
 	}
-	_, sfErr := ParseWelcome(f)
+	_, sfErr := parseWelcome(f)
 	if sfErr == nil {
 		t.Error("expected error for nil payload")
 	}

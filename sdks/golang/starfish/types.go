@@ -1,5 +1,7 @@
 package starfish
 
+import "time"
+
 // ConnectionState represents the state of the client connection.
 type ConnectionState string
 
@@ -10,13 +12,19 @@ const (
 	Reconnecting ConnectionState = "reconnecting"
 )
 
-// Frame is the top-level protocol envelope containing a header and optional payload.
+// Frame is the top-level protocol envelope containing a header and optional
+// payload. It is a low-level wire type exposed as an escape hatch: event
+// handlers registered with On/OnMessage receive the raw *Frame, and its Payload
+// is an untyped map. Most callers use the higher-level methods on Client and
+// only reach for Frame fields when they need protocol detail the typed API does
+// not surface.
 type Frame struct {
 	Header  Header         `json:"header"`
 	Payload map[string]any `json:"payload,omitempty"`
 }
 
-// Header contains routing and protocol metadata for a frame.
+// Header contains routing and protocol metadata for a frame. Like Frame, it is a
+// low-level wire type; prefer the typed Client API where one exists.
 type Header struct {
 	ID       string `json:"id"`
 	Resource string `json:"resource"`
@@ -33,30 +41,59 @@ type Header struct {
 	Meta    map[string]any `json:"meta,omitempty"`
 
 	Delivery *DeliveryOptions `json:"delivery,omitempty"`
-	Priority string           `json:"priority,omitempty"`
-	TTL      *int64           `json:"ttl,omitempty"`
+	Priority Priority         `json:"priority,omitempty"`
+	// TTL discards the message if older than this many milliseconds.
+	TTL *int64 `json:"ttl,omitempty"`
 
-	// Transport records how a frame was delivered ("rtc" for data-channel
-	// frames). It is in-memory only and never serialized onto the wire.
-	Transport string `json:"-"`
+	// Transport records how a frame was delivered (TransportRTC for
+	// data-channel frames). It is in-memory only and never serialized onto the
+	// wire.
+	Transport Transport `json:"-"`
 }
+
+// Priority sets a message's scheduling priority (§5.2). The default is
+// PriorityNormal.
+type Priority string
+
+const (
+	PriorityLow      Priority = "low"
+	PriorityNormal   Priority = "normal"
+	PriorityHigh     Priority = "high"
+	PriorityCritical Priority = "critical"
+)
+
+// Reliability selects a message's delivery guarantee (§5.1). The default is
+// ReliabilityReliable.
+type Reliability string
+
+const (
+	// ReliabilityReliable requests that the message should arrive.
+	ReliabilityReliable Reliability = "reliable"
+	// ReliabilityUnreliable allows the message to be dropped.
+	ReliabilityUnreliable Reliability = "unreliable"
+	// ReliabilityLatest keeps only the newest value, dropping superseded ones.
+	ReliabilityLatest Reliability = "latest"
+)
+
+// Ordering selects ordered vs. unordered delivery within a lane (§5.1). The
+// default is OrderingOrdered.
+type Ordering string
+
+const (
+	// OrderingOrdered preserves order within the lane.
+	OrderingOrdered Ordering = "ordered"
+	// OrderingUnordered allows faster, unordered delivery.
+	OrderingUnordered Ordering = "unordered"
+)
 
 // DeliveryOptions controls how a message is delivered.
 type DeliveryOptions struct {
-	Reliability     string `json:"reliability,omitempty"`
-	Ordering        string `json:"ordering,omitempty"`
-	PreferTransport string `json:"preferTransport,omitempty"`
-	Fallback        *bool  `json:"fallback,omitempty"`
-	IncludeSelf     *bool  `json:"includeSelf,omitempty"`
-	RequireAck      *bool  `json:"requireAck,omitempty"`
-}
-
-// HeaderOptions are optional fields a caller can set when sending messages.
-type HeaderOptions struct {
-	Delivery *DeliveryOptions `json:"delivery,omitempty"`
-	Priority string           `json:"priority,omitempty"`
-	TTL      *int64           `json:"ttl,omitempty"`
-	Meta     map[string]any   `json:"meta,omitempty"`
+	Reliability     Reliability `json:"reliability,omitempty"`
+	Ordering        Ordering    `json:"ordering,omitempty"`
+	PreferTransport Transport   `json:"preferTransport,omitempty"`
+	Fallback        *bool       `json:"fallback,omitempty"`
+	IncludeSelf     *bool       `json:"includeSelf,omitempty"`
+	RequireAck      *bool       `json:"requireAck,omitempty"`
 }
 
 // ClientIdentity identifies the client during handshake.
@@ -68,16 +105,24 @@ type ClientIdentity struct {
 
 // AuthOptions configures authentication for the handshake.
 type AuthOptions struct {
+	// Type names the authentication scheme (e.g. "token"). It is an open set
+	// defined by the server's authenticator, so it is left as a plain string.
 	Type  string `json:"type"`
 	Token string `json:"token,omitempty"`
 }
 
-// ReconnectOptions configures automatic reconnection behavior.
+// ReconnectOptions configures automatic reconnection behavior. It is client-side
+// configuration and is never serialized onto the wire.
 type ReconnectOptions struct {
-	Enabled    bool    `json:"enabled"`
-	MaxRetries float64 `json:"maxRetries"`
-	BaseDelay  int     `json:"baseDelay"`
-	MaxDelay   int     `json:"maxDelay"`
+	Enabled bool
+	// MaxRetries caps the number of reconnection attempts. A negative value
+	// (the default) means retry indefinitely.
+	MaxRetries int
+	// BaseDelay is the initial backoff before the first retry; it doubles each
+	// attempt up to MaxDelay.
+	BaseDelay time.Duration
+	// MaxDelay caps the backoff between attempts.
+	MaxDelay time.Duration
 }
 
 // DefaultReconnectOptions returns sensible reconnection defaults.
@@ -85,8 +130,8 @@ func DefaultReconnectOptions() ReconnectOptions {
 	return ReconnectOptions{
 		Enabled:    true,
 		MaxRetries: -1, // infinite
-		BaseDelay:  1000,
-		MaxDelay:   30000,
+		BaseDelay:  1 * time.Second,
+		MaxDelay:   30 * time.Second,
 	}
 }
 

@@ -8,7 +8,7 @@ import "context"
 // on the first publication for a topic and withdrawn when the last one stops.
 type topicRegistrar struct {
 	conn    frameSender
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 
 	// counts is the number of active publications per topic; a topic is
@@ -16,7 +16,7 @@ type topicRegistrar struct {
 	counts map[string]int
 }
 
-func newTopicRegistrar(conn frameSender, idg *IDGenerator, session func() string) *topicRegistrar {
+func newTopicRegistrar(conn frameSender, idg *idGenerator, session func() string) *topicRegistrar {
 	return &topicRegistrar{
 		conn:    conn,
 		idg:     idg,

@@ -259,9 +259,9 @@ func TestAmbiguousInstanceRejected(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected ambiguous instance to be rejected")
 	}
-	var sfErr *starfish.StarfishError
+	var sfErr *starfish.Error
 	if !errors.As(err, &sfErr) {
-		t.Fatalf("expected StarfishError, got %T: %v", err, err)
+		t.Fatalf("expected *starfish.Error, got %T: %v", err, err)
 	}
 	if sfErr.Code != "session.ambiguous_instance" {
 		t.Fatalf("expected session.ambiguous_instance, got %q", sfErr.Code)

@@ -5,7 +5,9 @@ import (
 	"fmt"
 )
 
-// Target represents the "to" field which can be a single string or a list of strings.
+// Target represents the "to" field which can be a single string or a list of
+// strings. It is a low-level wire type used on Header; construct one with
+// SingleTarget or MultiTarget.
 type Target struct {
 	Single   string
 	Multiple []string
@@ -58,7 +60,7 @@ type headerJSON struct {
 	Meta    map[string]any `json:"meta,omitempty"`
 
 	Delivery *DeliveryOptions `json:"delivery,omitempty"`
-	Priority string           `json:"priority,omitempty"`
+	Priority Priority         `json:"priority,omitempty"`
 	TTL      *int64           `json:"ttl,omitempty"`
 }
 
@@ -137,13 +139,13 @@ func MultiTarget(ids ...string) Target {
 	return Target{Multiple: ids}
 }
 
-// MarshalFrame serializes a Frame to JSON bytes.
-func MarshalFrame(f *Frame) ([]byte, error) {
+// marshalFrame serializes a Frame to JSON bytes.
+func marshalFrame(f *Frame) ([]byte, error) {
 	return json.Marshal(f)
 }
 
-// UnmarshalFrame deserializes JSON bytes into a Frame.
-func UnmarshalFrame(data []byte) (*Frame, error) {
+// unmarshalFrame deserializes JSON bytes into a Frame.
+func unmarshalFrame(data []byte) (*Frame, error) {
 	var f Frame
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("starfish: failed to unmarshal frame: %w", err)

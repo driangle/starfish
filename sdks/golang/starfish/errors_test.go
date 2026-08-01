@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-func TestStarfishError_Error(t *testing.T) {
-	e := &StarfishError{
+func TestError_Error(t *testing.T) {
+	e := &Error{
 		Code:    "session.not_found",
 		Message: "Session does not exist",
 		Retry:   false,
@@ -19,12 +19,12 @@ func TestStarfishError_Error(t *testing.T) {
 }
 
 func TestRequestError_Unwrap(t *testing.T) {
-	sfErr := &StarfishError{Code: "test.err", Message: "fail"}
+	sfErr := &Error{Code: "test.err", Message: "fail"}
 	reqErr := &RequestError{RequestID: "msg_1", Err: sfErr}
 
-	var target *StarfishError
+	var target *Error
 	if !errors.As(reqErr, &target) {
-		t.Error("expected errors.As to match StarfishError")
+		t.Error("expected errors.As to match *Error")
 	}
 	if target.Code != "test.err" {
 		t.Errorf("Code = %v, want test.err", target.Code)
@@ -42,7 +42,7 @@ func TestParseErrorPayload_Error(t *testing.T) {
 		},
 	}
 
-	sfErr := ParseErrorPayload(payload)
+	sfErr := parseErrorPayload(payload)
 	if sfErr == nil {
 		t.Fatal("expected non-nil error")
 	}
@@ -62,45 +62,55 @@ func TestParseErrorPayload_OK(t *testing.T) {
 		"status":   "ok",
 		"clientId": "abc",
 	}
-	if ParseErrorPayload(payload) != nil {
+	if parseErrorPayload(payload) != nil {
 		t.Error("expected nil for ok status")
 	}
 }
 
 func TestParseErrorPayload_Nil(t *testing.T) {
-	if ParseErrorPayload(nil) != nil {
+	if parseErrorPayload(nil) != nil {
 		t.Error("expected nil for nil payload")
 	}
 }
 
 func TestProjectErrorCodes(t *testing.T) {
-	// The constants must match the wire codes a server sends (§20.2), so that
-	// consumers can branch on StarfishError.Code.
-	cases := map[string]string{
-		ErrProjectForbidden:   "project.forbidden",
-		ErrProjectNotFound:    "project.not_found",
-		ErrProjectLockdown:    "project.lockdown",
-		ErrPoolPolicyNotFound: "pool.policy_not_found",
-		ErrPoolPolicyRequired: "pool.policy_required",
+	// The code constants must match the wire codes a server sends (§20.2).
+	cases := map[ErrorCode]string{
+		CodeProjectForbidden:   "project.forbidden",
+		CodeProjectNotFound:    "project.not_found",
+		CodeProjectLockdown:    "project.lockdown",
+		CodePoolPolicyNotFound: "pool.policy_not_found",
+		CodePoolPolicyRequired: "pool.policy_required",
 	}
 	for got, want := range cases {
-		if got != want {
+		if string(got) != want {
 			t.Errorf("error code constant = %q, want %q", got, want)
 		}
 	}
+}
 
-	// A parsed error payload matches the exported constant.
-	sfErr := ParseErrorPayload(map[string]any{
+func TestErrorSentinelsMatchWithErrorsIs(t *testing.T) {
+	// A parsed error payload matches the exported sentinel via errors.Is, even
+	// when wrapped in a RequestError, and carries the server-supplied message.
+	err := parseErrorPayload(map[string]any{
 		"status": "error",
 		"error":  map[string]any{"code": "project.lockdown", "message": "locked"},
 	})
-	if sfErr == nil || sfErr.Code != ErrProjectLockdown {
-		t.Fatalf("parsed code = %v, want %q", sfErr, ErrProjectLockdown)
+	if !errors.Is(err, ErrProjectLockdown) {
+		t.Fatalf("errors.Is(err, ErrProjectLockdown) = false, err = %v", err)
+	}
+	if errors.Is(err, ErrProjectForbidden) {
+		t.Fatal("errors.Is should not match a different code")
+	}
+
+	wrapped := &RequestError{RequestID: "msg_1", Err: &Error{Code: CodePoolPolicyNotFound, Message: "no policy"}}
+	if !errors.Is(wrapped, ErrPoolPolicyNotFound) {
+		t.Fatal("errors.Is through RequestError should match ErrPoolPolicyNotFound")
 	}
 }
 
-func TestStarfishError_WithRetry(t *testing.T) {
-	e := &StarfishError{
+func TestError_WithRetry(t *testing.T) {
+	e := &Error{
 		Code:    "rate.limited",
 		Message: "Too many requests",
 		Retry:   true,

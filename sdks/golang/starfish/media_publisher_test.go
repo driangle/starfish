@@ -7,7 +7,7 @@ import "testing"
 // frames land on the peers' fake data channels.
 func newTestMediaPublisher(session string) (*mediaPublisher, *rtcManager, *fakeSender, *[]*fakePeerConnection) {
 	m, sender, created := newTestRTCManager(session)
-	pub := newMediaPublisher(m, func() string { return session }, func() string { return "self" }, sender, &IDGenerator{})
+	pub := newMediaPublisher(m, func() string { return session }, func() string { return "self" }, sender, &idGenerator{})
 	return pub, m, sender, created
 }
 
@@ -193,7 +193,7 @@ func TestMediaMapCarriesTrackAndTopic(t *testing.T) {
 	if ctrl == nil || len(ctrl.sent) == 0 {
 		t.Fatalf("expected a media.map frame on the control channel")
 	}
-	frame, err := UnmarshalFrame(ctrl.sent[len(ctrl.sent)-1])
+	frame, err := unmarshalFrame(ctrl.sent[len(ctrl.sent)-1])
 	if err != nil {
 		t.Fatalf("unmarshal media.map: %v", err)
 	}

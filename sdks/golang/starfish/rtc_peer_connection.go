@@ -129,11 +129,11 @@ func (m *rtcManager) setupDataChannel(peerID string, entry *peerEntry, dc dataCh
 		if len(data) > limit {
 			return // silently drop oversize frames
 		}
-		frame, err := UnmarshalFrame(data)
+		frame, err := unmarshalFrame(data)
 		if err != nil {
 			return
 		}
-		frame.Header.Transport = string(TransportRTC)
+		frame.Header.Transport = TransportRTC
 		if m.onFrame != nil {
 			m.onFrame(frame)
 		}

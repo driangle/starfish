@@ -22,9 +22,9 @@ func TestMarshalFrame_HeaderPayload(t *testing.T) {
 		},
 	}
 
-	data, err := MarshalFrame(f)
+	data, err := marshalFrame(f)
 	if err != nil {
-		t.Fatalf("MarshalFrame: %v", err)
+		t.Fatalf("marshalFrame: %v", err)
 	}
 
 	var raw map[string]any
@@ -68,9 +68,9 @@ func TestMarshalFrame_OmitsEmptyFields(t *testing.T) {
 		},
 	}
 
-	data, err := MarshalFrame(f)
+	data, err := marshalFrame(f)
 	if err != nil {
-		t.Fatalf("MarshalFrame: %v", err)
+		t.Fatalf("marshalFrame: %v", err)
 	}
 
 	var raw map[string]any
@@ -121,14 +121,14 @@ func TestRoundTrip(t *testing.T) {
 		},
 	}
 
-	data, err := MarshalFrame(original)
+	data, err := marshalFrame(original)
 	if err != nil {
-		t.Fatalf("MarshalFrame: %v", err)
+		t.Fatalf("marshalFrame: %v", err)
 	}
 
-	got, err := UnmarshalFrame(data)
+	got, err := unmarshalFrame(data)
 	if err != nil {
-		t.Fatalf("UnmarshalFrame: %v", err)
+		t.Fatalf("unmarshalFrame: %v", err)
 	}
 
 	if got.Header.ID != original.Header.ID {
@@ -226,7 +226,7 @@ func TestTarget_IsZero(t *testing.T) {
 }
 
 func TestUnmarshalFrame_InvalidJSON(t *testing.T) {
-	_, err := UnmarshalFrame([]byte("not json"))
+	_, err := unmarshalFrame([]byte("not json"))
 	if err == nil {
 		t.Error("expected error for invalid JSON")
 	}
@@ -259,9 +259,9 @@ func TestUnmarshalFrame_WireFormat(t *testing.T) {
 		"payload": {"score": 100}
 	}`
 
-	f, err := UnmarshalFrame([]byte(wire))
+	f, err := unmarshalFrame([]byte(wire))
 	if err != nil {
-		t.Fatalf("UnmarshalFrame: %v", err)
+		t.Fatalf("unmarshalFrame: %v", err)
 	}
 
 	h := f.Header

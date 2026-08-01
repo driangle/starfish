@@ -13,7 +13,7 @@ func computeReconnectDelay(attempt int, opts ReconnectOptions) time.Duration {
 	if !opts.Enabled {
 		return 0
 	}
-	if opts.MaxRetries >= 0 && float64(attempt) >= opts.MaxRetries {
+	if opts.MaxRetries >= 0 && attempt >= opts.MaxRetries {
 		return 0
 	}
 
@@ -22,10 +22,9 @@ func computeReconnectDelay(attempt int, opts ReconnectOptions) time.Duration {
 	jitter := rand.Float64() * base
 	delay += jitter
 
-	maxDelay := float64(opts.MaxDelay)
-	if delay > maxDelay {
+	if maxDelay := float64(opts.MaxDelay); delay > maxDelay {
 		delay = maxDelay
 	}
 
-	return time.Duration(delay) * time.Millisecond
+	return time.Duration(delay)
 }

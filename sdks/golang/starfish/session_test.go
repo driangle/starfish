@@ -5,8 +5,8 @@ import (
 )
 
 func TestSessionManager_HandleClientConnected(t *testing.T) {
-	conn := newConnection(&IDGenerator{}, newEventBus())
-	sm := newSessionManager(conn, &IDGenerator{})
+	conn := newConnection(&idGenerator{}, newEventBus())
+	sm := newSessionManager(conn, &idGenerator{})
 
 	sm.mu.Lock()
 	sm.session = "test-session"
@@ -34,8 +34,8 @@ func TestSessionManager_HandleClientConnected(t *testing.T) {
 }
 
 func TestSessionManager_HandleClientDisconnected(t *testing.T) {
-	conn := newConnection(&IDGenerator{}, newEventBus())
-	sm := newSessionManager(conn, &IDGenerator{})
+	conn := newConnection(&idGenerator{}, newEventBus())
+	sm := newSessionManager(conn, &idGenerator{})
 
 	sm.mu.Lock()
 	sm.session = "test-session"
@@ -87,8 +87,8 @@ func TestJoinPayload_NilOptions(t *testing.T) {
 }
 
 func TestSessionManager_IgnoresNonSessionFrames(t *testing.T) {
-	conn := newConnection(&IDGenerator{}, newEventBus())
-	sm := newSessionManager(conn, &IDGenerator{})
+	conn := newConnection(&idGenerator{}, newEventBus())
+	sm := newSessionManager(conn, &idGenerator{})
 
 	sm.mu.Lock()
 	sm.clients = []ClientInfo{{ID: "client_1"}}

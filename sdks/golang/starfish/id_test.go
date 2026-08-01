@@ -6,7 +6,7 @@ import (
 )
 
 func TestIDGenerator_Sequential(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	if got := gen.Next("msg"); got != "msg_1" {
 		t.Errorf("first = %v, want msg_1", got)
 	}
@@ -19,14 +19,14 @@ func TestIDGenerator_Sequential(t *testing.T) {
 }
 
 func TestIDGenerator_NextMessage(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	if got := gen.NextMessage(); got != "msg_1" {
 		t.Errorf("NextMessage() = %v, want msg_1", got)
 	}
 }
 
 func TestIDGenerator_Concurrent(t *testing.T) {
-	var gen IDGenerator
+	var gen idGenerator
 	const n = 1000
 
 	var wg sync.WaitGroup

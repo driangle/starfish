@@ -8,12 +8,12 @@ import (
 // heartbeat sends application-level pings at the server-specified interval.
 type heartbeat struct {
 	conn     *connection
-	idg      *IDGenerator
+	idg      *idGenerator
 	interval time.Duration
 	cancel   context.CancelFunc
 }
 
-func newHeartbeat(conn *connection, idg *IDGenerator) *heartbeat {
+func newHeartbeat(conn *connection, idg *idGenerator) *heartbeat {
 	return &heartbeat{
 		conn: conn,
 		idg:  idg,

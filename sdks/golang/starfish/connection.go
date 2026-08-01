@@ -2,6 +2,7 @@ package starfish
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -11,18 +12,26 @@ import (
 
 const defaultRequestTimeout = 10 * time.Second
 
+// ErrNotConnected is returned when a frame is sent before the client has an open
+// connection. Match it with errors.Is.
+var ErrNotConnected = errors.New("starfish: not connected")
+
+// ErrRequestTimeout is returned when a request-scoped reply does not arrive
+// within the request timeout. Match it with errors.Is.
+var ErrRequestTimeout = errors.New("starfish: request timed out")
+
 // connection manages the WebSocket lifecycle, read loop, and frame dispatch.
 type connection struct {
 	mu   sync.Mutex
 	ws   *websocket.Conn
-	idg  *IDGenerator
+	idg  *idGenerator
 	pend *pendingRequests
 	bus  *eventBus
 
 	cancel context.CancelFunc // cancels the read loop
 }
 
-func newConnection(idg *IDGenerator, bus *eventBus) *connection {
+func newConnection(idg *idGenerator, bus *eventBus) *connection {
 	return &connection{
 		idg:  idg,
 		pend: newPendingRequests(),
@@ -63,7 +72,7 @@ func (c *connection) readLoop(ctx context.Context) {
 			return
 		}
 
-		frame, err := UnmarshalFrame(data)
+		frame, err := unmarshalFrame(data)
 		if err != nil {
 			continue // skip malformed frames
 		}
@@ -80,7 +89,7 @@ func (c *connection) readLoop(ctx context.Context) {
 
 // send serializes and writes a frame to the WebSocket.
 func (c *connection) send(ctx context.Context, f *Frame) error {
-	data, err := MarshalFrame(f)
+	data, err := marshalFrame(f)
 	if err != nil {
 		return fmt.Errorf("starfish: marshal failed: %w", err)
 	}
@@ -94,7 +103,7 @@ func (c *connection) send(ctx context.Context, f *Frame) error {
 	c.mu.Unlock()
 
 	if ws == nil {
-		return fmt.Errorf("starfish: not connected")
+		return ErrNotConnected
 	}
 
 	return ws.Write(ctx, websocket.MessageText, data)
@@ -117,10 +126,10 @@ func (c *connection) sendAndWait(ctx context.Context, f *Frame, timeout time.Dur
 	select {
 	case reply, ok := <-ch:
 		if !ok {
-			return nil, fmt.Errorf("starfish: request timed out (id=%s)", f.Header.ID)
+			return nil, fmt.Errorf("%w (id=%s)", ErrRequestTimeout, f.Header.ID)
 		}
 		// Check if the reply is an error
-		if sfErr := ParseErrorPayload(reply.Payload); sfErr != nil {
+		if sfErr := parseErrorPayload(reply.Payload); sfErr != nil {
 			return nil, &RequestError{RequestID: f.Header.ID, Err: sfErr}
 		}
 		return reply, nil

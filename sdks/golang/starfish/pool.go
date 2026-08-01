@@ -20,7 +20,7 @@ type poolTransport interface {
 // session. Access it via Client.Pool.
 type Pool struct {
 	conn poolTransport
-	idg  *IDGenerator
+	idg  *idGenerator
 
 	mu          sync.Mutex
 	currentPool string
@@ -32,15 +32,16 @@ type Pool struct {
 	membersHandlers  []func([]PoolMember)
 }
 
-func newPool(conn poolTransport, idg *IDGenerator) *Pool {
+func newPool(conn poolTransport, idg *idGenerator) *Pool {
 	return &Pool{conn: conn, idg: idg, roster: newPoolRoster()}
 }
 
 // Enter joins a pool by the ad-hoc (legacy) form: the client names the pool and
 // supplies its config (§7.3). Works in implicit and non-lockdown Projects; a
 // locked-down Project rejects it with project.lockdown. On a matched event the
-// client joins the server-minted session (§7.9). Returns the enter response.
-func (p *Pool) Enter(ctx context.Context, poolName string, opts *PoolEnterOptions) (*Frame, error) {
+// client joins the server-minted session (§7.9). Returns the resolved pool name
+// and roster.
+func (p *Pool) Enter(ctx context.Context, poolName string, opts *PoolEnterOptions) (*PoolEnterResult, error) {
 	payload, optimisticPool, err := buildAdHocEnter(poolName, opts)
 	if err != nil {
 		return nil, err
@@ -50,8 +51,9 @@ func (p *Pool) Enter(ctx context.Context, poolName string, opts *PoolEnterOption
 
 // EnterPolicy joins a pool by the policy-based form: reference a declared policy
 // by name, or leave Policy empty to use the Project's default policy (§7.3,
-// §26.4). The policy owns mode/groupSize/filter. Returns the enter response.
-func (p *Pool) EnterPolicy(ctx context.Context, opts *PoolPolicyEnterOptions) (*Frame, error) {
+// §26.4). The policy owns mode/groupSize/filter. Returns the resolved pool name
+// and roster.
+func (p *Pool) EnterPolicy(ctx context.Context, opts *PoolPolicyEnterOptions) (*PoolEnterResult, error) {
 	payload, optimisticPool, err := buildPolicyEnter(opts)
 	if err != nil {
 		return nil, err
@@ -62,7 +64,7 @@ func (p *Pool) EnterPolicy(ctx context.Context, opts *PoolPolicyEnterOptions) (*
 // enter sends a pool/enter request. It sets currentPool optimistically before
 // awaiting so an immediate matched event (which handleFrame drops unless it
 // matches currentPool) is not lost, and rolls back on failure (M7).
-func (p *Pool) enter(ctx context.Context, payload map[string]any, optimisticPool string) (*Frame, error) {
+func (p *Pool) enter(ctx context.Context, payload map[string]any, optimisticPool string) (*PoolEnterResult, error) {
 	frame := &Frame{
 		Header: Header{
 			V:        1,
@@ -106,13 +108,14 @@ func (p *Pool) enter(ctx context.Context, payload map[string]any, optimisticPool
 		notify = true
 	}
 	members := p.roster.snapshot()
+	resolvedPool := p.currentPool
 	handlers := cloneMembersHandlers(p.membersHandlers)
 	p.mu.Unlock()
 
 	if notify {
 		notifyMembers(handlers, members)
 	}
-	return reply, nil
+	return &PoolEnterResult{Pool: resolvedPool, Members: members}, nil
 }
 
 // Leave leaves a pool. If it is the current pool, local roster state is cleared.
@@ -165,20 +168,21 @@ func (p *Pool) Reject(ctx context.Context, poolName, fromID string) error {
 }
 
 // Assign groups members into sessions as a matchmaker (delegated mode). Each
-// group is a list of member ids. Returns the assign response.
-func (p *Pool) Assign(ctx context.Context, poolName string, groups [][]string) (*Frame, error) {
+// group is a list of member ids. The server acknowledges but returns no data.
+func (p *Pool) Assign(ctx context.Context, poolName string, groups [][]string) error {
 	if err := validateIdentifier(poolName, "Pool name"); err != nil {
-		return nil, err
+		return err
 	}
 	if len(groups) == 0 {
-		return nil, errEmptyGroups
+		return errEmptyGroups
 	}
 	for _, g := range groups {
 		if len(g) == 0 {
-			return nil, errEmptyGroup
+			return errEmptyGroup
 		}
 	}
-	return p.conn.sendAndWait(ctx, p.request("assign", map[string]any{"pool": poolName, "groups": groups}), 0)
+	_, err := p.conn.sendAndWait(ctx, p.request("assign", map[string]any{"pool": poolName, "groups": groups}), 0)
+	return err
 }
 
 // Members returns a snapshot of the current pool's roster.

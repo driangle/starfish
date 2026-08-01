@@ -134,9 +134,9 @@ func (r *mediaReceiver) onPeerDisconnected(peerID string) {
 	}
 }
 
-// Tracks returns a channel that yields remote streams: those already known, then
+// tracks returns a channel that yields remote streams: those already known, then
 // each new one as it arrives. Each call returns an independent channel.
-func (r *mediaReceiver) Tracks() <-chan RemoteStream {
+func (r *mediaReceiver) tracks() <-chan RemoteStream {
 	ch := make(chan RemoteStream, trackChannelBuffer)
 	r.mu.Lock()
 	for _, stream := range r.remote {
@@ -149,8 +149,8 @@ func (r *mediaReceiver) Tracks() <-chan RemoteStream {
 	return ch
 }
 
-// RemoteStreams returns a snapshot of all current inbound streams.
-func (r *mediaReceiver) RemoteStreams() []RemoteStream {
+// remoteStreams returns a snapshot of all current inbound streams.
+func (r *mediaReceiver) remoteStreams() []RemoteStream {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := make([]RemoteStream, 0, len(r.remote))

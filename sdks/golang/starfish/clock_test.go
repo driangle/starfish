@@ -6,8 +6,8 @@ import (
 )
 
 func TestClockManager_SetInitialOffset(t *testing.T) {
-	conn := newConnection(&IDGenerator{}, newEventBus())
-	cm := newClockManager(conn, &IDGenerator{})
+	conn := newConnection(&idGenerator{}, newEventBus())
+	cm := newClockManager(conn, &idGenerator{})
 
 	serverTime := time.Now().UnixMilli() + 500 // server is 500ms ahead
 	cm.setInitialOffset(serverTime)
@@ -20,8 +20,8 @@ func TestClockManager_SetInitialOffset(t *testing.T) {
 }
 
 func TestClockManager_Now(t *testing.T) {
-	conn := newConnection(&IDGenerator{}, newEventBus())
-	cm := newClockManager(conn, &IDGenerator{})
+	conn := newConnection(&idGenerator{}, newEventBus())
+	cm := newClockManager(conn, &idGenerator{})
 
 	cm.mu.Lock()
 	cm.offset = 1000

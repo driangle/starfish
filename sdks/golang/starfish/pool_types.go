@@ -33,6 +33,14 @@ type PoolMember struct {
 	Attributes map[string]any `json:"attributes,omitempty"`
 }
 
+// PoolEnterResult is the outcome of entering a pool. Pool is the server-resolved
+// pool name — which may differ from the requested name when entering by default
+// policy — and Members is the roster snapshot at entry time.
+type PoolEnterResult struct {
+	Pool    string
+	Members []PoolMember
+}
+
 // PoolEnterOptions configures the ad-hoc (legacy) pool/enter form: the client
 // names the pool and supplies its config. Works in implicit and non-lockdown
 // declared Projects (§7.3); rejected with project.lockdown in a locked-down

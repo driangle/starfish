@@ -7,8 +7,8 @@ import "testing"
 // membership churn, not topic subscribe/unsubscribe (which needs a live socket).
 func newTestMedia(session string) (*Media, *rtcManager, *fakeSender, *[]*fakePeerConnection) {
 	m, sender, created := newTestRTCManager(session)
-	topics := newTopicManager(nil, &IDGenerator{}, func() string { return session }, m)
-	media := newMedia(m, func() string { return session }, func() string { return "self" }, sender, &IDGenerator{}, topics)
+	topics := newTopicManager(nil, &idGenerator{}, func() string { return session }, m)
+	media := newMedia(m, func() string { return session }, func() string { return "self" }, sender, &idGenerator{}, topics)
 	return media, m, sender, created
 }
 

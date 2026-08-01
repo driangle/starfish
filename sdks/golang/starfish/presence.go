@@ -11,12 +11,12 @@ import (
 type presenceManager struct {
 	mu      sync.RWMutex
 	conn    *connection
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 	state   map[string]map[string]any // clientID → presence data
 }
 
-func newPresenceManager(conn *connection, idg *IDGenerator, session func() string) *presenceManager {
+func newPresenceManager(conn *connection, idg *idGenerator, session func() string) *presenceManager {
 	return &presenceManager{
 		conn:    conn,
 		idg:     idg,

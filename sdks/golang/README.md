@@ -293,22 +293,24 @@ fallback. See `ConnectRTC`, `RTCSend`, `RTCPeers`, and the media-plane API on
 
 ## Error handling
 
-Protocol errors are returned as `*starfish.StarfishError` with a machine-readable
-`Code` (e.g. `session.not_found`, `project.forbidden`,
-`session.ambiguous_instance`, `data.conflict`). The Project control-plane codes
-are also exported as constants (`starfish.ErrProjectForbidden`,
+Protocol errors are returned as `*starfish.Error` with a machine-readable `Code`
+(e.g. `session.not_found`, `project.forbidden`, `session.ambiguous_instance`,
+`data.conflict`). The Project control-plane conditions are exported as sentinel
+errors you match with `errors.Is` — `starfish.ErrProjectForbidden`,
 `ErrProjectNotFound`, `ErrProjectLockdown`, `ErrPoolPolicyNotFound`,
-`ErrPoolPolicyRequired`):
+`ErrPoolPolicyRequired` — and the corresponding `Code*` constants
+(`starfish.CodeProjectForbidden`, …) name the raw wire codes:
 
 ```go
 if _, err := client.Join(ctx, "show-abc", nil); err != nil {
-	var sfErr *starfish.StarfishError
-	if errors.As(err, &sfErr) {
-		switch sfErr.Code {
-		case "session.not_found":
+	switch {
+	case errors.Is(err, starfish.ErrProjectForbidden):
+		// the server's authenticator denied this Project
+	default:
+		// inspect the structured error for any other code
+		var sfErr *starfish.Error
+		if errors.As(err, &sfErr) && sfErr.Code == "session.not_found" {
 			// pass Create: true to create it
-		case starfish.ErrProjectForbidden:
-			// the server's authenticator denied this Project
 		}
 	}
 }

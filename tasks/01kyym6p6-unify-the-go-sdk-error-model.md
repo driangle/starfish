@@ -2,12 +2,13 @@
 title: "Unify the Go SDK error model"
 id: "01kyym6p6"
 phase: mvp
-status: pending
+status: completed
 priority: high
 type: chore
 tags: ["api-review", "golang", "sdk", "errors"]
 created_at: "2026-08-01"
 dependencies: ["01kxnr7r4"]
+completed_at: 2026-08-01
 ---
 
 # Unify the Go SDK error model
@@ -43,19 +44,26 @@ first follow-up. Source: API review of task `01kxnr7r4`.
 
 ## Tasks
 
-- [ ] Rename the wire codes to a typed set that doesn't imply `error`:
+- [x] Rename the wire codes to a typed set that doesn't imply `error`:
       `type ErrorCode string` with `Code*` names (`CodeProjectForbidden`, …)
-- [ ] Rename `StarfishError` → `Error`
-- [ ] Add `func (e *Error) Is(target error) bool` matching on `Code`
-- [ ] Declare package-level sentinels
+- [x] Rename `StarfishError` → `Error`
+- [x] Add `func (e *Error) Is(target error) bool` matching on `Code`
+- [x] Declare package-level sentinels
       (`var ErrProjectForbidden = &Error{Code: CodeProjectForbidden}`, …) so
       `errors.Is` works as callers expect
-- [ ] Return the `error` interface (not `*Error`) from `ParseWelcome` and
+- [x] Return the `error` interface (not `*Error`) from `ParseWelcome` and
       `ParseErrorPayload`; update callers to `errors.As`
-- [ ] Promote common checkable conditions (not-connected, request timeout,
-      no-peer, channel-closed) to exported sentinels
-- [ ] Wrap currently-bare RTC/media errors with `%w` and operation context
-- [ ] Update tests and any callers in `integration/`
+- [x] Promote common checkable conditions (not-connected, request timeout,
+      no-peer, channel-closed) to exported sentinels — `ErrNotConnected`,
+      `ErrRequestTimeout` (connection), `ErrRTCNoSession`, `ErrNoRTCPeer`,
+      `ErrRTCChannelClosed` (RTC; also exported the previously-unexported
+      `errRTCNoSession`)
+- [x] Wrap currently-bare RTC errors with `%w` and operation context. **Media
+      pass-through wrapping (`media.go`, `media_publication.go`) is deferred to
+      the dedicated media task `01kyym6p8`**, which owns that file set and notes
+      the coordination.
+- [x] Update tests and callers in `integration/` (rewrote the pool policy test to
+      use `errors.Is` against `ErrPoolPolicyNotFound`)
 
 ## Acceptance Criteria
 

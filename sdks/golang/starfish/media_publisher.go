@@ -13,7 +13,7 @@ type mediaPublisher struct {
 	session   func() string
 	clientID  func() string
 	conn      frameSender
-	idg       *IDGenerator
+	idg       *idGenerator
 	registrar *topicRegistrar
 
 	mu               sync.Mutex
@@ -21,7 +21,7 @@ type mediaPublisher struct {
 	topicSubscribers map[string]map[string]bool
 }
 
-func newMediaPublisher(rtc *rtcManager, session, clientID func() string, conn frameSender, idg *IDGenerator) *mediaPublisher {
+func newMediaPublisher(rtc *rtcManager, session, clientID func() string, conn frameSender, idg *idGenerator) *mediaPublisher {
 	return &mediaPublisher{
 		rtc:              rtc,
 		session:          session,

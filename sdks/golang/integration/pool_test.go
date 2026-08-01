@@ -122,8 +122,8 @@ func TestPoolJoinProject(t *testing.T) {
 	}
 }
 
-// TestPoolPolicyNotFound verifies a policy error code surfaces as a typed
-// *starfish.StarfishError with the exported constant.
+// TestPoolPolicyNotFound verifies a policy error surfaces such that callers can
+// match it with errors.Is against the exported sentinel.
 func TestPoolPolicyNotFound(t *testing.T) {
 	url := serverURL(t)
 	project := poolProject(t)
@@ -138,12 +138,8 @@ func TestPoolPolicyNotFound(t *testing.T) {
 	defer client.Disconnect()
 
 	_, err := client.Pool().EnterPolicy(ctx, &starfish.PoolPolicyEnterOptions{Policy: "does-not-exist"})
-	var sfErr *starfish.StarfishError
-	if !errors.As(err, &sfErr) {
-		t.Fatalf("expected *starfish.StarfishError, got %v", err)
-	}
-	if sfErr.Code != starfish.ErrPoolPolicyNotFound {
-		t.Fatalf("code = %q, want %q", sfErr.Code, starfish.ErrPoolPolicyNotFound)
+	if !errors.Is(err, starfish.ErrPoolPolicyNotFound) {
+		t.Fatalf("expected errors.Is(err, ErrPoolPolicyNotFound), got %v", err)
 	}
 }
 

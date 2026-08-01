@@ -188,9 +188,6 @@ func (p *pionRemoteTrack) ID() string       { return p.track.ID() }
 func (p *pionRemoteTrack) Kind() string     { return p.track.Kind().String() }
 func (p *pionRemoteTrack) StreamID() string { return p.track.StreamID() }
 
-// Underlying returns the raw pion remote track, so callers can read RTP packets.
-func (p *pionRemoteTrack) Underlying() *webrtc.TrackRemote { return p.track }
-
 // RawRemoteTrack returns the underlying pion *webrtc.TrackRemote for a RemoteTrack
 // surfaced by this SDK, or nil for a track from another backend (e.g. a test fake).
 // It is the media-plane counterpart to the raw PeerConnection escape hatch.
@@ -199,11 +196,6 @@ func RawRemoteTrack(t RemoteTrack) *webrtc.TrackRemote {
 		return pt.track
 	}
 	return nil
-}
-
-// Underlying returns the raw pion peer connection for the escape hatch.
-func (p *pionPeerConnection) Underlying() *webrtc.PeerConnection {
-	return p.pc
 }
 
 // pionDataChannel adapts *webrtc.DataChannel to dataChannelLike.

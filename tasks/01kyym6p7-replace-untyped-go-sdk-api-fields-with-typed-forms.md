@@ -2,12 +2,13 @@
 title: "Replace untyped Go SDK API fields with typed forms"
 id: "01kyym6p7"
 phase: mvp
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["api-review", "golang", "sdk"]
 created_at: "2026-08-01"
 dependencies: ["01kxnr7r4"]
+completed_at: 2026-08-01
 ---
 
 # Replace untyped Go SDK API fields with typed forms
@@ -42,15 +43,23 @@ to that standard. Source: API review of task `01kxnr7r4`.
 
 ## Tasks
 
-- [ ] Introduce named enum types + exported constants: `Priority`, `Reliability`,
-      `Ordering` (Auth `Type` may stay a string if open-ended — decide and document)
-- [ ] Use the existing `Transport` type on `DeliveryOptions.PreferTransport` and
-      in the selection engine (or unexport `Transport` if not intended public)
-- [ ] Remove `ShareOptions.Simulcast any`
-- [ ] Change `ReconnectOptions.MaxRetries` to `int` (keep `-1` = infinite, documented)
-- [ ] Convert `BaseDelay`/`MaxDelay`/`TTL` to `time.Duration` (update
-      `DefaultReconnectOptions` and callers)
-- [ ] Update tests and `integration/` callers
+- [x] Introduce named enum types + exported constants: `Priority`
+      (low/normal/high/critical), `Reliability` (reliable/unreliable/latest),
+      `Ordering` (ordered/unordered), all in `types.go`. Auth `Type` kept a plain
+      string (open server-defined set) with a doc comment saying so.
+- [x] Use the existing `Transport` type on `DeliveryOptions.PreferTransport` and
+      throughout the selection engine; added `TransportAuto` for the default hint.
+- [x] Remove `ShareOptions.Simulcast any`
+- [x] Change `ReconnectOptions.MaxRetries` to `int` (kept `-1` = infinite, documented)
+- [x] Convert `BaseDelay`/`MaxDelay`/`TTL` to `time.Duration`. Reconnect delays are
+      pure client config (dropped their vestigial wire json tags). Option `TTL`
+      (`SendOptions`/`PublishOptions`) is a `time.Duration` converted to
+      millisecond `*int64` at the wire boundary via a `ttlMillis` helper; the
+      wire-facing `Header.TTL` stays `*int64` ms (documented).
+- [x] Update tests and `integration/` callers; also updated the `bridge` module
+      (`starfish.Reliability(...)` / `starfish.Transport(...)` conversions at the
+      CLI-flag boundary)
+- [x] Bonus: removed the dead, entirely-unused exported `HeaderOptions` type
 
 ## Acceptance Criteria
 

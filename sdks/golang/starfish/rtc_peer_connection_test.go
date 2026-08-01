@@ -124,13 +124,13 @@ func TestSetupDataChannelEmitsFrame(t *testing.T) {
 	m.setupDataChannel("peer-1", entry, dc)
 
 	frame := &Frame{Header: Header{Resource: "message", Method: "send", From: "peer-1"}, Payload: map[string]any{"hi": true}}
-	data, _ := MarshalFrame(frame)
+	data, _ := marshalFrame(frame)
 	dc.triggerMessage(data)
 
 	if got == nil {
 		t.Fatalf("expected frame to be emitted")
 	}
-	if got.Header.Transport != string(TransportRTC) {
+	if got.Header.Transport != TransportRTC {
 		t.Fatalf("inbound frame should be tagged transport=rtc, got %q", got.Header.Transport)
 	}
 }

@@ -11,7 +11,7 @@ func mediaMapFrame(from string, tracks []any) *Frame {
 
 func TestReceiverSurfacesTrackOnChannel(t *testing.T) {
 	r := newMediaReceiver()
-	tracks := r.Tracks()
+	tracks := r.tracks()
 
 	r.handleRemoteTrack("peer-a", &fakeRemoteTrack{id: "t1", kind: "audio"})
 
@@ -63,7 +63,7 @@ func TestReceiverRetagsExistingStreamOnLaterMediaMap(t *testing.T) {
 	if emissions[1].Topic != "stage" {
 		t.Fatalf("retag emission should carry the topic, got %q", emissions[1].Topic)
 	}
-	streams := r.RemoteStreams()
+	streams := r.remoteStreams()
 	if len(streams) != 1 || streams[0].Topic != "stage" {
 		t.Fatalf("snapshot should show the retagged stream, got %+v", streams)
 	}
@@ -82,7 +82,7 @@ func TestReceiverEmitsStreamEndedOnPeerDisconnect(t *testing.T) {
 	if len(ended) != 1 || ended[0].PeerID != "peer-a" {
 		t.Fatalf("expected streamended for peer-a, got %+v", ended)
 	}
-	if got := r.RemoteStreams(); len(got) != 1 || got[0].PeerID != "peer-b" {
+	if got := r.remoteStreams(); len(got) != 1 || got[0].PeerID != "peer-b" {
 		t.Fatalf("only peer-b's stream should remain, got %+v", got)
 	}
 }
@@ -93,7 +93,7 @@ func TestReceiverTracksReplaysExistingStreams(t *testing.T) {
 
 	// A channel created after the track arrived should still replay it.
 	select {
-	case rs := <-r.Tracks():
+	case rs := <-r.tracks():
 		if rs.Track.ID() != "t1" {
 			t.Fatalf("expected replayed stream t1, got %+v", rs)
 		}

@@ -18,7 +18,7 @@ type Client struct {
 	resumeToken string
 
 	conn      *connection
-	idg       *IDGenerator
+	idg       *idGenerator
 	bus       *eventBus
 	hb        *heartbeat
 	session   *sessionManager
@@ -40,7 +40,7 @@ type Client struct {
 
 // NewClient creates a new Starfish client with the given options.
 func NewClient(opts ClientOptions) *Client {
-	idg := &IDGenerator{}
+	idg := &idGenerator{}
 	bus := newEventBus()
 	conn := newConnection(idg, bus)
 
@@ -113,9 +113,9 @@ func (c *Client) Connect(ctx context.Context) error {
 	// Send hello
 	var helloFrame *Frame
 	if c.resumeToken != "" {
-		helloFrame = NewResumeFrame(c.idg, c.resumeToken)
+		helloFrame = newResumeFrame(c.idg, c.resumeToken)
 	} else {
-		helloFrame = NewHelloFrame(c.idg, &c.opts)
+		helloFrame = newHelloFrame(c.idg, &c.opts)
 	}
 	c.addCapabilities(helloFrame)
 
@@ -126,7 +126,7 @@ func (c *Client) Connect(ctx context.Context) error {
 		return fmt.Errorf("starfish: handshake failed: %w", err)
 	}
 
-	welcome, sfErr := ParseWelcome(reply)
+	welcome, sfErr := parseWelcome(reply)
 	if sfErr != nil {
 		c.conn.close()
 		c.setState(Disconnected)
@@ -494,9 +494,9 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 		token := c.resumeToken
 		c.mu.RUnlock()
 		if token != "" {
-			helloFrame = NewResumeFrame(c.idg, token)
+			helloFrame = newResumeFrame(c.idg, token)
 		} else {
-			helloFrame = NewHelloFrame(c.idg, &c.opts)
+			helloFrame = newHelloFrame(c.idg, &c.opts)
 		}
 		c.addCapabilities(helloFrame)
 
@@ -506,7 +506,7 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 			continue
 		}
 
-		welcome, sfErr := ParseWelcome(reply)
+		welcome, sfErr := parseWelcome(reply)
 		if sfErr != nil {
 			c.conn.close()
 			continue

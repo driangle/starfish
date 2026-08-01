@@ -1,6 +1,9 @@
 package starfish
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // stubRTCState is a minimal rtcState for transport-selection tests.
 type stubRTCState struct {
@@ -59,8 +62,8 @@ func TestSelectTransportPreferRTCNoFallbackErrors(t *testing.T) {
 	if err == nil {
 		t.Fatalf("prefer rtc with fallback disabled must error when unavailable")
 	}
-	sfErr, ok := err.(*StarfishError)
-	if !ok || sfErr.Code != "transport.unavailable" {
+	var sfErr *Error
+	if !errors.As(err, &sfErr) || sfErr.Code != "transport.unavailable" {
 		t.Fatalf("expected transport.unavailable, got %v", err)
 	}
 }

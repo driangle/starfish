@@ -2,17 +2,8 @@ package starfish
 
 import "time"
 
-// HelloPayload is sent by the client during the initial handshake.
-type HelloPayload struct {
-	Versions    []int           `json:"versions"`
-	Project     string          `json:"project,omitempty"`
-	Client      *ClientIdentity `json:"client,omitempty"`
-	Auth        *AuthOptions    `json:"auth,omitempty"`
-	ResumeToken string          `json:"resumeToken,omitempty"`
-}
-
-// WelcomePayload is returned by the server in response to a hello.
-type WelcomePayload struct {
+// welcomePayload is returned by the server in response to a hello.
+type welcomePayload struct {
 	Status            string `json:"status"`
 	Version           int    `json:"version"`
 	ClientID          string `json:"clientId"`
@@ -28,8 +19,8 @@ type WelcomePayload struct {
 	ICEServers []ICEServer `json:"-"`
 }
 
-// NewHelloFrame creates a hello frame for the initial handshake.
-func NewHelloFrame(gen *IDGenerator, opts *ClientOptions) *Frame {
+// newHelloFrame creates a hello frame for the initial handshake.
+func newHelloFrame(gen *idGenerator, opts *ClientOptions) *Frame {
 	ts := time.Now().UnixMilli()
 
 	identity := &ClientIdentity{
@@ -85,8 +76,8 @@ func NewHelloFrame(gen *IDGenerator, opts *ClientOptions) *Frame {
 	}
 }
 
-// NewResumeFrame creates a hello frame for resuming a previous connection.
-func NewResumeFrame(gen *IDGenerator, resumeToken string) *Frame {
+// newResumeFrame creates a hello frame for resuming a previous connection.
+func newResumeFrame(gen *idGenerator, resumeToken string) *Frame {
 	ts := time.Now().UnixMilli()
 	return &Frame{
 		Header: Header{
@@ -104,21 +95,21 @@ func NewResumeFrame(gen *IDGenerator, resumeToken string) *Frame {
 	}
 }
 
-// ParseWelcome extracts welcome data from a response frame's payload.
-// Returns nil if the payload indicates an error.
-func ParseWelcome(f *Frame) (*WelcomePayload, *StarfishError) {
+// parseWelcome extracts welcome data from a response frame's payload.
+// It returns an error if the payload is missing or indicates a protocol error.
+func parseWelcome(f *Frame) (*welcomePayload, error) {
 	if f.Payload == nil {
-		return nil, &StarfishError{
+		return nil, &Error{
 			Code:    "protocol.invalid_welcome",
 			Message: "Welcome frame has no payload",
 		}
 	}
 
-	if sfErr := ParseErrorPayload(f.Payload); sfErr != nil {
-		return nil, sfErr
+	if e := parseErrorPayload(f.Payload); e != nil {
+		return nil, e
 	}
 
-	w := &WelcomePayload{
+	w := &welcomePayload{
 		HeartbeatInterval: 15000,
 	}
 

@@ -56,11 +56,11 @@ type DataResult struct {
 // dataManager handles shared data operations.
 type dataManager struct {
 	conn    *connection
-	idg     *IDGenerator
+	idg     *idGenerator
 	session func() string
 }
 
-func newDataManager(conn *connection, idg *IDGenerator, session func() string) *dataManager {
+func newDataManager(conn *connection, idg *idGenerator, session func() string) *dataManager {
 	return &dataManager{
 		conn:    conn,
 		idg:     idg,

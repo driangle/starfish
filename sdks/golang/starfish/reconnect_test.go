@@ -30,9 +30,8 @@ func TestComputeReconnectDelay_CappedAtMax(t *testing.T) {
 	opts := DefaultReconnectOptions()
 	delay := computeReconnectDelay(20, opts)
 
-	maxDelay := time.Duration(opts.MaxDelay) * time.Millisecond
-	if delay > maxDelay {
-		t.Fatalf("delay %v exceeds max %v", delay, maxDelay)
+	if delay > opts.MaxDelay {
+		t.Fatalf("delay %v exceeds max %v", delay, opts.MaxDelay)
 	}
 }
 
@@ -49,8 +48,8 @@ func TestComputeReconnectDelay_MaxRetriesExceeded(t *testing.T) {
 	opts := ReconnectOptions{
 		Enabled:    true,
 		MaxRetries: 3,
-		BaseDelay:  1000,
-		MaxDelay:   30000,
+		BaseDelay:  1000 * time.Millisecond,
+		MaxDelay:   30000 * time.Millisecond,
 	}
 
 	delay := computeReconnectDelay(3, opts)

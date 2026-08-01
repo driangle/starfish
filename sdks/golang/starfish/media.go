@@ -23,7 +23,7 @@ type Media struct {
 	mediaSubscriptions map[string]bool
 }
 
-func newMedia(rtc *rtcManager, session, clientID func() string, conn frameSender, idg *IDGenerator, topics *topicManager) *Media {
+func newMedia(rtc *rtcManager, session, clientID func() string, conn frameSender, idg *idGenerator, topics *topicManager) *Media {
 	m := &Media{
 		publisher:          newMediaPublisher(rtc, session, clientID, conn, idg),
 		receiver:           newMediaReceiver(),
@@ -65,12 +65,12 @@ func (m *Media) Unsubscribe(ctx context.Context, topic string) error {
 // Tracks returns a channel yielding inbound RemoteStreams: those already known,
 // then each new one as it arrives. Each call returns an independent channel.
 func (m *Media) Tracks() <-chan RemoteStream {
-	return m.receiver.Tracks()
+	return m.receiver.tracks()
 }
 
 // RemoteStreams returns a snapshot of all current inbound streams.
 func (m *Media) RemoteStreams() []RemoteStream {
-	return m.receiver.RemoteStreams()
+	return m.receiver.remoteStreams()
 }
 
 // OnStream registers a handler invoked when a new remote stream arrives. Returns

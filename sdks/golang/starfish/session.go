@@ -28,12 +28,12 @@ type JoinResult struct {
 type sessionManager struct {
 	mu      sync.RWMutex
 	conn    *connection
-	idg     *IDGenerator
+	idg     *idGenerator
 	session string
 	clients []ClientInfo
 }
 
-func newSessionManager(conn *connection, idg *IDGenerator) *sessionManager {
+func newSessionManager(conn *connection, idg *idGenerator) *sessionManager {
 	return &sessionManager{
 		conn: conn,
 		idg:  idg,

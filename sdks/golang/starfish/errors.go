@@ -5,46 +5,68 @@ import (
 	"fmt"
 )
 
-// Project control-plane error codes surfaced on StarfishError.Code (§20.2).
-// Compare against StarfishError.Code to branch on them. These are the
-// Project/policy codes introduced by the control-plane model; the full set of
-// data-plane error codes is documented in the protocol spec.
+// ErrorCode identifies a structured protocol error. It is surfaced on Error.Code
+// and matches the wire codes a server sends (§20.2).
+type ErrorCode string
+
+// Project control-plane error codes. Prefer matching the sentinel errors below
+// with errors.Is; inspect Error.Code directly only when you need the raw code.
 const (
-	// ErrProjectForbidden is returned when the requested Project is not granted
-	// by the connection's credential (a credential that binds to a different
+	// CodeProjectForbidden is sent when the requested Project is not granted by
+	// the connection's credential (a credential that binds to a different
 	// Project, §3.4.6).
-	ErrProjectForbidden = "project.forbidden"
-	// ErrProjectNotFound is returned when a referenced Project does not exist
-	// where one is required.
-	ErrProjectNotFound = "project.not_found"
-	// ErrProjectLockdown is returned when ad-hoc create: true is attempted in a
+	CodeProjectForbidden ErrorCode = "project.forbidden"
+	// CodeProjectNotFound is sent when a referenced Project does not exist where
+	// one is required.
+	CodeProjectNotFound ErrorCode = "project.not_found"
+	// CodeProjectLockdown is sent when ad-hoc create: true is attempted in a
 	// locked-down Project (§3.5.2).
-	ErrProjectLockdown = "project.lockdown"
-	// ErrPoolPolicyNotFound is returned when a referenced matchmaking policy is
-	// not declared on the Project (§7.3).
-	ErrPoolPolicyNotFound = "pool.policy_not_found"
-	// ErrPoolPolicyRequired is returned when no policy is named and the Project
+	CodeProjectLockdown ErrorCode = "project.lockdown"
+	// CodePoolPolicyNotFound is sent when a referenced matchmaking policy is not
+	// declared on the Project (§7.3).
+	CodePoolPolicyNotFound ErrorCode = "pool.policy_not_found"
+	// CodePoolPolicyRequired is sent when no policy is named and the Project
 	// declares no default policy (§7.3).
-	ErrPoolPolicyRequired = "pool.policy_required"
+	CodePoolPolicyRequired ErrorCode = "pool.policy_required"
 )
 
-// StarfishError is a structured protocol error returned in response payloads.
-type StarfishError struct {
-	Code     string          `json:"code"`
+// Error is a structured protocol error returned in response payloads.
+type Error struct {
+	Code     ErrorCode       `json:"code"`
 	Resource string          `json:"resource,omitempty"`
 	Message  string          `json:"message"`
 	Retry    bool            `json:"retry"`
 	Details  json.RawMessage `json:"details,omitempty"`
 }
 
-func (e *StarfishError) Error() string {
+func (e *Error) Error() string {
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
 }
 
-// RequestError wraps a StarfishError with the frame ID that triggered it.
+// Is reports whether target is an *Error carrying the same Code. This lets
+// callers match the package's sentinel errors with errors.Is, e.g.
+// errors.Is(err, starfish.ErrProjectForbidden), while the concrete cause still
+// carries the full Message/Resource/Retry detail.
+func (e *Error) Is(target error) bool {
+	t, ok := target.(*Error)
+	return ok && t.Code == e.Code
+}
+
+// Sentinel errors for the Project control-plane codes. Match them with
+// errors.Is against any error returned by the SDK; the wrapped concrete *Error
+// carries the server-supplied message and retry hint.
+var (
+	ErrProjectForbidden   error = &Error{Code: CodeProjectForbidden}
+	ErrProjectNotFound    error = &Error{Code: CodeProjectNotFound}
+	ErrProjectLockdown    error = &Error{Code: CodeProjectLockdown}
+	ErrPoolPolicyNotFound error = &Error{Code: CodePoolPolicyNotFound}
+	ErrPoolPolicyRequired error = &Error{Code: CodePoolPolicyRequired}
+)
+
+// RequestError wraps an Error with the frame ID that triggered it.
 type RequestError struct {
 	RequestID string
-	Err       *StarfishError
+	Err       *Error
 }
 
 func (e *RequestError) Error() string {
@@ -55,8 +77,9 @@ func (e *RequestError) Unwrap() error {
 	return e.Err
 }
 
-// ParseErrorPayload extracts a StarfishError from a response payload, if present.
-func ParseErrorPayload(payload map[string]any) *StarfishError {
+// parseErrorPayload extracts the concrete *Error from a response payload, or nil
+// if the payload does not represent an error.
+func parseErrorPayload(payload map[string]any) *Error {
 	if payload == nil {
 		return nil
 	}
@@ -77,7 +100,7 @@ func ParseErrorPayload(payload map[string]any) *StarfishError {
 		return nil
 	}
 
-	var sfErr StarfishError
+	var sfErr Error
 	if err := json.Unmarshal(data, &sfErr); err != nil {
 		return nil
 	}

@@ -10,8 +10,6 @@ const (
 	RTCConnecting RTCPeerState = "connecting"
 	// RTCConnected means the peer connection is established.
 	RTCConnected RTCPeerState = "connected"
-	// RTCDisconnected means the peer connection was torn down.
-	RTCDisconnected RTCPeerState = "disconnected"
 	// RTCFailed means ICE negotiation failed.
 	RTCFailed RTCPeerState = "failed"
 )
@@ -113,7 +111,7 @@ type TrackLocal interface {
 }
 
 // RemoteTrack is the minimal contract for an inbound media track. The pion
-// adapter wraps *webrtc.TrackRemote; call Underlying (or RawRemoteTrack) to
+// adapter wraps *webrtc.TrackRemote; pass a RemoteTrack to RawRemoteTrack to
 // reach the raw pion track for reading RTP.
 type RemoteTrack interface {
 	ID() string

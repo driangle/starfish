@@ -62,8 +62,8 @@ func TestConnectCustomChannels(t *testing.T) {
 
 func TestConnectRequiresSession(t *testing.T) {
 	m, _, _ := newTestRTCManager("")
-	if err := m.connect("peer-a", nil); err != errRTCNoSession {
-		t.Fatalf("expected errRTCNoSession, got %v", err)
+	if err := m.connect("peer-a", nil); err != ErrRTCNoSession {
+		t.Fatalf("expected ErrRTCNoSession, got %v", err)
 	}
 }
 
