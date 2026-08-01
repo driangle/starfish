@@ -1,12 +1,13 @@
 ---
 id: "01kyz1jz7"
 title: "Tighten access control and reactive surface in Swift SDK"
-status: pending
+status: completed
 priority: high
 phase: mvp
 dependencies: ["01kxnr7rk"]
 tags: ["swift", "sdk", "api", "swift-api-review"]
 created_at: 2026-08-01
+completed_at: 2026-08-01
 ---
 
 # Tighten access control and reactive surface in Swift SDK
@@ -21,21 +22,22 @@ several exports are dead.
 
 ## Tasks
 
-- [ ] **I1** Make `Connection` and its members `internal` (`Connection.swift:7`).
+- [x] **I1** Make `Connection` and its members `internal` (`Connection.swift:7`).
       No public API returns or accepts it — it is a pure implementation detail.
       Keep `WebSocketTransport` / `URLSessionWebSocketTransport` public (the
       legitimate `webSocketFactory` injection seam)
-- [ ] **I2** Give the reactive primitives a read-only public view (mirror the TS
-      SDK's `ReadonlyObservable`, `typescript/src/index.ts:49`): return a
-      value+`subscribe`/`stream` protocol (or a plain `AsyncStream`) from public
-      accessors — `Pool.members$`/`matched$`/`proposals$`/`claimRejected$`
-      (`Pool.swift:10-13`) and `Presence.presence$` (`Presence.swift:9`) — and
-      keep `Observable.set` / `EventStream.emit` (`Emitter.swift:27,75`) internal
-- [ ] **N1** Delete the unused public `StarfishFrameError` (`StarfishError.swift:93`),
-      or route error decoding (`PendingRequests.swift:52-64`) through it
-- [ ] **N2** Remove the never-thrown `ErrorCode` cases `noWebSocket`, `notInPool`,
-      `poolModeNotAllowed` (`StarfishError.swift:45-47`)
-- [ ] Run the SDK verification suite (`swift build`, `swift test`)
+- [x] **I2** Give the reactive primitives a read-only public view — made
+      `Observable.set`/`init` and `EventStream.emit`/`init` internal
+      (`Emitter.swift`), so `Pool.members$`/`matched$`/`proposals$`/`claimRejected$`
+      and `Presence.presence$` are read-only (`value`/`stream`/`subscribe` stay
+      public) without adding a protocol. Chose Swift-idiomatic internal-mutation
+      over a `ReadonlyObservable` type because task `01kyz1jz9` (I5) converts these
+      accessors to native `AsyncStream` — the coherent Swift end-state
+- [x] **N1** Delete the unused public `StarfishFrameError` (`StarfishError.swift`)
+- [x] **N2** Remove the never-thrown `ErrorCode` cases `noWebSocket`, `notInPool`,
+      `poolModeNotAllowed` (`StarfishError.swift`)
+- [x] Run the SDK verification suite (`swift build`, `swift test`) — both pass;
+      152 tests, 0 failures (21 integration tests skipped, need a live server)
 
 ## Acceptance Criteria
 

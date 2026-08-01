@@ -9,8 +9,8 @@ public final class Pool: @unchecked Sendable {
 
     public let members$ = Observable<[PoolMember]>([])
     public let matched$ = EventStream<PoolMatchResult>()
-    public let proposals$ = EventStream<StarfishFrame>()
-    public let claimRejected$ = EventStream<StarfishFrame>()
+    public let proposals$ = EventStream<PoolProposal>()
+    public let claimRejected$ = EventStream<PoolClaimRejected>()
 
     init(connection: Connection, session: Session) {
         self.connection = connection
@@ -171,9 +171,10 @@ public final class Pool: @unchecked Sendable {
         try connection.send(frame)
     }
 
-    /// Assign groups of members (delegated/matchmaker mode).
+    /// Assign groups of members (delegated/matchmaker mode). Returns the server's
+    /// confirmation: the accepted groups and the session minted for each (spec §7.8).
     @discardableResult
-    public func assign(pool poolName: String, groups: [[String]]) async throws -> StarfishFrame {
+    public func assign(pool poolName: String, groups: [[String]]) async throws -> PoolAssignedResult {
         let _ = try session.require()
 
         let frame = StarfishFrame(
@@ -186,7 +187,8 @@ public final class Pool: @unchecked Sendable {
             payload: ["pool": AnyCodable(poolName), "groups": AnyCodable(groups)]
         )
 
-        return try await connection.sendAndWait(frame)
+        let response = try await connection.sendAndWait(frame)
+        return parseAssignedResult(response, fallbackPool: poolName)
     }
 
     /// Process an incoming pool-related frame.
@@ -219,14 +221,29 @@ public final class Pool: @unchecked Sendable {
             clearState()
 
         case "proposal":
-            proposals$.emit(frame)
+            let from = payload["from"]?.value as? String ?? ""
+            let attrs = (payload["attributes"]?.value as? [String: Any])?.mapValues { AnyCodable($0) }
+            proposals$.emit(PoolProposal(pool: pool, from: from, attributes: attrs))
 
         case "claim-rejected":
-            claimRejected$.emit(frame)
+            let target = payload["target"]?.value as? String ?? ""
+            claimRejected$.emit(PoolClaimRejected(pool: pool, target: target))
 
         default:
             break
         }
+    }
+
+    /// Parses a `pool/assign` response into a typed `PoolAssignedResult` (spec §7.8).
+    private func parseAssignedResult(_ frame: StarfishFrame, fallbackPool: String) -> PoolAssignedResult {
+        let pool = frame.payloadString("pool") ?? fallbackPool
+        let rawGroups = (frame.payloadValue("matched") as? [[String: Any]]) ?? []
+        let matched = rawGroups.compactMap { entry -> PoolAssignedGroup? in
+            guard let group = entry["group"] as? [String],
+                  let session = entry["session"] as? String else { return nil }
+            return PoolAssignedGroup(group: group, session: session)
+        }
+        return PoolAssignedResult(pool: pool, matched: matched)
     }
 
     func clear() {

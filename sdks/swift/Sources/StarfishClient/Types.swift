@@ -486,6 +486,34 @@ public struct PoolMatchResult: Sendable {
     }
 }
 
+/// A match proposal delivered to the target client in `propose` mode
+/// (spec §7.7), carrying the proposer and its attributes.
+public struct PoolProposal: Sendable {
+    public var pool: String
+    public var from: String
+    public var attributes: [String: AnyCodable]?
+
+    public init(pool: String, from: String, attributes: [String: AnyCodable]? = nil) {
+        self.pool = pool
+        self.from = from
+        self.attributes = attributes
+    }
+}
+
+/// Delivered to the claimer when a claim/proposal is rejected by its target
+/// (spec §7.7); both sides remain in the pool and may try again.
+public struct PoolClaimRejected: Sendable {
+    public var pool: String
+    public var target: String
+
+    public init(pool: String, target: String) {
+        self.pool = pool
+        self.target = target
+    }
+}
+
+/// One assigned group and the session the server minted for it, from a
+/// `pool/assign` response (spec §7.8).
 public struct PoolAssignedGroup: Sendable {
     public var group: [String]
     public var session: String
@@ -496,6 +524,8 @@ public struct PoolAssignedGroup: Sendable {
     }
 }
 
+/// The matchmaker's confirmation of a `pool/assign` (delegated mode, spec §7.8):
+/// the groups the server accepted and the session each was placed in.
 public struct PoolAssignedResult: Sendable {
     public var pool: String
     public var matched: [PoolAssignedGroup]

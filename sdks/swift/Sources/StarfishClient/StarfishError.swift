@@ -42,9 +42,6 @@ public struct StarfishError: Error, Sendable, CustomStringConvertible {
         case rtcNoPeer = "RTC_NO_PEER"
         case rtcChannelNotOpen = "RTC_CHANNEL_NOT_OPEN"
         case transportUnavailable = "TRANSPORT_UNAVAILABLE"
-        case noWebSocket = "NO_WEBSOCKET"
-        case notInPool = "NOT_IN_POOL"
-        case poolModeNotAllowed = "POOL_MODE_NOT_ALLOWED"
     }
 }
 
@@ -87,21 +84,4 @@ public enum ServerErrorCode: String, Sendable, CaseIterable {
     case protocolInvalidFrame = "protocol.invalid_frame"
     case protocolUnsupportedVersion = "protocol.unsupported_version"
     case internalError = "internal_error"
-}
-
-/// Error shape as it appears in protocol frames.
-public struct StarfishFrameError: Sendable, Codable {
-    public let code: String
-    public let message: String
-    public let resource: String?
-    public let retry: Bool?
-    public let details: AnyCodable?
-
-    public init(code: String, message: String, resource: String? = nil, retry: Bool? = nil, details: AnyCodable? = nil) {
-        self.code = code
-        self.message = message
-        self.resource = resource
-        self.retry = retry
-        self.details = details
-    }
 }

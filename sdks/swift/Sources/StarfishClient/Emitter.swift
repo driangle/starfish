@@ -8,13 +8,17 @@ public typealias Unsubscribe = @Sendable () -> Void
 /// Stateful value holder that notifies subscribers on changes.
 /// Produces `AsyncStream<T>` for consumers.
 ///
+/// Public consumers get a read-only view: `value`, `stream`, and `subscribe` are
+/// public, but construction (`init`) and mutation (`set`) are internal so callers
+/// can't desync SDK state through a returned observable.
+///
 /// Not thread-safe on its own — designed to be used within an actor's isolation.
 public final class Observable<T: Sendable>: @unchecked Sendable {
     private var current: T
     private var continuations: [UUID: AsyncStream<T>.Continuation] = [:]
     private let lock = NSLock()
 
-    public init(_ initial: T) {
+    init(_ initial: T) {
         self.current = initial
     }
 
@@ -24,7 +28,7 @@ public final class Observable<T: Sendable>: @unchecked Sendable {
         return current
     }
 
-    public func set(_ value: T) {
+    func set(_ value: T) {
         lock.lock()
         current = value
         let conts = continuations
@@ -66,13 +70,17 @@ public final class Observable<T: Sendable>: @unchecked Sendable {
 
 /// Stateless event emitter.
 /// Produces `AsyncStream<T>` for consumers.
+///
+/// Public consumers get a read-only view: `stream` and `subscribe` are public,
+/// but construction (`init`) and emission (`emit`) are internal so callers can't
+/// inject events into an SDK-owned stream.
 public final class EventStream<T: Sendable>: @unchecked Sendable {
     private var continuations: [UUID: AsyncStream<T>.Continuation] = [:]
     private let lock = NSLock()
 
-    public init() {}
+    init() {}
 
-    public func emit(_ value: T) {
+    func emit(_ value: T) {
         lock.lock()
         let conts = continuations
         lock.unlock()

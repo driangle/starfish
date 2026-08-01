@@ -4,7 +4,10 @@ import Foundation
 let defaultRequestTimeout: TimeInterval = 10.0
 
 /// Manages WebSocket connection lifecycle, handshake, and reconnection.
-public final class Connection: @unchecked Sendable {
+///
+/// Internal: consumers drive the connection through `StarfishClient`, never
+/// directly. Exposing this type would let callers bypass every client invariant.
+final class Connection: @unchecked Sendable {
     private let options: StarfishClientOptions
     private var ws: (any WebSocketTransport)?
     private let pending = PendingRequests()
@@ -19,33 +22,33 @@ public final class Connection: @unchecked Sendable {
     private var declaredProject: String?
 
     // State from server.welcome
-    public private(set) var clientId: String?
+    private(set) var clientId: String?
     /// Effective Project assigned by the server (spec §3.5), echoed in the welcome.
-    public private(set) var project: String?
+    private(set) var project: String?
     private var resumeToken: String?
-    public private(set) var heartbeatInterval: TimeInterval = 15.0
+    private(set) var heartbeatInterval: TimeInterval = 15.0
     private var serverTime: Int?
 
-    public let state$ = Observable<ConnectionState>(.disconnected)
-    public let frames$ = EventStream<StarfishFrame>()
+    let state$ = Observable<ConnectionState>(.disconnected)
+    let frames$ = EventStream<StarfishFrame>()
 
     /// Invoked with the welcome frame after every successful handshake (initial
     /// and reconnect). Used to surface server-provided RTC/ICE configuration.
     var onWelcome: (@Sendable (StarfishFrame) -> Void)?
 
-    public init(options: StarfishClientOptions) {
+    init(options: StarfishClientOptions) {
         self.options = options
         self.declaredProject = options.project
     }
 
     /// Override the Project declared at the next handshake (spec §3.5.1). Must be
     /// called before `connect()`; the `join(project:)` sugar uses this.
-    public func setProject(_ project: String) {
+    func setProject(_ project: String) {
         declaredProject = project
     }
 
     @discardableResult
-    public func connect() async throws -> StarfishFrame {
+    func connect() async throws -> StarfishFrame {
         intentionalClose = false
         state$.set(.connecting)
 
@@ -66,7 +69,7 @@ public final class Connection: @unchecked Sendable {
         }
     }
 
-    public func disconnect() {
+    func disconnect() {
         intentionalClose = true
         cancelReconnect()
         pending.rejectAll(error: StarfishError(code: .disconnected, message: "Client disconnected"))
@@ -83,7 +86,7 @@ public final class Connection: @unchecked Sendable {
         state$.set(.disconnected)
     }
 
-    public func send(_ frame: StarfishFrame) throws {
+    func send(_ frame: StarfishFrame) throws {
         guard let ws = ws else {
             throw StarfishError(code: .notConnected, message: "Not connected")
         }
@@ -93,7 +96,7 @@ public final class Connection: @unchecked Sendable {
         }
     }
 
-    public func sendAndWait(_ frame: StarfishFrame, timeout: TimeInterval = 10.0) async throws -> StarfishFrame {
+    func sendAndWait(_ frame: StarfishFrame, timeout: TimeInterval = 10.0) async throws -> StarfishFrame {
         let promise = Task {
             try await pending.add(messageId: frame.header.id, timeout: timeout)
         }

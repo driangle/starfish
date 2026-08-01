@@ -410,8 +410,11 @@ final class PoolTests: XCTestCase {
             }
         }
 
-        let response = try await client.pool.assign(pool: "lobby", groups: [["alice", "bob"]])
-        XCTAssertEqual(response.header.method, "assigned")
+        let result = try await client.pool.assign(pool: "lobby", groups: [["alice", "bob"]])
+        XCTAssertEqual(result.pool, "lobby")
+        XCTAssertEqual(result.matched.count, 1)
+        XCTAssertEqual(result.matched.first?.group, ["alice", "bob"])
+        XCTAssertEqual(result.matched.first?.session, "dt-abc")
 
         let assignFrames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "assign" }
         XCTAssertEqual(assignFrames.count, 1)
@@ -440,7 +443,7 @@ final class PoolTests: XCTestCase {
 
         try await enterPool(client, mock: mock, responsePayload: ["pool": AnyCodable("lobby")])
 
-        let proposals = Collected<StarfishFrame>()
+        let proposals = Collected<PoolProposal>()
         client.pool.proposals$.subscribe { proposals.append($0) }
 
         mock.injectFrame(StarfishFrame(
@@ -457,7 +460,9 @@ final class PoolTests: XCTestCase {
         try await Task.sleep(nanoseconds: 100_000_000)
 
         XCTAssertEqual(proposals.count, 1)
-        XCTAssertEqual(proposals.first?.payloadString("from"), "alice")
+        XCTAssertEqual(proposals.first?.pool, "lobby")
+        XCTAssertEqual(proposals.first?.from, "alice")
+        XCTAssertEqual(proposals.first?.attributes?["mood"]?.value as? String, "calm")
     }
 
     func testClaimRejectedEmits() async throws {
@@ -466,7 +471,7 @@ final class PoolTests: XCTestCase {
 
         try await enterPool(client, mock: mock, responsePayload: ["pool": AnyCodable("lobby")])
 
-        let rejections = Collected<StarfishFrame>()
+        let rejections = Collected<PoolClaimRejected>()
         client.pool.claimRejected$.subscribe { rejections.append($0) }
 
         mock.injectFrame(StarfishFrame(
@@ -482,6 +487,7 @@ final class PoolTests: XCTestCase {
         try await Task.sleep(nanoseconds: 100_000_000)
 
         XCTAssertEqual(rejections.count, 1)
-        XCTAssertEqual(rejections.first?.payloadString("target"), "bob")
+        XCTAssertEqual(rejections.first?.pool, "lobby")
+        XCTAssertEqual(rejections.first?.target, "bob")
     }
 }
