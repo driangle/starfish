@@ -16,6 +16,22 @@ dependencies: ["01kx31rc3"]
 
 Review all public types, protocols, and functions of the Swift SDK (`sdks/swift/`) to ensure they follow professional API design conventions and Swift API Design Guidelines. Identify naming issues, unclear interfaces, and patterns that deviate from Apple/Swift community standards.
 
+## Process
+
+Use the **`api-review`** skill (`.claude/skills/api-review/SKILL.md`) — it defines
+the required output location, naming, report structure, and follow-up tasks that
+all API reviews in this repo share. In brief:
+
+- Write the internal-only report to
+  `docs/internal/api-reviews/<YYYY-MM-DD>-swift-sdk.md` (date = when the review is
+  done; excluded from the public docs site via `srcExclude: ["internal/**"]`).
+- Structure it like the existing reviews in `docs/internal/api-reviews/`: header
+  line, summary, public-symbol inventory, findings with stable IDs grouped by
+  severity (`C#`/`I#`/`N#` = critical/improvement/nit), each anchored to
+  `file:line` with a fix.
+- Link the report back here under a `## Findings` section, then create themed
+  follow-up remediation tasks that cite the finding IDs.
+
 ## Tasks
 
 - [ ] Inventory all public symbols (classes, structs, enums, protocols, functions)
