@@ -5,7 +5,7 @@ status: completed
 priority: medium
 effort: medium
 parent: "01ky76h53"
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["sdk", "python", "webrtc", "rtc"]
 created_at: 2026-07-25

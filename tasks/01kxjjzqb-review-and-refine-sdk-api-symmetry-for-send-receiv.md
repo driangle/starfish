@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["protocol", "sdk", "api-design"]
 created_at: "2026-07-15"
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-15
 ---
 

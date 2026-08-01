@@ -7,7 +7,7 @@ effort: small
 type: chore
 tags: ["testing", "typescript", "sdk"]
 created_at: "2026-07-11"
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-11
 ---
 

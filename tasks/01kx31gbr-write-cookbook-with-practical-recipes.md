@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["docs"]
 created_at: "2026-07-09"
-phase: v0.1
+phase: mvp
 dependencies: [01kwyst27, 01kx1s2ca]
 completed_at: 2026-07-14
 ---

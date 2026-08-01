@@ -7,7 +7,7 @@ type: feature
 tags: ["pool", "example", "python"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8nt"]
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-17
 ---
 

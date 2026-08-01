@@ -4,7 +4,7 @@ title: "Python SDK: WebRTC media sharing with scoped addressing"
 status: completed
 priority: medium
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: ["01ky7642z", "01ky76h53"]
 tags: ["sdk", "python", "media", "webrtc"]
 created_at: 2026-07-23

@@ -7,7 +7,7 @@ type: feature
 tags: ["adapter", "touchdesigner", "python", "tox"]
 created_at: "2026-07-07"
 dependencies: ["01kwyst2r", "01kyvh0we", "01kyvy26v"]
-phase: v0.2
+phase: mvp
 ---
 
 # Build starfishClient TOX Component

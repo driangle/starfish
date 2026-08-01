@@ -4,7 +4,7 @@ title: "Add realtime media to user guide documentation"
 status: completed
 priority: medium
 effort: small
-phase: v0.4
+phase: mvp
 dependencies: ["01ky76496"]
 tags: ["docs", "media", "webrtc"]
 created_at: 2026-07-24

@@ -5,7 +5,7 @@ status: completed
 priority: high
 effort: medium
 type: feature
-phase: multi-client
+phase: mvp
 dependencies: ["01kyn79z9", "01kyn7a52", "01kyn7aab", "01kyn7adr", "01kyn7ah2", "01kyn7ars"]
 tags: ["multi-client", "namespace", "testing", "integration"]
 created_at: "2026-07-28"

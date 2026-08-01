@@ -4,7 +4,7 @@ title: "TouchDesigner adapter: media streams as TOPs"
 status: pending
 priority: low
 effort: medium
-phase: v0.4
+phase: mvp
 dependencies: ["01ky76g6h"]
 tags: ["adapter", "touchdesigner", "media", "webrtc"]
 created_at: 2026-07-23

@@ -6,7 +6,7 @@ priority: high
 type: chore
 tags: ["lint", "formatting"]
 created_at: "2026-07-09"
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-11
 ---
 

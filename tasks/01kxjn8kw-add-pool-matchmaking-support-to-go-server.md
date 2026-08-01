@@ -7,7 +7,7 @@ type: feature
 tags: ["pool", "server", "golang"]
 dependencies: ["01kwyst5m", "01kx4bgce"]
 created_at: "2026-07-15"
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-15
 ---
 

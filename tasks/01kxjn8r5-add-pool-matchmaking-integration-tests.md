@@ -11,7 +11,7 @@ context:
   - "tests/integration/src/"
   - "protocol/spec/starfish-v0.1.md"
 effort: large
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-16
 ---
 

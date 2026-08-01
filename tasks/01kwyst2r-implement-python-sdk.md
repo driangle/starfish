@@ -6,7 +6,7 @@ priority: high
 type: feature
 tags: ["sdk", "python"]
 created_at: "2026-07-07"
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-12
 ---
 

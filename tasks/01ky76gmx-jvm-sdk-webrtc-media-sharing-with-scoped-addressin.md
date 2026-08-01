@@ -4,7 +4,7 @@ title: "JVM SDK: WebRTC media sharing with scoped addressing"
 status: pending
 priority: low
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: ["01ky7642z", "01ky76j3g"]
 tags: ["sdk", "jvm", "kotlin", "media", "webrtc"]
 created_at: 2026-07-23

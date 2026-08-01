@@ -4,7 +4,7 @@ title: "Deliver topic/peers subscription map to RTC/media publishers"
 status: completed
 priority: high
 effort: medium
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["protocol", "server", "webrtc", "media", "topics"]
 created_at: 2026-07-24

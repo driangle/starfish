@@ -4,7 +4,7 @@ title: "SDK topology: SFU strategy for media (TypeScript first)"
 status: pending
 priority: low
 effort: medium
-phase: v0.5
+phase: sfu-media-router
 dependencies: ["01ky7tg8e", "01ky76496"]
 tags: ["sdk", "typescript", "sfu", "media", "webrtc"]
 created_at: 2026-07-23

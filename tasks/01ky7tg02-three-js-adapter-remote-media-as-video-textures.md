@@ -4,7 +4,7 @@ title: "Three.js adapter: remote media as video textures"
 status: completed
 priority: low
 effort: small
-phase: v0.4
+phase: mvp
 dependencies: ["01ky76496"]
 tags: ["adapter", "threejs", "media", "webrtc"]
 created_at: 2026-07-23

@@ -4,7 +4,7 @@ title: "JVM SDK: WebRTC data-plane (signaling, peer connections, data channels)"
 status: pending
 priority: low
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: ["01kxbrhex"]
 tags: ["sdk", "jvm", "kotlin", "webrtc", "rtc"]
 created_at: 2026-07-23

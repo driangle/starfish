@@ -3,24 +3,12 @@ id:
   strategy: ulid
   length: 9
 phases:
-  - id: v0.1
-    name: "v0.1"
-    description: "Ship what's built — publish packages, documentation, and polish"
-  - id: v0.1.1
-    name: "v0.1.1"
-    description: "Pool matchmaking — server-managed pairing for peer-to-peer experiences"
-  - id: v0.2
-    name: "v0.2"
-    description: "Complete SDK/server matrix — Go SDK and Python server"
-  - id: v0.3
-    name: "v0.3"
-    description: "Ecosystem expansion — TouchDesigner, Swift SDK, JVM SDK/server"
-  - id: v0.4
-    name: "v0.4"
-    description: "Realtime media plane — WebRTC MediaStream sharing (mesh now, SFU-ready). See protocol/rfcs/0001-realtime-media.md"
-  - id: v0.5
-    name: "v0.5"
+  - id: mvp
+    name: "MVP"
+    description: "Minimum viable product — consolidates v0.1 (ship what's built), v0.1.1 (pool matchmaking), and v0.2 (complete SDK/server matrix)"
+  - id: mvp-follow-up
+    name: "MVP Follow-up"
+    description: "Post-MVP polish and hardening — work deferred from the MVP milestone"
+  - id: sfu-media-router
+    name: "SFU Media Router"
     description: "SFU media scaling — optional server-side selective forwarding for large-audience media. See protocol/rfcs/0001-realtime-media.md §9"
-  - id: multi-client
-    name: "Multi-client"
-    description: "Multi-client support — namespace isolation between tenants/devs and per-instantiation sessions across time (protocol §3.5, §6.1)"

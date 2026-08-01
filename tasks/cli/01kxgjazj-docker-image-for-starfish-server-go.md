@@ -5,7 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["docker", "ci", "deployment"]
-phase: "v0.1"
+phase: mvp
 created_at: "2026-07-14"
 completed_at: 2026-07-14
 ---

@@ -4,7 +4,7 @@ title: "Fix TypeScript server: preserve request id on relayed events"
 status: completed
 priority: medium
 effort: small
-phase: v0.1
+phase: mvp
 dependencies: []
 tags: ["server", "typescript", "conformance", "bug"]
 created_at: 2026-07-30

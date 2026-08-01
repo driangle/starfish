@@ -6,7 +6,7 @@ priority: low
 type: chore
 dependencies: ["01kxgjazj", "01kyrxw49", "01kyrxw48"]
 tags: ["docker", "ci", "deployment"]
-phase: "v0.2"
+phase: mvp
 created_at: 2026-07-30
 completed_at: 2026-07-30
 ---

@@ -4,7 +4,7 @@ title: "Protocol: realtime media plane addressing and SFU-ready seams"
 status: completed
 priority: high
 effort: medium
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["protocol", "media", "webrtc"]
 created_at: 2026-07-23

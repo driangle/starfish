@@ -4,7 +4,7 @@ title: "SFU media router (server) with welcome media-capability advertising"
 status: pending
 priority: low
 effort: large
-phase: v0.5
+phase: sfu-media-router
 dependencies: ["01ky7642z"]
 tags: ["server", "sfu", "media", "webrtc", "scaling"]
 created_at: 2026-07-23

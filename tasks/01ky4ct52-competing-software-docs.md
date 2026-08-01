@@ -4,7 +4,7 @@ id: "01ky4ct52"
 status: completed
 priority: medium
 type: feature
-phase: v0.1
+phase: mvp
 tags: ["docs", "research", "positioning"]
 created_at: "2026-07-22"
 completed_at: 2026-07-23

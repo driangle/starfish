@@ -5,7 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["publish", "sdk", "python"]
-phase: v0.1
+phase: mvp
 created_at: "2026-07-12"
 dependencies: [01kwyst2r, 01kxgg8s0]
 completed_at: 2026-07-14

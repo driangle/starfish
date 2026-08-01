@@ -3,7 +3,7 @@ id: "01kxgg8s0"
 title: "Add GitHub Actions release workflow for publishing packages"
 status: completed
 priority: high
-phase: v0.1
+phase: mvp
 dependencies: ["01kxgfzte"]
 tags: ["ci", "github-actions", "release"]
 created_at: 2026-07-14

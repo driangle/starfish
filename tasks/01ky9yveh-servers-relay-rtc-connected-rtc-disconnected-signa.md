@@ -4,7 +4,7 @@ title: "Servers: relay rtc.connected / rtc.disconnected signaling events to the 
 status: completed
 priority: medium
 effort: small
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["server", "webrtc", "rtc", "bug"]
 created_at: 2026-07-24

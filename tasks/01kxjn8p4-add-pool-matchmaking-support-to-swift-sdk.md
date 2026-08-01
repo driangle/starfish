@@ -7,7 +7,7 @@ type: feature
 tags: ["pool", "sdk", "swift"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8kw", "01kxjn8m7", "01kxjn8mq"]
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-16
 ---
 

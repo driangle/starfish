@@ -5,7 +5,7 @@ status: completed
 priority: high
 effort: medium
 type: feature
-phase: multi-client
+phase: mvp
 parent: "01kwyst5m"
 tags: ["multi-client", "namespace", "server", "golang"]
 created_at: "2026-07-28"

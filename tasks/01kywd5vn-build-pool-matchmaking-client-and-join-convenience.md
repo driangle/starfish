@@ -4,7 +4,7 @@ id: "01kywd5vn"
 status: completed
 priority: high
 type: feature
-phase: multi-client
+phase: mvp
 dependencies: ["01kyvy26w"]
 tags: ["sdk", "golang", "protocol", "matchmaking"]
 created_at: "2026-07-31"

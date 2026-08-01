@@ -4,7 +4,7 @@ title: "TypeScript SDK: WebRTC media sharing (mesh) with scoped addressing"
 status: completed
 priority: high
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: ["01ky7642z"]
 tags: ["sdk", "typescript", "media", "webrtc"]
 created_at: 2026-07-23

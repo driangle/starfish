@@ -7,7 +7,7 @@ type: feature
 tags: ["pool", "example", "threejs"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8qn"]
-phase: v0.1.1
+phase: mvp
 completed_at: 2026-07-17
 ---
 

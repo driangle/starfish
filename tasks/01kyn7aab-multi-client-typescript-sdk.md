@@ -5,7 +5,7 @@ status: completed
 priority: high
 effort: small
 type: feature
-phase: multi-client
+phase: mvp
 parent: "01kwyst27"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "typescript"]

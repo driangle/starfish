@@ -6,7 +6,7 @@ priority: medium
 type: feature
 tags: ["adapter", "p5js", "refactor"]
 created_at: "2026-07-11"
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-12
 ---
 

@@ -4,7 +4,7 @@ title: "Specify broadcast delivered-event shape in protocol spec"
 status: completed
 priority: medium
 effort: small
-phase: v0.1
+phase: mvp
 dependencies: []
 tags: ["protocol", "spec", "docs"]
 created_at: 2026-07-30

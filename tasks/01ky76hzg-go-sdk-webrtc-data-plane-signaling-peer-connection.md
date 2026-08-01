@@ -4,7 +4,7 @@ title: "Go SDK: WebRTC data-plane (signaling, peer connections, data channels)"
 status: completed
 priority: medium
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["sdk", "go", "webrtc", "rtc"]
 created_at: 2026-07-23

@@ -4,7 +4,7 @@ title: "Add a realtime media example to the TypeScript example project"
 status: completed
 priority: medium
 effort: medium
-phase: v0.4
+phase: mvp
 dependencies: ["01ky76496"]
 tags: ["examples", "media", "typescript", "webrtc"]
 created_at: 2026-07-24

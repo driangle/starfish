@@ -6,7 +6,7 @@ priority: high
 type: chore
 tags: ["protocol", "cleanup", "breaking"]
 created_at: "2026-07-20"
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-20
 ---
 

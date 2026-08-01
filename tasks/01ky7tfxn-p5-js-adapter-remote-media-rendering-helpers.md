@@ -4,7 +4,7 @@ title: "p5.js adapter: remote media rendering helpers"
 status: completed
 priority: low
 effort: small
-phase: v0.4
+phase: mvp
 dependencies: ["01ky76496"]
 tags: ["adapter", "p5js", "media", "webrtc"]
 created_at: 2026-07-23

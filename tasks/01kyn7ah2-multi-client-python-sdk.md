@@ -5,7 +5,7 @@ status: completed
 priority: medium
 effort: small
 type: feature
-phase: multi-client
+phase: mvp
 parent: "01kwyst2r"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "python"]

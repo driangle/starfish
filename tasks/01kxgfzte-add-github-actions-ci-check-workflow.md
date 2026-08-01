@@ -3,7 +3,7 @@ id: "01kxgfzte"
 title: "Add GitHub Actions CI check workflow"
 status: completed
 priority: high
-phase: v0.1
+phase: mvp
 dependencies: []
 tags: ["ci", "github-actions"]
 created_at: 2026-07-14

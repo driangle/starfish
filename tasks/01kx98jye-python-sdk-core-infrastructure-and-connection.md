@@ -5,7 +5,7 @@ status: completed
 priority: high
 effort: large
 parent: "01kwyst2r"
-phase: v0.1
+phase: mvp
 dependencies: []
 tags: ["sdk", "python"]
 created_at: 2026-07-11

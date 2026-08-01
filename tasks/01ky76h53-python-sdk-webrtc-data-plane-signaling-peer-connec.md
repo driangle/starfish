@@ -4,7 +4,7 @@ title: "Python SDK: WebRTC data-plane (signaling, peer connections, data channel
 status: completed
 priority: medium
 effort: large
-phase: v0.4
+phase: mvp
 dependencies: []
 tags: ["sdk", "python", "webrtc", "rtc"]
 created_at: 2026-07-23

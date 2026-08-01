@@ -9,7 +9,7 @@ tags: [server, typescript]
 parent: "01kwyst4k"
 dependencies: []
 created_at: 2026-07-10
-phase: v0.1
+phase: mvp
 completed_at: 2026-07-10
 ---
 
