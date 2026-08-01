@@ -2,12 +2,13 @@
 id: "01kyvy26x"
 phase: mvp
 title: "Refactor Three.js adapter for the Project model"
-status: pending
+status: completed
 priority: medium
 type: feature
 dependencies: ["01kyvh0we", "01kyvxzp6"]
 tags: ["adapter", "threejs", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-08-01
 ---
 
 # Refactor Three.js adapter for the Project model
@@ -24,14 +25,14 @@ SDK refactor.
 
 ## Tasks
 
-- [ ] Replace the `namespace` option/param with `project`.
-- [ ] Expose the SDK's policy-based `join(project, { policy })` through the
+- [x] Replace the `namespace` option/param with `project`.
+- [x] Expose the SDK's policy-based `join(project, { policy })` through the
       adapter so apps join a Project and land in a session without running
       matchmaking themselves.
-- [ ] Update the adapter's pool helpers to the policy model (keep the legacy
+- [x] Update the adapter's pool helpers to the policy model (keep the legacy
       client-config path only where it still works, i.e. implicit/non-lockdown).
-- [ ] Surface the new/renamed errors.
-- [ ] Update the adapter's examples/snippets and inline docs (coordinate with the
+- [x] Surface the new/renamed errors.
+- [x] Update the adapter's examples/snippets and inline docs (coordinate with the
       in-progress docs polish `[[01kytdt10]]`).
 
 ## Acceptance Criteria

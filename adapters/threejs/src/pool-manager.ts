@@ -1,26 +1,58 @@
 import type { StarfishClient, Unsubscribe } from "@driangle/starfish-client";
-import type { PoolOptions, PoolMatchCallback } from "./types.js";
+import type { PoolOptions, PolicyPoolOptions, PoolMatchCallback } from "./types.js";
 
 /**
- * Tracks pool membership and its match subscriptions per pool.
+ * Tracks pool membership and its match subscriptions, keyed by pool name.
+ *
+ * Two entry paths funnel through the same `enter` core:
+ * - `join` — legacy ad-hoc entry (client-named pool + config), valid only in
+ *   implicit / non-lockdown Projects.
+ * - `joinByPolicy` — policy-based entry, where the declared policy name *is* the
+ *   pool name (§7.3), so the same name-keyed bookkeeping applies.
  *
  * Each pool owns exactly one `matched$` subscription. `leave` tears that
- * subscription down and `join` refuses double-entry, so a left pool stops
- * firing `onMatch` and a re-join never issues a duplicate `enter` or stacks a
- * second callback (adapter review C1).
+ * subscription down and entry refuses double-entry, so a left pool stops firing
+ * `onMatch` and a re-join never issues a duplicate `enter` or stacks a second
+ * callback (adapter review C1).
  */
 export class PoolManager {
   private subscriptions = new Map<string, Unsubscribe | null>();
 
   constructor(private readonly getClient: () => StarfishClient) {}
 
+  /** Legacy ad-hoc entry: client-named pool + config (implicit / non-lockdown). */
   async join(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
+    const { groupSize = 2, mode = "auto", ...rest } = options;
+    await this.enter(
+      pool,
+      () => this.getClient().pool.enter(pool, { create: true, groupSize, mode, ...rest }),
+      onMatch,
+    );
+  }
+
+  /** Policy-based entry: the declared policy name doubles as the pool name. */
+  async joinByPolicy(
+    policy: string,
+    options: PolicyPoolOptions,
+    onMatch: PoolMatchCallback,
+  ): Promise<void> {
+    await this.enter(
+      policy,
+      () => this.getClient().pool.enter({ policy, attributes: options.attributes }),
+      onMatch,
+    );
+  }
+
+  private async enter(
+    pool: string,
+    enterFn: () => Promise<unknown>,
+    onMatch: PoolMatchCallback,
+  ): Promise<void> {
     if (this.subscriptions.has(pool)) return;
     this.subscriptions.set(pool, null); // reserve the slot synchronously
 
     try {
-      const { groupSize = 2, mode = "auto", ...rest } = options;
-      await this.getClient().pool.enter(pool, { create: true, groupSize, mode, ...rest });
+      await enterFn();
     } catch (err) {
       this.subscriptions.delete(pool);
       throw err;

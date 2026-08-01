@@ -30,6 +30,7 @@ export function createMockClient() {
       connection$.set("disconnected");
     }),
     join: vi.fn(async () => ({})),
+    joinProject: vi.fn(async () => ({})),
     leave: vi.fn(async () => {}),
     subscribe: vi.fn(async () => ({})),
     unsubscribe: vi.fn(async () => {}),

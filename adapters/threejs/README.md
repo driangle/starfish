@@ -31,6 +31,10 @@ await sf.start();
 sf.setPresence({ pos: [camera.position.x, camera.position.y, camera.position.z] });
 ```
 
+Provide **either** a `session` (join a named session directly) **or** a
+`project` (be matched into a session by a policy — see
+[Projects & Matchmaking](#projects--matchmaking)). Omitting both throws.
+
 ## API
 
 - **`starfishThree(options)`** / **`new StarfishThree(options)`** — create an adapter instance
@@ -40,7 +44,7 @@ sf.setPresence({ pos: [camera.position.x, camera.position.y, camera.position.z] 
 - **`on(topic, cb)` / `emit(topic, payload)`** — pub/sub messaging (`on` returns an unsubscribe function)
 - **`stream(topic, payload)`** — unreliable RTC delivery (ideal for high-frequency pose data)
 - **`setShared(key, data)` / `getShared(key)` / `onShared(key, cb)`** — shared session data (whole-value replace, not merge; `onShared` returns an unsubscribe function)
-- **`joinPool(pool, onMatch, options?)` / `leavePool(pool)`** — matchmaking (see [below](#matchmaking--pools))
+- **`joinPolicy(policy, onMatch, options?)` / `joinPool(pool, onMatch, options?)` / `leavePool(pool)`** — matchmaking (see [below](#projects--matchmaking))
 - **`sendTo(peerId, payload)` / `broadcast(payload)`** — direct and broadcast messaging
 - **`connected`** — connection status; poll it in your render loop
 - **`media` / `hasMedia`** — the realtime media plane, or `null` when media is disabled
@@ -49,8 +53,8 @@ sf.setPresence({ pos: [camera.position.x, camera.position.y, camera.position.z] 
 
 Only the subscription verbs — `on(topic, cb)` and `onShared(key, cb)` — may be called
 before `start()`; they are buffered and attached once the client connects. Every other
-verb (`emit`, `stream`, `setPresence`, `setShared`, `sendTo`, `broadcast`, `joinPool`)
-expects a started client, so call them after `await sf.start()`.
+verb (`emit`, `stream`, `setPresence`, `setShared`, `sendTo`, `broadcast`, `joinPool`,
+`joinPolicy`) expects a started client, so call them after `await sf.start()`.
 
 ### Connection state
 
@@ -126,22 +130,62 @@ raw **`video`** (`HTMLVideoElement`) is there only if you need direct playback o
 (pause, volume, a plain `<video>` overlay). Textures are disposed automatically when a stream
 stops or a peer leaves.
 
-## Matchmaking / Pools
+## Projects & Matchmaking
 
-A _pool_ pairs peers into a shared session on the server. Call `joinPool` with the pool
-name and an `onMatch` callback; when the server forms a group, `onMatch` fires with the
-matched peers and the session to join. `leavePool` detaches and stops matching.
+A **Project** is the isolation scope your app connects to. Leave `project` unset
+(or use `"default"`) for zero-config local dev — an _implicit_ Project that
+behaves permissively, exactly as before. A Project provisioned server-side
+through the control-plane API is _declared_: it owns **matchmaking policies** and
+may be locked down so clients can only use those policies.
+
+### Join a Project via a policy
+
+Instead of naming a session, declare a `project` and a `policy`. The server
+matches your app into a session per the policy and the adapter auto-joins it —
+**no client-side matchmaking**:
+
+```typescript
+const sf = starfishThree({
+  url: "ws://localhost:8080/starfish",
+  project: "studio-42",
+  policy: "duos", // a declared matchmaking policy; omit to use the Project's default
+  attributes: { language: "en" }, // optional matchmaking hints
+});
+
+await sf.start(); // connects → matched → lands in a session
+```
+
+### Pools (advanced)
+
+For apps that drive session membership themselves, enter a pool and handle the
+match manually. A _pool_ pairs peers into a shared session on the server; when
+the server forms a group, `onMatch` fires with the matched peers and the session
+to join, but you decide when to join it. `leavePool` detaches and stops matching.
+Two forms:
 
 ```typescript
 await sf.start();
 
+// Policy-based — reference a declared policy by name (works in declared/lockdown
+// Projects). The policy owns mode/groupSize/filter server-side.
+await sf.joinPolicy(
+  "duos",
+  (match) => {
+    console.log("matched with", match.peers, "→ joining", match.session);
+    sf.client.join(match.session); // you decide when to join
+  },
+  { attributes: { skill: 5 } },
+);
+
+// Legacy ad-hoc — name the pool and supply config. Only works in implicit /
+// non-lockdown Projects; a locked-down Project rejects it with `project.lockdown`.
 sf.joinPool("lobby", (match) => {
-  console.log("matched with", match.peers, "→ joining", match.session);
-  sf.client.join(match.session); // move into the matched session
+  console.log("matched:", match.session);
+  sf.client.join(match.session);
 });
 
-// later
-sf.leavePool("lobby");
+// Leave either kind by its name (the policy name doubles as the pool name).
+sf.leavePool("duos");
 ```
 
 `joinPool(pool, onMatch, options?)` takes an optional `PoolOptions`:
@@ -170,6 +214,30 @@ sf.joinPool("ranked", onMatch, {
 });
 ```
 
+## Errors
+
+Server errors surface as `StarfishError`, re-exported for convenience. Branch on
+`err.code` to react to Project/policy conditions:
+
+```typescript
+import { StarfishError } from "@driangle/starfish-three";
+
+try {
+  await sf.start();
+} catch (err) {
+  if (err instanceof StarfishError) {
+    switch (err.code) {
+      case "project.forbidden": // Project not granted to this client
+      case "project.not_found": // referenced Project does not exist
+      case "project.lockdown": // ad-hoc create attempted in a locked-down Project
+      case "pool.policy_not_found": // named policy is not declared
+      case "pool.policy_required": // no policy named and the Project has no default
+        console.error(err.code, err.message);
+    }
+  }
+}
+```
+
 ## Mapping to the SDK
 
 The adapter's verbs are ergonomic renames over `@driangle/starfish-client`. The raw client
@@ -183,7 +251,9 @@ is always reachable at `sf.client` if you need something the adapter doesn't exp
 | `setShared` / `getShared` | `save({ scope: "session", op: "replace" })` / `get(…)`            |
 | `onShared(key, cb)`       | `key$(key).subscribe(…)`                                          |
 | `sendTo` / `broadcast`    | `send` / `broadcast`                                              |
-| `joinPool` / `leavePool`  | `pool.enter` / `pool.leave`                                       |
+| `joinPool` / `joinPolicy` | `pool.enter(pool, config)` / `pool.enter({ policy })`             |
+| `leavePool`               | `pool.leave`                                                      |
+| policy-based `start()`    | `connect` + `joinProject(project, { policy })`                    |
 
 > **Note:** `sf.on(topic, cb)` subscribes to a **single topic**. The raw client's
 > `sf.client.on(cb)` is different — it fires for **every** frame the client receives.

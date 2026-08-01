@@ -86,7 +86,13 @@ export interface PresenceOptions {
   throttleMs?: number;
 }
 
-/** Matchmaking-pool entry options. See {@link StarfishThree.joinPool}. */
+/**
+ * Options for the legacy ad-hoc pool entry ({@link StarfishThree.joinPool}): the
+ * client names the pool and supplies its config. Works only in implicit /
+ * non-lockdown Projects (§7.3); a locked-down Project rejects ad-hoc config with
+ * `project.lockdown`. Prefer {@link StarfishThree.joinPolicy} (or a policy-based
+ * `start()`) for declared Projects.
+ */
 export interface PoolOptions {
   /** Number of peers a match groups together. Defaults to 2. */
   groupSize?: number;
@@ -102,6 +108,17 @@ export interface PoolOptions {
   filter?: Record<string, string>;
 }
 
+/**
+ * Options for policy-based pool entry ({@link StarfishThree.joinPolicy}): the
+ * client references a declared matchmaking policy by name. The policy owns
+ * `mode`/`groupSize`/`filter` server-side, so the client only supplies
+ * matchmaking `attributes`.
+ */
+export interface PolicyPoolOptions {
+  /** This peer's own traits, advertised for the policy to match on (§7.4 filtering). */
+  attributes?: Record<string, unknown>;
+}
+
 /** Fired when a pool match forms: the matched peers and the session to join. */
 export type PoolMatchCallback = (match: { pool: string; peers: string[]; session: string }) => void;
 
@@ -109,8 +126,28 @@ export type PoolMatchCallback = (match: { pool: string; peers: string[]; session
 export interface StarfishThreeOptions {
   /** Starfish server URL, e.g. `ws://localhost:8080/starfish`. */
   url: string;
-  /** Session (room) to join on `start()`. */
-  session: string;
+  /**
+   * The Project this app connects to (§3.5) — the isolation scope that owns
+   * matchmaking policies. Omit for the reserved `"default"` Project (implicit,
+   * permissive, zero-config local dev). A Project provisioned through the
+   * control-plane API is *declared* and may be locked down.
+   */
+  project?: string;
+  /**
+   * Join this named session directly on `start()`. Works in implicit and
+   * non-lockdown Projects. Omit `session` and set a `project` to be matched into
+   * a session by a policy instead (see `policy`).
+   */
+  session?: string;
+  /**
+   * Declared matchmaking policy to be matched through on `start()` — the app
+   * joins the Project and the server routes it into a session, with no
+   * client-side matchmaking. Requires a `project`; ignored when `session` is set.
+   * Omit to use the Project's `default` policy.
+   */
+  policy?: string;
+  /** Matchmaking attributes sent when joining via a `policy` (§7.4 filtering). */
+  attributes?: Record<string, unknown>;
   /** This client's display name, surfaced to peers via presence. */
   name?: string;
   /** Arbitrary metadata attached to this client. */

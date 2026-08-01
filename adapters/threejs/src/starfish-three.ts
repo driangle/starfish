@@ -1,8 +1,15 @@
 import { StarfishClient, type Unsubscribe } from "@driangle/starfish-client";
-import type { StarfishThreeOptions, Peer, PoolOptions, PoolMatchCallback } from "./types.js";
+import type {
+  StarfishThreeOptions,
+  Peer,
+  PoolOptions,
+  PolicyPoolOptions,
+  PoolMatchCallback,
+} from "./types.js";
+import { connectAndJoin } from "./connect.js";
+import { createClient, wireClientState } from "./create-client.js";
 import { PeerManager } from "./peer-manager.js";
 import { StarfishMedia } from "./media.js";
-import { resolveRtcOptions } from "./rtc-options.js";
 import { PresenceThrottle } from "./presence-throttle.js";
 import { SharedData } from "./shared-data.js";
 import { PoolManager } from "./pool-manager.js";
@@ -32,19 +39,9 @@ export class StarfishThree {
     this.options = options;
     const throttleMs = options.presence?.throttleMs ?? DEFAULT_THROTTLE_MS;
 
-    const rtc = resolveRtcOptions(options.media);
-    this.client = new StarfishClient({
-      server: options.url,
-      client: { name: options.name, meta: options.meta },
-      auth: options.auth,
-      reconnect: options.reconnect,
-      rtc,
-    });
-
-    this._media =
-      options.media && rtc
-        ? new StarfishMedia({ client: this.client, media: options.media })
-        : null;
+    const { client, media } = createClient(options);
+    this.client = client;
+    this._media = media;
 
     this.peerManager = new PeerManager(options.peers ?? {});
     this.presence = new PresenceThrottle(throttleMs, (data) => this.client.presence.set(data));
@@ -55,25 +52,18 @@ export class StarfishThree {
     this.pools = new PoolManager(() => this.client);
     this.topics = new TopicRouter(() => this.client);
 
-    this.subscriptions.push(
-      this.client.connection$.subscribe((state) => {
-        this._connected = state === "connected";
-      }),
-    );
-
-    this.subscriptions.push(
-      this.client.presence$.subscribe((presenceMap) => {
-        this._peers = this.peerManager.update(presenceMap, this.client.clientId);
-      }),
-    );
+    this.subscriptions = wireClientState(this.client, {
+      onConnected: (connected) => (this._connected = connected),
+      onPresence: (presence) =>
+        (this._peers = this.peerManager.update(presence, this.client.clientId)),
+    });
   }
 
-  /** Connect, join the session, and attach buffered subscriptions. Idempotent. */
+  /** Connect and land in a session (named `session` or Project `policy`), then attach buffered subscriptions. Idempotent. */
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;
-    await this.client.connect();
-    await this.client.join(this.options.session);
+    await connectAndJoin(this.client, this.options);
     this.shared.start();
     this.topics.start();
     this._media?.start();
@@ -171,13 +161,22 @@ export class StarfishThree {
     return this.shared.watch(key, cb);
   }
 
-  /** Enter a matchmaking pool and react to matches. Requires a started client. */
+  /** Legacy ad-hoc pool entry (client-named pool + config); implicit / non-lockdown Projects only. See {@link PoolOptions}. */
   async joinPool(
     pool: string,
     onMatch: PoolMatchCallback,
     options: PoolOptions = {},
   ): Promise<void> {
     await this.pools.join(pool, options, onMatch);
+  }
+
+  /** Policy-based pool entry: match through a declared policy, delivered via `onMatch` (no auto-join). Leave with `leavePool(policy)`. See {@link PolicyPoolOptions}. */
+  async joinPolicy(
+    policy: string,
+    onMatch: PoolMatchCallback,
+    options: PolicyPoolOptions = {},
+  ): Promise<void> {
+    await this.pools.joinByPolicy(policy, options, onMatch);
   }
 
   /** Leave a matchmaking pool and detach its match subscription. */

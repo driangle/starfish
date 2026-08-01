@@ -72,6 +72,53 @@ describe("StarfishThree pools", () => {
     });
   });
 
+  describe("joinPolicy", () => {
+    it("enters via a declared policy without client-supplied config", async () => {
+      await sf.start();
+      await sf.joinPolicy("duos", vi.fn(), { attributes: { language: "en" } });
+
+      expect(mockClient.pool.enter).toHaveBeenCalledWith({
+        policy: "duos",
+        attributes: { language: "en" },
+      });
+    });
+
+    it("invokes onMatch when the policy pool matches (pool name == policy name)", async () => {
+      await sf.start();
+      const onMatch = vi.fn();
+      await sf.joinPolicy("duos", onMatch);
+
+      mockClient._poolMatched$.emit({
+        pool: "duos",
+        session: "session-p1",
+        peers: [{ id: "peer-1" }, { id: "peer-2" }],
+      });
+
+      expect(onMatch).toHaveBeenCalledWith({
+        pool: "duos",
+        peers: ["peer-1", "peer-2"],
+        session: "session-p1",
+      });
+    });
+
+    it("stops firing onMatch after leaving the policy pool", async () => {
+      await sf.start();
+      const onMatch = vi.fn();
+      await sf.joinPolicy("duos", onMatch);
+
+      await sf.leavePool("duos");
+
+      mockClient._poolMatched$.emit({
+        pool: "duos",
+        session: "session-p2",
+        peers: [{ id: "peer-1" }],
+      });
+
+      expect(onMatch).not.toHaveBeenCalled();
+      expect(mockClient.pool.leave).toHaveBeenCalledWith("duos");
+    });
+  });
+
   describe("leavePool", () => {
     it("calls client.pool.leave", async () => {
       await sf.start();
