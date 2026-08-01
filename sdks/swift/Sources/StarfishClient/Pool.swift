@@ -17,11 +17,10 @@ public final class Pool: @unchecked Sendable {
         self.session = session
     }
 
-    /// Enter a matchmaking pool.
+    /// Enter a matchmaking pool with the ad-hoc (legacy) client-config form: the
+    /// client names the pool and supplies its config (spec §7.3).
     @discardableResult
     public func enter(_ options: PoolEnterOptions, pool poolName: String) async throws -> StarfishFrame {
-        let _ = try session.require()
-
         var payloadDict: [String: AnyCodable] = [
             "pool": AnyCodable(poolName),
             "groupSize": AnyCodable(options.groupSize),
@@ -34,6 +33,34 @@ public final class Pool: @unchecked Sendable {
         if let filter = options.filter { payloadDict["filter"] = AnyCodable(filter) }
         if let create = options.create { payloadDict["create"] = AnyCodable(create) }
 
+        return try await sendEnter(payload: payloadDict, optimisticPool: poolName)
+    }
+
+    /// Enter a matchmaking pool by referencing a declared policy (spec §7.3). The
+    /// policy owns `mode`/`groupSize`/`filter`; omit `policy` to use the
+    /// Project's default policy. For a default-policy entry the pool name is
+    /// unknown until the response resolves it.
+    @discardableResult
+    public func enter(_ options: PoolPolicyEnterOptions) async throws -> StarfishFrame {
+        var payloadDict: [String: AnyCodable] = [:]
+        if let policy = options.policy { payloadDict["policy"] = AnyCodable(policy) }
+        if let role = options.role { payloadDict["role"] = AnyCodable(role.rawValue) }
+        if let attributes = options.attributes {
+            payloadDict["attributes"] = AnyCodable(attributes.mapValues { $0.value })
+        }
+
+        return try await sendEnter(payload: payloadDict, optimisticPool: options.policy)
+    }
+
+    /// Sends a `pool/enter` frame and reconciles pool-routing state. `currentPool`
+    /// is set optimistically before awaiting so an immediate `matched` event
+    /// (dropped by `handleFrame` unless it matches `currentPool`) isn't lost, and
+    /// reconciled with the server-reported pool name on success — the payoff for a
+    /// default-policy entry, whose pool name is server-assigned.
+    private func sendEnter(payload: [String: AnyCodable], optimisticPool: String?) async throws -> StarfishFrame {
+        // Entering a pool needs no prior session — matchmaking is how a client is
+        // routed *into* a session (spec §7.3, §7.12). This is what lets
+        // `join(project:)` enter a policy before any session exists.
         let frame = StarfishFrame(
             header: StarfishHeader(
                 id: connection.idGen.nextId(prefix: "pool"),
@@ -41,24 +68,35 @@ public final class Pool: @unchecked Sendable {
                 method: "enter",
                 kind: .request
             ),
-            payload: payloadDict
+            payload: payload
         )
 
-        let response = try await connection.sendAndWait(frame)
-        currentPool = poolName
+        let previousPool = currentPool
+        currentPool = optimisticPool
+        do {
+            let response = try await connection.sendAndWait(frame)
+            if let resolvedPool = response.payloadString("pool") { currentPool = resolvedPool }
 
-        if let members = response.payloadValue("members") as? [[String: Any]] {
-            for m in members {
-                if let id = m["id"] as? String {
-                    let attrs = (m["attributes"] as? [String: Any])?.mapValues { AnyCodable($0) }
-                    let member = PoolMember(id: id, attributes: attrs)
-                    membersMap[id] = member
+            if let members = response.payloadValue("members") as? [[String: Any]] {
+                for m in members {
+                    if let id = m["id"] as? String {
+                        let attrs = (m["attributes"] as? [String: Any])?.mapValues { AnyCodable($0) }
+                        membersMap[id] = PoolMember(id: id, attributes: attrs)
+                    }
                 }
+                members$.set(Array(membersMap.values))
             }
-            members$.set(Array(membersMap.values))
-        }
 
-        return response
+            return response
+        } catch {
+            // Undo the optimistic currentPool (unless a concurrent enter already
+            // moved it) so handleFrame stops accepting events for a pool never entered.
+            if currentPool == optimisticPool {
+                currentPool = previousPool
+                if previousPool == nil { clearState() }
+            }
+            throw error
+        }
     }
 
     /// Leave a matchmaking pool.

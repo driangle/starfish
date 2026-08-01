@@ -116,16 +116,24 @@ public final class StarfishClient: @unchecked Sendable {
         connection.clientId
     }
 
-    /// The effective isolation namespace assigned by the server (spec §3.5), or
-    /// `nil` before the handshake completes.
-    public var namespace: String? {
-        connection.namespace
+    /// The effective Project assigned by the server (spec §3.5), or `nil` before
+    /// the handshake completes.
+    public var project: String? {
+        connection.project
     }
 
-    /// Connect to the Starfish server.
+    /// Whether the client is currently connected (handshake completed).
+    public var isConnected: Bool {
+        connection.state$.value == .connected
+    }
+
+    /// Connect to the Starfish server, optionally declaring the Project to bind
+    /// this connection to (spec §3.5.1). When `project` is omitted the option
+    /// value (or the reserved `"default"` Project) is used.
     @discardableResult
-    public func connect() async throws -> StarfishFrame {
-        try await connection.connect()
+    public func connect(project: String? = nil) async throws -> StarfishFrame {
+        if let project { connection.setProject(project) }
+        return try await connection.connect()
     }
 
     /// Disconnect from the server.
@@ -301,10 +309,20 @@ public final class StarfishClient: @unchecked Sendable {
     /// Access the pool matchmaking manager.
     public var pool: Pool { _pool }
 
-    /// Enter a matchmaking pool.
+    /// Enter a matchmaking pool with the ad-hoc (legacy) client-config form: the
+    /// client names the pool and supplies its config. Works in implicit and
+    /// non-lockdown declared Projects (spec §7.3).
     @discardableResult
     public func enterPool(_ options: PoolEnterOptions, pool poolName: String) async throws -> StarfishFrame {
         try await _pool.enter(options, pool: poolName)
+    }
+
+    /// Enter a matchmaking pool by referencing a declared policy (spec §7.3): the
+    /// policy owns `mode`/`groupSize`/`filter`. Omit `policy` to use the
+    /// Project's default policy.
+    @discardableResult
+    public func enterPool(_ options: PoolPolicyEnterOptions = PoolPolicyEnterOptions()) async throws -> StarfishFrame {
+        try await _pool.enter(options)
     }
 
     /// Leave a matchmaking pool.

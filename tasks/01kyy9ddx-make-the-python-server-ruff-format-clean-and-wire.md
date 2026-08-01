@@ -1,6 +1,7 @@
 ---
 title: "Make the Python server ruff-format clean and wire into format-check"
 id: "01kyy9ddx"
+phase: mvp
 status: pending
 priority: low
 type: chore

@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjtm"
+phase: mvp
 title: "Document the authentication flow and configuration"
 status: pending
 priority: medium

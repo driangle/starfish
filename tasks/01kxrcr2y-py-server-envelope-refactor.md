@@ -1,6 +1,7 @@
 ---
 title: "Refactor Python server for new protocol envelope"
 id: "01kxrcr2y"
+phase: mvp
 status: blocked
 priority: high
 type: feature

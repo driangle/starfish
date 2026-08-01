@@ -1,5 +1,6 @@
 ---
 id: "01kyst6x6"
+phase: mvp
 title: "Type the public API surface in p5.js adapter"
 status: pending
 priority: medium

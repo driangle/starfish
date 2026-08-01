@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjt2"
+phase: mvp
 title: "Implement auth validation in the TypeScript server"
 status: pending
 priority: medium

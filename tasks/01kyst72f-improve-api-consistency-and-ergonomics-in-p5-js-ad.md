@@ -1,5 +1,6 @@
 ---
 id: "01kyst72f"
+phase: mvp
 title: "Improve API consistency and ergonomics in p5.js adapter"
 status: pending
 priority: medium

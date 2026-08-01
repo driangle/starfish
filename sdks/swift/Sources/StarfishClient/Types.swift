@@ -291,11 +291,12 @@ public struct ReconnectOptions: Sendable {
 
 public struct StarfishClientOptions: Sendable {
     public var server: URL
-    /// Isolation namespace for this connection (spec §3.5). All sessions and
-    /// pools resolve within it. `nil` means the `"default"` namespace. The
-    /// effective namespace assigned by the server is available via
-    /// `StarfishClient.namespace`.
-    public var namespace: String?
+    /// Project this connection declares at handshake (spec §3.5). A Project is
+    /// the isolation scope plus its declared configuration; all sessions and
+    /// pools resolve within it. `nil` means the reserved `"default"` Project
+    /// (always implicit). The effective Project assigned by the server is
+    /// available via `StarfishClient.project`.
+    public var project: String?
     public var client: ClientIdentity?
     public var auth: AuthConfig?
     public var reconnect: ReconnectOptions?
@@ -306,7 +307,7 @@ public struct StarfishClientOptions: Sendable {
 
     public init(
         server: URL,
-        namespace: String? = nil,
+        project: String? = nil,
         client: ClientIdentity? = nil,
         auth: AuthConfig? = nil,
         reconnect: ReconnectOptions? = nil,
@@ -314,7 +315,7 @@ public struct StarfishClientOptions: Sendable {
         rtc: RTCOptions? = nil
     ) {
         self.server = server
-        self.namespace = namespace
+        self.project = project
         self.client = client
         self.auth = auth
         self.reconnect = reconnect
@@ -421,6 +422,10 @@ public struct PoolMember: Sendable, Equatable {
     }
 }
 
+/// Options for the ad-hoc (legacy) `pool/enter` form: the client names the pool
+/// and supplies its config. Works in implicit and non-lockdown declared Projects
+/// (spec §7.3); rejected with `pool.policy_required`/`project.lockdown` in a
+/// locked-down Project.
 public struct PoolEnterOptions: Sendable {
     public var groupSize: Int
     public var mode: PoolMode?
@@ -443,6 +448,29 @@ public struct PoolEnterOptions: Sendable {
         self.attributes = attributes
         self.filter = filter
         self.create = create
+    }
+}
+
+/// Options for the policy-based `pool/enter` form: the client references a
+/// declared matchmaking policy by name (or omits it to use the Project's default
+/// policy). The policy owns `mode`/`groupSize`/`filter`, so the client cannot set
+/// them (spec §7.3, §26.4).
+public struct PoolPolicyEnterOptions: Sendable {
+    /// Declared policy name. Omit to use the Project's `default` policy;
+    /// unmatched → `pool.policy_not_found`, no default declared →
+    /// `pool.policy_required`.
+    public var policy: String?
+    public var role: PoolRole?
+    public var attributes: [String: AnyCodable]?
+
+    public init(
+        policy: String? = nil,
+        role: PoolRole? = nil,
+        attributes: [String: AnyCodable]? = nil
+    ) {
+        self.policy = policy
+        self.role = role
+        self.attributes = attributes
     }
 }
 

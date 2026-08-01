@@ -1,5 +1,6 @@
 ---
 id: "01kyfad04"
+phase: mvp
 title: "Improve API consistency and ergonomics in TS SDK"
 status: pending
 priority: medium

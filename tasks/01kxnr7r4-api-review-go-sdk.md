@@ -1,6 +1,7 @@
 ---
 title: "Evaluate public API of Go SDK for professional conventions"
 id: "01kxnr7r4"
+phase: mvp
 status: pending
 priority: medium
 type: chore

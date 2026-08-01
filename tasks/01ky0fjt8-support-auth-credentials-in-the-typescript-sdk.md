@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjt8"
+phase: mvp
 title: "Support auth credentials in the TypeScript SDK"
 status: pending
 priority: medium

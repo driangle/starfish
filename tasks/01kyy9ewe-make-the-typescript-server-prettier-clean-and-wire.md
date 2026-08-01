@@ -1,6 +1,7 @@
 ---
 title: "Make the TypeScript server prettier-clean and wire into format-check"
 id: "01kyy9ewe"
+phase: mvp
 status: pending
 priority: low
 type: chore

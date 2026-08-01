@@ -133,6 +133,125 @@ final class PoolTests: XCTestCase {
         XCTAssertTrue(ids.contains("bob"))
     }
 
+    // MARK: - policy enter
+
+    func testEnterWithPolicySendsPolicyFrame() async throws {
+        let (client, mock) = try await makeClient()
+        mock.reset()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let enterFrame = mock.sentFrames.first { $0.header.resource == "pool" && $0.header.method == "enter" }
+            if let id = enterFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "pool_resp", resource: "pool", method: "entered", kind: .response,
+                        replyTo: id
+                    ),
+                    payload: ["pool": AnyCodable("duos")]
+                ))
+            }
+        }
+
+        try await client.enterPool(PoolPolicyEnterOptions(policy: "duos", attributes: ["language": "en"]))
+
+        let poolFrames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "enter" }
+        XCTAssertEqual(poolFrames.count, 1)
+        XCTAssertEqual(poolFrames[0].payloadString("policy"), "duos")
+        // The policy owns mode/groupSize/filter -- the client must not send them.
+        XCTAssertNil(poolFrames[0].payloadInt("groupSize"))
+        XCTAssertNil(poolFrames[0].payloadString("mode"))
+        let attrs = poolFrames[0].payloadValue("attributes") as? [String: Any]
+        XCTAssertEqual(attrs?["language"] as? String, "en")
+    }
+
+    func testEnterWithDefaultPolicyResolvesPoolFromResponse() async throws {
+        let (client, mock) = try await makeClient()
+        mock.reset()
+
+        // A default-policy entry omits the policy name; the server assigns the
+        // pool, which the SDK must adopt so subsequent events route.
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let enterFrame = mock.sentFrames.first { $0.header.resource == "pool" && $0.header.method == "enter" }
+            if let id = enterFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "pool_resp", resource: "pool", method: "entered", kind: .response,
+                        replyTo: id
+                    ),
+                    payload: ["pool": AnyCodable("server-assigned")]
+                ))
+            }
+        }
+
+        try await client.enterPool(PoolPolicyEnterOptions())
+
+        let poolFrames = mock.sentFrames.filter { $0.header.resource == "pool" && $0.header.method == "enter" }
+        XCTAssertEqual(poolFrames.count, 1)
+        XCTAssertNil(poolFrames[0].payloadString("policy"))
+
+        // Prove routing was reconciled: a matched event for the server-assigned
+        // pool must be delivered.
+        let events = Collected<PoolMatchResult>()
+        client.pool.matched$.subscribe { events.append($0) }
+
+        mock.injectFrame(StarfishFrame(
+            header: StarfishHeader(id: "evt_1", resource: "pool", method: "matched", kind: .event),
+            payload: [
+                "pool": AnyCodable("server-assigned"),
+                "session": AnyCodable("dt-xyz"),
+            ]
+        ))
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?.session, "dt-xyz")
+    }
+
+    func testEnterWithPolicyRollsBackPoolOnError() async throws {
+        let (client, mock) = try await makeClient()
+        mock.reset()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let enterFrame = mock.sentFrames.first { $0.header.resource == "pool" && $0.header.method == "enter" }
+            if let id = enterFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "pool_resp", resource: "pool", method: "entered", kind: .response,
+                        replyTo: id
+                    ),
+                    payload: [
+                        "status": AnyCodable("error"),
+                        "error": AnyCodable([
+                            "code": "pool.policy_not_found",
+                            "message": "no such policy",
+                        ] as [String: Any]),
+                    ]
+                ))
+            }
+        }
+
+        do {
+            try await client.enterPool(PoolPolicyEnterOptions(policy: "ghost"))
+            XCTFail("expected policy_not_found error")
+        } catch let error as StarfishError {
+            XCTAssertEqual(error.serverCode, "pool.policy_not_found")
+        }
+
+        // After a failed enter, a stray matched event for the never-entered pool
+        // must be ignored (currentPool rolled back to nil).
+        let events = Collected<PoolMatchResult>()
+        client.pool.matched$.subscribe { events.append($0) }
+        mock.injectFrame(StarfishFrame(
+            header: StarfishHeader(id: "evt_1", resource: "pool", method: "matched", kind: .event),
+            payload: ["pool": AnyCodable("ghost"), "session": AnyCodable("dt-1")]
+        ))
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(events.count, 0)
+    }
+
     // MARK: - matched
 
     func testMatchedEmitsOnPoolMatched() async throws {

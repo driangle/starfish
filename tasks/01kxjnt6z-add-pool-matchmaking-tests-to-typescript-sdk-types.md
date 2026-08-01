@@ -1,6 +1,7 @@
 ---
 title: "Add pool matchmaking tests to TypeScript SDK × TypeScript server integration suite"
 id: "01kxjnt6z"
+phase: mvp
 status: pending
 priority: medium
 type: feature

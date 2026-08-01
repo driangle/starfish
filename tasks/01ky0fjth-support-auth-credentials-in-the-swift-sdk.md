@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjth"
+phase: mvp
 title: "Support auth credentials in the Swift SDK"
 status: pending
 priority: medium

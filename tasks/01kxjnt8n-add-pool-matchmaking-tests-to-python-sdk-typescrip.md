@@ -1,6 +1,7 @@
 ---
 title: "Add pool matchmaking tests to Python SDK × TypeScript server integration suite"
 id: "01kxjnt8n"
+phase: mvp
 status: pending
 priority: medium
 type: feature

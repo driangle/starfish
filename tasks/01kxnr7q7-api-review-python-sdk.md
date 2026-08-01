@@ -1,6 +1,7 @@
 ---
 title: "Evaluate public API of Python SDK for professional conventions"
 id: "01kxnr7q7"
+phase: mvp
 status: pending
 priority: medium
 type: chore

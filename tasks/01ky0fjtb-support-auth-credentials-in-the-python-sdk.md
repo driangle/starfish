@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjtb"
+phase: mvp
 title: "Support auth credentials in the Python SDK"
 status: pending
 priority: medium

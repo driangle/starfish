@@ -1,5 +1,6 @@
 ---
 id: "01kyvxzp9"
+phase: mvp
 title: "Refactor signal bridge for the Project model"
 status: pending
 priority: medium

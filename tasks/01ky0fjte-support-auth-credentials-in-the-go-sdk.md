@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjte"
+phase: mvp
 title: "Support auth credentials in the Go SDK"
 status: pending
 priority: medium

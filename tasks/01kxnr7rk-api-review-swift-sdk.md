@@ -1,6 +1,7 @@
 ---
 title: "Evaluate public API of Swift SDK for professional conventions"
 id: "01kxnr7rk"
+phase: mvp
 status: pending
 priority: medium
 type: chore

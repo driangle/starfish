@@ -1,5 +1,6 @@
 ---
 id: "01kyvy26x"
+phase: mvp
 title: "Refactor Three.js adapter for the Project model"
 status: pending
 priority: medium

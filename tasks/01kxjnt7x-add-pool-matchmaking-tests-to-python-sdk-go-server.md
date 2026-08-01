@@ -1,6 +1,7 @@
 ---
 title: "Add pool matchmaking tests to Python SDK × Go server integration suite"
 id: "01kxjnt7x"
+phase: mvp
 status: pending
 priority: medium
 type: feature

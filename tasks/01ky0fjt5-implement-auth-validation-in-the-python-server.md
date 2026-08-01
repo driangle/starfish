@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjt5"
+phase: mvp
 title: "Implement auth validation in the Python server"
 status: pending
 priority: medium

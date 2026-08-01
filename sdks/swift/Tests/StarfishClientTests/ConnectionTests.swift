@@ -29,11 +29,11 @@ final class ConnectionTests: XCTestCase {
         XCTAssertEqual(helloFrame?.header.kind, .request)
     }
 
-    func testHelloIncludesNamespaceWhenSet() async throws {
+    func testHelloIncludesProjectWhenSet() async throws {
         let mock = MockWebSocketTransport()
         let options = StarfishClientOptions(
             server: URL(string: "ws://localhost:8080/starfish")!,
-            namespace: "studio-42",
+            project: "studio-42",
             reconnect: ReconnectOptions(enabled: false),
             webSocketFactory: { _ in mock }
         )
@@ -42,17 +42,28 @@ final class ConnectionTests: XCTestCase {
         try await conn.connect()
 
         let hello = mock.sentFrames.first { $0.header.method == "hello" }
-        XCTAssertEqual(hello?.payloadString("namespace"), "studio-42")
-        XCTAssertEqual(conn.namespace, "studio-42")
+        XCTAssertEqual(hello?.payloadString("project"), "studio-42")
+        XCTAssertEqual(conn.project, "studio-42")
     }
 
-    func testHelloOmitsNamespaceWhenUnset() async throws {
+    func testHelloOmitsProjectWhenUnset() async throws {
         let (conn, mock) = makeMockConnection()
 
         try await conn.connect()
 
         let hello = mock.sentFrames.first { $0.header.method == "hello" }
-        XCTAssertNil(hello?.payloadString("namespace"))
+        XCTAssertNil(hello?.payloadString("project"))
+    }
+
+    func testSetProjectOverridesDeclaredProject() async throws {
+        let (conn, mock) = makeMockConnection()
+
+        conn.setProject("studio-42")
+        try await conn.connect()
+
+        let hello = mock.sentFrames.first { $0.header.method == "hello" }
+        XCTAssertEqual(hello?.payloadString("project"), "studio-42")
+        XCTAssertEqual(conn.project, "studio-42")
     }
 
     func testDisconnectSetsState() async throws {

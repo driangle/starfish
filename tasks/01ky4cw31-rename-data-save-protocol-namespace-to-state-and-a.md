@@ -1,6 +1,7 @@
 ---
 title: "Rename 'data'/'save' protocol namespace to 'state' and align presence verbs"
 id: "01ky4cw31"
+phase: mvp
 status: pending
 priority: medium
 type: feature

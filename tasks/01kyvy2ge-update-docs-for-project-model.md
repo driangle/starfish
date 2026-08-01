@@ -1,5 +1,6 @@
 ---
 id: "01kyvy2ge"
+phase: mvp
 title: "Update documentation for the Project control-plane model"
 status: pending
 priority: medium

@@ -1,5 +1,6 @@
 ---
 id: "01ky0fjsw"
+phase: mvp
 title: "Implement auth validation in the Go server"
 status: pending
 priority: medium

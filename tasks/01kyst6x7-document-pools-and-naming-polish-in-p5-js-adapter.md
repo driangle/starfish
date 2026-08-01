@@ -1,5 +1,6 @@
 ---
 id: "01kyst6x7"
+phase: mvp
 title: "Document pools and naming polish in p5.js adapter"
 status: pending
 priority: low

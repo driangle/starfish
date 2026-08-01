@@ -1,6 +1,7 @@
 ---
 title: "Align SDK integration tests with protocol test coverage"
 id: "01kxjcjrd"
+phase: mvp
 status: pending
 priority: medium
 type: chore

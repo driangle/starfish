@@ -2,27 +2,27 @@ import XCTest
 
 import StarfishClient
 
-// End-to-end conformance for the multi-client feature (protocol §3.5 namespaces,
+// End-to-end conformance for the multi-client feature (protocol §3.5 Projects,
 // §6.1 session instances, §25 rule 10), exercised through the public Swift SDK
 // against a running server. Isolation is asserted through client-observable
 // state (session membership, presence, data, pool matches) — the SDK runs over
 // the wire and cannot inspect server internals.
 //
-// The authenticator scenario (namespace override / `namespace.forbidden`) needs
-// a server configured with a custom authenticator and is covered by the server
+// The authenticator scenario (project override / `project.forbidden`) needs a
+// server configured with a custom authenticator and is covered by the server
 // unit tests (servers/typescript/src/multi_client.test.ts,
 // servers/golang/starfish/multi_client_test.go).
 final class MultiClientIntegrationTests: XCTestCase {
-    // MARK: - Namespace isolation
+    // MARK: - Project isolation
 
-    func testSameNameDifferentNamespacesIsolated() async throws {
+    func testSameNameDifferentProjectsIsolated() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("iso")
-        let nsA = Integration.uniqueNamespace("a")
-        let nsB = Integration.uniqueNamespace("b")
+        let projA = Integration.uniqueProject("a")
+        let projB = Integration.uniqueProject("b")
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: nsA)
-        let b = Integration.makeClient(url: url, name: "b", namespace: nsB)
+        let a = Integration.makeClient(url: url, name: "a", project: projA)
+        let b = Integration.makeClient(url: url, name: "b", project: projB)
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -36,21 +36,21 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await a.join(session: session, options: JoinOptions(create: true))
         _ = try await b.join(session: session, options: JoinOptions(create: true))
 
-        XCTAssertEqual(a.namespace, nsA)
-        XCTAssertEqual(b.namespace, nsB)
+        XCTAssertEqual(a.project, projA)
+        XCTAssertEqual(b.project, projB)
 
-        // Give any (erroneous) cross-namespace membership time to propagate.
+        // Give any (erroneous) cross-project membership time to propagate.
         try await Task.sleep(nanoseconds: 300_000_000)
-        XCTAssertTrue(aPeers.current.isEmpty, "a should see no peers across namespaces")
-        XCTAssertTrue(bPeers.current.isEmpty, "b should see no peers across namespaces")
+        XCTAssertTrue(aPeers.current.isEmpty, "a should see no peers across projects")
+        XCTAssertTrue(bPeers.current.isEmpty, "b should see no peers across projects")
     }
 
-    func testPresenceDoesNotLeakAcrossNamespaces() async throws {
+    func testPresenceDoesNotLeakAcrossProjects() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("iso-presence")
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: Integration.uniqueNamespace("a"))
-        let b = Integration.makeClient(url: url, name: "b", namespace: Integration.uniqueNamespace("b"))
+        let a = Integration.makeClient(url: url, name: "a", project: Integration.uniqueProject("a"))
+        let b = Integration.makeClient(url: url, name: "b", project: Integration.uniqueProject("b"))
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -65,15 +65,15 @@ final class MultiClientIntegrationTests: XCTestCase {
         try a.presence.set(AnyCodable(["status": "ready"]))
 
         let leaked = await waiter.value(timeout: 0.5)
-        XCTAssertNil(leaked, "presence must not leak across namespaces")
+        XCTAssertNil(leaked, "presence must not leak across projects")
     }
 
-    func testDataDoesNotLeakAcrossNamespaces() async throws {
+    func testDataDoesNotLeakAcrossProjects() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("iso-data")
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: Integration.uniqueNamespace("a"))
-        let b = Integration.makeClient(url: url, name: "b", namespace: Integration.uniqueNamespace("b"))
+        let a = Integration.makeClient(url: url, name: "a", project: Integration.uniqueProject("a"))
+        let b = Integration.makeClient(url: url, name: "b", project: Integration.uniqueProject("b"))
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -86,7 +86,7 @@ final class MultiClientIntegrationTests: XCTestCase {
         let aRead = try await a.get(key: "score", scope: .session)
         let bRead = try await b.get(key: "score", scope: .session)
         XCTAssertEqual(aRead.data?.value as? Int, 42)
-        // b's identically-named session in another namespace has an independent,
+        // b's identically-named session in another project has an independent,
         // empty store: the key is absent (version 0) and never sees a's value.
         XCTAssertEqual(bRead.version, 0, "b's data store must be isolated")
         XCTAssertNotEqual(bRead.data?.value as? Int, 42)
@@ -97,10 +97,10 @@ final class MultiClientIntegrationTests: XCTestCase {
     func testDifferentInstancesAreDistinct() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("inst")
-        let ns = Integration.uniqueNamespace("shared")
+        let proj = Integration.uniqueProject("shared")
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: ns)
-        let b = Integration.makeClient(url: url, name: "b", namespace: ns)
+        let a = Integration.makeClient(url: url, name: "a", project: proj)
+        let b = Integration.makeClient(url: url, name: "b", project: proj)
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -122,10 +122,10 @@ final class MultiClientIntegrationTests: XCTestCase {
     func testSameTripleMerges() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("inst-merge")
-        let ns = Integration.uniqueNamespace("shared")
+        let proj = Integration.uniqueProject("shared")
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: ns)
-        let b = Integration.makeClient(url: url, name: "b", namespace: ns)
+        let a = Integration.makeClient(url: url, name: "a", project: proj)
+        let b = Integration.makeClient(url: url, name: "b", project: proj)
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -139,16 +139,16 @@ final class MultiClientIntegrationTests: XCTestCase {
 
         let bId = b.clientId
         let merged = await waitUntil { aPeers.current.contains { $0.id == bId } }
-        XCTAssertTrue(merged, "same (namespace, name, instance) should merge")
+        XCTAssertTrue(merged, "same (project, name, instance) should merge")
     }
 
     // MARK: - Backwards compatibility
 
-    func testDefaultNamespaceAndInstanceMerge() async throws {
+    func testDefaultProjectAndInstanceMerge() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("compat")
 
-        // Clients omitting namespace and instance behave as "default"/"default".
+        // Clients omitting project and instance behave as "default"/"default".
         let a = Integration.makeClient(url: url, name: "a")
         let b = Integration.makeClient(url: url, name: "b")
         _ = try await a.connect()
@@ -162,11 +162,11 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await a.join(session: session, options: JoinOptions(create: true))
         _ = try await b.join(session: session, options: JoinOptions(create: true))
 
-        XCTAssertEqual(a.namespace, "default")
-        XCTAssertEqual(b.namespace, "default")
+        XCTAssertEqual(a.project, "default")
+        XCTAssertEqual(b.project, "default")
         let bId = b.clientId
         let merged = await waitUntil { aPeers.current.contains { $0.id == bId } }
-        XCTAssertTrue(merged, "default namespace/instance clients should merge")
+        XCTAssertTrue(merged, "default project/instance clients should merge")
     }
 
     // MARK: - Ambiguous instance
@@ -174,7 +174,7 @@ final class MultiClientIntegrationTests: XCTestCase {
     func testAmbiguousInstanceRejected() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("ambiguous")
-        let a = Integration.makeClient(url: url, name: "a", namespace: Integration.uniqueNamespace("a"))
+        let a = Integration.makeClient(url: url, name: "a", project: Integration.uniqueProject("a"))
         _ = try await a.connect()
         defer { a.disconnect() }
 
@@ -184,14 +184,14 @@ final class MultiClientIntegrationTests: XCTestCase {
             _ = try await a.join(session: session, options: JoinOptions(create: true, instance: "tuesday"))
             XCTFail("expected ambiguous instance to be rejected")
         } catch let error as StarfishError {
-            XCTAssertEqual(serverCode(of: error), "session.ambiguous_instance")
+            XCTAssertEqual(error.serverCode, "session.ambiguous_instance")
         }
     }
 
     func testRejoinSameInstanceSucceeds() async throws {
         let url = try Integration.serverURL()
         let session = Integration.uniqueSession("rejoin")
-        let a = Integration.makeClient(url: url, name: "a", namespace: Integration.uniqueNamespace("a"))
+        let a = Integration.makeClient(url: url, name: "a", project: Integration.uniqueProject("a"))
         _ = try await a.connect()
         defer { a.disconnect() }
 
@@ -202,12 +202,12 @@ final class MultiClientIntegrationTests: XCTestCase {
 
     // MARK: - Pool isolation
 
-    func testPoolMatchmakingPairsOnlyWithinNamespace() async throws {
+    func testPoolMatchmakingPairsOnlyWithinProject() async throws {
         let url = try Integration.serverURL()
         let pool = "pool-\(Integration.uniqueSession("iso"))"
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: Integration.uniqueNamespace("a"))
-        let b = Integration.makeClient(url: url, name: "b", namespace: Integration.uniqueNamespace("b"))
+        let a = Integration.makeClient(url: url, name: "a", project: Integration.uniqueProject("a"))
+        let b = Integration.makeClient(url: url, name: "b", project: Integration.uniqueProject("b"))
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -225,16 +225,16 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await b.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: pool)
 
         try await Task.sleep(nanoseconds: 800_000_000)
-        XCTAssertFalse(matched.current, "cross-namespace pools must not match")
+        XCTAssertFalse(matched.current, "cross-project pools must not match")
     }
 
-    func testPoolMatchmakingPairsWithinNamespace() async throws {
+    func testPoolMatchmakingPairsWithinProject() async throws {
         let url = try Integration.serverURL()
-        let ns = Integration.uniqueNamespace("shared")
+        let proj = Integration.uniqueProject("shared")
         let pool = "pool-\(Integration.uniqueSession("match"))"
 
-        let a = Integration.makeClient(url: url, name: "a", namespace: ns)
-        let b = Integration.makeClient(url: url, name: "b", namespace: ns)
+        let a = Integration.makeClient(url: url, name: "a", project: proj)
+        let b = Integration.makeClient(url: url, name: "b", project: proj)
         _ = try await a.connect()
         _ = try await b.connect()
         defer { a.disconnect(); b.disconnect() }
@@ -256,10 +256,4 @@ final class MultiClientIntegrationTests: XCTestCase {
         XCTAssertEqual(ma?.pool, pool)
         XCTAssertEqual(mb?.pool, pool)
     }
-}
-
-/// Extracts the server protocol error code from a StarfishError. Server errors
-/// surface as `.serverError` with the protocol code in `details["code"]`.
-private func serverCode(of error: StarfishError) -> String? {
-    (error.details?.value as? [String: Any])?["code"] as? String
 }

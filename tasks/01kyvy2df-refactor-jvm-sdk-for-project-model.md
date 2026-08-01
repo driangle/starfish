@@ -1,5 +1,6 @@
 ---
 id: "01kyvy2df"
+phase: mvp
 title: "Refactor JVM SDK for the Project model"
 status: pending
 priority: medium

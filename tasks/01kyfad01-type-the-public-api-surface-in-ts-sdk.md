@@ -1,5 +1,6 @@
 ---
 id: "01kyfad01"
+phase: mvp
 title: "Type the public API surface in TS SDK"
 status: pending
 priority: medium

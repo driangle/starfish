@@ -1,5 +1,6 @@
 ---
 id: "01kyvy26y"
+phase: mvp
 title: "Update example projects for the Project model"
 status: pending
 priority: medium

@@ -23,12 +23,12 @@ enum Integration {
     }
 
     /// Builds a test client with the standard test identity and reconnect off.
-    /// Pass `namespace` to bind the connection to an isolation namespace (§3.5);
-    /// `nil` resolves to the reserved "default" namespace.
-    static func makeClient(url: URL, name: String, namespace: String? = nil) -> StarfishClient {
+    /// Pass `project` to bind the connection to a Project isolation scope (§3.5);
+    /// `nil` resolves to the reserved "default" Project.
+    static func makeClient(url: URL, name: String, project: String? = nil) -> StarfishClient {
         StarfishClient(options: StarfishClientOptions(
             server: url,
-            namespace: namespace,
+            project: project,
             client: ClientIdentity(name: name, role: "test"),
             auth: AuthConfig(type: "none"),
             reconnect: ReconnectOptions(enabled: false)
@@ -45,12 +45,12 @@ enum Integration {
         return "swift-sdk-\(prefix)-\(ms)-\(n)"
     }
 
-    /// A namespace unlikely to collide across tests or runs against a
+    /// A Project id unlikely to collide across tests or runs against a
     /// long-lived server.
-    static func uniqueNamespace(_ prefix: String) -> String {
+    static func uniqueProject(_ prefix: String) -> String {
         let n = counter.next()
         let ms = Int(Date().timeIntervalSince1970 * 1000)
-        return "swift-ns-\(prefix)-\(ms)-\(n)"
+        return "swift-proj-\(prefix)-\(ms)-\(n)"
     }
 }
 

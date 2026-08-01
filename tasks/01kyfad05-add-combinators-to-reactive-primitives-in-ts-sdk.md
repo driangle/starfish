@@ -1,5 +1,6 @@
 ---
 id: "01kyfad05"
+phase: mvp
 title: "Add combinators to reactive primitives in TS SDK"
 status: pending
 priority: medium

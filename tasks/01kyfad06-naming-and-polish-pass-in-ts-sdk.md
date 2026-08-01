@@ -1,5 +1,6 @@
 ---
 id: "01kyfad06"
+phase: mvp
 title: "Naming and polish pass in TS SDK public API"
 status: pending
 priority: low

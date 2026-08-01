@@ -1,12 +1,14 @@
 ---
 id: "01kyvxzp7"
+phase: mvp
 title: "Refactor Swift SDK for the Project model"
-status: pending
+status: completed
 priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "swift", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-08-01
 ---
 
 # Refactor Swift SDK for the Project model
@@ -23,17 +25,17 @@ Builds on the multi-client namespace work (`[[01kyn7ars]]`) and pool matchmaking
 
 ## Tasks
 
-- [ ] Rename the connect option `namespace` → `project`; parse the `project` echo
+- [x] Rename the connect option `namespace` → `project`; parse the `project` echo
       from the welcome.
-- [ ] Add a `policy` field to the pool-enter API; keep the legacy client-config
+- [x] Add a `policy` field to the pool-enter API; keep the legacy client-config
       form for implicit / non-lockdown Projects.
-- [ ] Add a **`join(project:policy:attributes:)`** convenience that connects,
+- [x] Add a **`join(project:policy:attributes:)`** convenience that connects,
       enters the named-or-default policy, and auto-joins the matched session.
-- [ ] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
+- [x] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
       `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`.
-- [ ] Do **not** add the control-plane admin API to the client SDK; document the
+- [x] Do **not** add the control-plane admin API to the client SDK; document the
       boundary.
-- [ ] Update unit tests for the Project + policy API.
+- [x] Update unit tests for the Project + policy API.
 
 ## Acceptance Criteria
 

@@ -1,5 +1,6 @@
 ---
 id: "01kyvxzp8"
+phase: mvp
 title: "Refactor p5.js adapter for the Project model"
 status: pending
 priority: medium

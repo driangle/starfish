@@ -14,10 +14,14 @@ public final class Connection: @unchecked Sendable {
     private var receiveTask: Task<Void, Never>?
     private var intentionalClose = false
 
+    /// Project declared at handshake (spec §3.5.1); defaults to the option value
+    /// and can be overridden before `connect()` via `setProject`.
+    private var declaredProject: String?
+
     // State from server.welcome
     public private(set) var clientId: String?
-    /// Effective isolation namespace assigned by the server (spec §3.5).
-    public private(set) var namespace: String?
+    /// Effective Project assigned by the server (spec §3.5), echoed in the welcome.
+    public private(set) var project: String?
     private var resumeToken: String?
     public private(set) var heartbeatInterval: TimeInterval = 15.0
     private var serverTime: Int?
@@ -31,6 +35,13 @@ public final class Connection: @unchecked Sendable {
 
     public init(options: StarfishClientOptions) {
         self.options = options
+        self.declaredProject = options.project
+    }
+
+    /// Override the Project declared at the next handshake (spec §3.5.1). Must be
+    /// called before `connect()`; the `join(project:)` sugar uses this.
+    public func setProject(_ project: String) {
+        declaredProject = project
     }
 
     @discardableResult
@@ -136,7 +147,7 @@ public final class Connection: @unchecked Sendable {
         let welcome = try await sendAndWait(hello)
 
         clientId = welcome.payloadString("clientId")
-        namespace = welcome.payloadString("namespace") ?? namespace
+        project = welcome.payloadString("project") ?? project
         resumeToken = welcome.payloadString("resumeToken")
         if let hbInterval = welcome.payloadInt("heartbeatInterval") {
             heartbeatInterval = TimeInterval(hbInterval) / 1000.0
@@ -170,10 +181,10 @@ public final class Connection: @unchecked Sendable {
             "capabilities": AnyCodable(capabilities),
         ]
 
-        // Send the namespace only when set; the server defaults a missing
-        // namespace to "default" (spec §3.5).
-        if let namespace = options.namespace {
-            payload["namespace"] = AnyCodable(namespace)
+        // Send the project only when declared; the server defaults a missing
+        // project to the reserved "default" Project (spec §3.5).
+        if let project = declaredProject {
+            payload["project"] = AnyCodable(project)
         }
 
         if let auth = options.auth {

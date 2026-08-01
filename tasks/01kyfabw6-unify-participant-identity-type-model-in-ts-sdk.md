@@ -1,5 +1,6 @@
 ---
 id: "01kyfabw6"
+phase: mvp
 title: "Unify participant identity type model in TS SDK"
 status: pending
 priority: medium

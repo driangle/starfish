@@ -7,7 +7,7 @@ type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "jvm", "control-plane"]
 created_at: "2026-07-12"
-phase: mvp
+phase: mvp-follow-up
 ---
 
 # Implement JVM Server

@@ -82,12 +82,12 @@ for await clients in client.clients { ... }
 for await peers in client.peers { ... }     // Excludes self
 ```
 
-### Namespaces and session instances
+### Projects and session instances
 
-A **namespace** isolates your sessions and pools from everyone else's — the same
-session name in two namespaces is two different rooms. Set it once at
-construction; the effective namespace assigned by the server is on
-`client.namespace`.
+A **Project** is the isolation scope plus its declared configuration — the same
+session name in two Projects is two different rooms. Declare it once at
+construction (or at `connect`); the effective Project assigned by the server is
+on `client.project`.
 
 An **instance** lets a stable session name be reused for distinct rooms over time
 (e.g. one per event), without renaming.
@@ -95,17 +95,55 @@ An **instance** lets a stable session name be reused for distinct rooms over tim
 ```swift
 let client = StarfishClient(options: StarfishClientOptions(
     server: URL(string: "ws://localhost:8080/starfish")!,
-    namespace: "studio-42"
+    project: "studio-42"
 ))
 try await client.connect()
-print(client.namespace ?? "")   // "studio-42"
+print(client.project ?? "")   // "studio-42"
 
 // A fresh instantiation of the same room name:
 try await client.join(session: "main-stage", options: JoinOptions(instance: "2026-07-27-evening"))
 ```
 
-Both default when omitted (`"default"` namespace, `"default"` instance), so
-single-tenant apps need not set either.
+Both default when omitted (`"default"` Project, `"default"` instance), so
+single-tenant apps need not set either. A Project id that is never provisioned
+behaves like the old permissive namespace (implicit mode); a Project provisioned
+through the control-plane API carries declared matchmaking policies and optional
+lockdown.
+
+> **Provisioning lives server-side.** Declaring Projects and policies is done
+> out-of-band via the HTTP control-plane API (`/admin/projects`, spec §26),
+> guarded by a management key. That surface is intentionally **not** part of this
+> client SDK — the client only *joins* Projects and references policies by name.
+
+### Matchmaking
+
+Join a Project and let the server route you into a session — no client-side
+matchmaking. `join(project:policy:attributes:)` connects (declaring the
+Project), enters the named policy (or the Project's `default` policy when omitted),
+waits for the match, and joins the server-minted session in one call:
+
+```swift
+// One-call join: land in a session matched by the "duos" policy.
+try await client.join(project: "studio-42", policy: "duos", attributes: ["language": "en"])
+
+// Or enter a policy explicitly (e.g. to observe pool.matched$ yourself):
+try await client.enterPool(PoolPolicyEnterOptions(policy: "duos"))
+for await match in client.poolMatched {
+    try await client.join(session: match.session)
+    break
+}
+```
+
+The **ad-hoc** form — where the client names the pool and supplies its own
+config — still works in implicit and non-lockdown Projects:
+
+```swift
+try await client.enterPool(PoolEnterOptions(groupSize: 2, create: true), pool: "lobby")
+```
+
+Server-side errors surface as `StarfishError`; branch on `error.serverCode`
+against `ServerErrorCode` (e.g. `project.lockdown`, `pool.policy_not_found`,
+`pool.policy_required`).
 
 ### Topics (Pub/Sub)
 

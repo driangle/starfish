@@ -42,9 +42,9 @@ final class MockWebSocketTransport: WebSocketTransport, @unchecked Sendable {
                 "heartbeatInterval": AnyCodable(15000),
                 "serverTime": AnyCodable(Int(Date().timeIntervalSince1970 * 1000)),
             ]
-            // Echo the declared namespace, mirroring the real server (spec §3.5).
-            if let namespace = frame.payloadString("namespace") {
-                welcomePayload["namespace"] = AnyCodable(namespace)
+            // Echo the declared project, mirroring the real server (spec §3.5).
+            if let project = frame.payloadString("project") {
+                welcomePayload["project"] = AnyCodable(project)
             }
             let response = StarfishFrame(
                 header: StarfishHeader(

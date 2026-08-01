@@ -1,6 +1,7 @@
 ---
 title: "Evaluate public API of TouchDesigner adapter for professional conventions"
 id: "01kxnr7vh"
+phase: mvp
 status: pending
 priority: medium
 type: chore
