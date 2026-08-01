@@ -1,6 +1,7 @@
 ---
 title: "Matter bridge client for IoT device integration"
 id: "01kxterhc"
+phase: mvp-follow-up
 status: pending
 priority: low
 type: feature

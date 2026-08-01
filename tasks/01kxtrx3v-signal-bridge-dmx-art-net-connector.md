@@ -1,6 +1,7 @@
 ---
 title: "Signal bridge: DMX/Art-Net connector"
 id: "01kxtrx3v"
+phase: mvp-follow-up
 status: pending
 priority: low
 type: feature

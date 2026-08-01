@@ -1,6 +1,7 @@
 ---
 title: "Add signal bridge CLI for proxying external sources (MIDI, OSC, MQTT, DMX/Art-Net, Serial) into starfish topics"
 id: "01kxfmdyt"
+phase: mvp-follow-up
 status: pending
 priority: medium
 type: feature

@@ -1,5 +1,6 @@
 ---
 id: "01kxfzfrx"
+phase: mvp-follow-up
 title: "Add Linux WebSocket support to Swift SDK"
 status: pending
 priority: low

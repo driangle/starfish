@@ -1,6 +1,7 @@
 ---
 title: "Signal bridge: Serial connector"
 id: "01kxtrxas"
+phase: mvp-follow-up
 status: pending
 priority: low
 type: feature

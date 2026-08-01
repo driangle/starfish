@@ -1,6 +1,7 @@
 ---
 title: "Signal bridge: MQTT connector"
 id: "01kxtrwyy"
+phase: mvp-follow-up
 status: pending
 priority: low
 type: feature

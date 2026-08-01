@@ -1,6 +1,7 @@
 ---
 title: "Add MIDI 2.0 (UMP) support to the MIDI bridge connector"
 id: "01kyx173c"
+phase: mvp-follow-up
 status: pending
 priority: medium
 type: feature
