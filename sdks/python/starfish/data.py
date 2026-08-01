@@ -45,9 +45,12 @@ class DataResult:
 
 
 class ConflictError(Exception):
-    def __init__(self, message: str, current_version: int) -> None:
+    def __init__(self, message: str, current_version: int, current_data: Any = None) -> None:
         super().__init__(message)
+        # The server's authoritative version. Retry save() with this as expected_version.
         self.current_version = current_version
+        # The server's current value, so a retry can be built without an extra get.
+        self.current_data = current_data
 
 
 class Data:
@@ -113,9 +116,13 @@ class Data:
 
         if resp_payload.get("status") == "error":
             err = resp_payload.get("error", {})
-            if err.get("code") == "conflict":
-                current_version = (err.get("details") or {}).get("currentVersion", 0)
-                raise ConflictError(err.get("message", "Version conflict"), current_version)
+            if err.get("code") == "data.conflict":
+                details = resp_payload.get("details") or {}
+                raise ConflictError(
+                    err.get("message", "Version conflict"),
+                    details.get("actualVersion", 0),
+                    details.get("currentData"),
+                )
             raise RuntimeError(f"Data save error: {err.get('message', 'Unknown error')}")
 
         return DataResult(

@@ -99,11 +99,16 @@ class TestDataSave:
             payload={
                 "status": "error",
                 "error": {
-                    "code": "conflict",
+                    "code": "data.conflict",
                     "resource": "data",
-                    "message": "Version conflict",
-                    "retry": False,
-                    "details": {"currentVersion": 3},
+                    "message": "Version mismatch.",
+                    "retry": True,
+                },
+                "details": {
+                    "key": "k",
+                    "expectedVersion": 1,
+                    "actualVersion": 5,
+                    "currentData": 47,
                 },
             },
         )
@@ -116,7 +121,36 @@ class TestDataSave:
                 SaveOptions(key="k", scope="session", op="replace", data="x", expected_version=1)
             )
 
-        assert exc_info.value.current_version == 3
+        assert exc_info.value.current_version == 5
+        assert exc_info.value.current_data == 47
+
+    @pytest.mark.asyncio
+    async def test_save_non_conflict_error_raises_runtime_error(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(
+                id="resp_1",
+                resource="data",
+                method="save",
+                kind="response",
+            ),
+            payload={
+                "status": "error",
+                "error": {
+                    "code": "data.forbidden",
+                    "resource": "data",
+                    "message": "Not allowed.",
+                },
+            },
+        )
+
+        session = make_session(conn)
+        data = Data(conn, session)
+
+        with pytest.raises(RuntimeError, match="Not allowed."):
+            await data.save(
+                SaveOptions(key="k", scope="session", op="replace", data="x", expected_version=1)
+            )
 
     @pytest.mark.asyncio
     async def test_save_raises_when_not_in_session(self):

@@ -1,12 +1,13 @@
 ---
 id: "76524"
 title: "Python SDK: data-save conflict handling is dead code (wrong error code and details field)"
-status: pending
+status: completed
 dependencies: []
 tags: ["bug"]
 sync_source: github
 external_id: "2"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary
