@@ -21,7 +21,7 @@ The implementation should follow the same patterns established in the existing h
 
 ## Tasks
 
-- [x] Add pool error codes to `errors.go`: `pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.already_matched`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`
+- [x] Add pool error codes to `errors.go`: `pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group` (`pool.already_matched` was dropped as unreachable — matched members are removed from the pool synchronously, so a re-claim returns `pool.not_member`)
 - [x] Create `pool.go` with the `Pool` struct, `PoolMember` struct, and pool-level methods (create, add/remove members, FIFO auto-match, filter evaluation, claim tracking, match execution, broadcast helpers)
 - [x] Add pool registry to `Server` in `server.go` (`pools map[string]*Pool`) with `GetPool`, `GetOrCreatePool`, `RemovePool` methods
 - [x] Add pool membership tracking to `Client` in `client.go` (`pools map[string]bool`) so memberships survive resume

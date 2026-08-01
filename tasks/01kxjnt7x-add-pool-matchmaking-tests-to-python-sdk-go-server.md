@@ -65,7 +65,7 @@ Add pool matchmaking test coverage to the existing Python SDK × Go server integ
 ## Acceptance Criteria
 
 - All five pool modes have at least one happy-path test passing against the Go server.
-- All seven pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.already_matched`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are covered by at least one test each.
+- All six pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are covered by at least one test each. (`pool.already_matched` is intentionally absent: matched members are removed from the pool synchronously, so a re-claim returns `pool.not_member` — no server emits `already_matched`.)
 - Auto-mode member invisibility is verified.
 - Claim-based mode member visibility is verified (`pool_members` observable updates and `pool.member.left` fires with the correct reason).
 - Delegated mode member events are visible only to the matchmaker-role client.

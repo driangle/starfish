@@ -61,7 +61,10 @@ start_typescript() {
   echo "Building TypeScript server..."
   (cd "$ROOT_DIR/servers/typescript" && npm install --silent 2>/dev/null && npm run build)
   echo "Starting TypeScript server on port $port..."
-  node "$ROOT_DIR/servers/typescript/dist/main.js" --port "$port" &
+  # Expose the control-plane API (§26) so policy-based pool tests can provision
+  # Projects; STARFISH_MGMT_KEY lets the test suite authenticate to it.
+  export STARFISH_MGMT_KEY="integration-test-mgmt-key"
+  node "$ROOT_DIR/servers/typescript/dist/main.js" --port "$port" --mgmt-key "$STARFISH_MGMT_KEY" &
   SERVER_PID=$!
   wait_for_server "$port"
 }

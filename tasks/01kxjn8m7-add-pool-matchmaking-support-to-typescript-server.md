@@ -45,7 +45,6 @@ The existing server at `servers/typescript/src/` follows a handler-per-feature p
   - `ERR_POOL_NOT_FOUND = "pool.not_found"`
   - `ERR_POOL_NOT_MEMBER = "pool.not_member"`
   - `ERR_POOL_TARGET_NOT_FOUND = "pool.target_not_found"`
-  - `ERR_POOL_ALREADY_MATCHED = "pool.already_matched"`
   - `ERR_POOL_MODE_MISMATCH = "pool.mode_mismatch"`
   - `ERR_POOL_ROLE_REQUIRED = "pool.role_required"`
   - `ERR_POOL_INVALID_GROUP = "pool.invalid_group"`
@@ -133,6 +132,6 @@ The existing server at `servers/typescript/src/` follows a handler-per-feature p
 - `pool.assign` validates group sizes match `groupSize`; invalid groups return `pool.invalid_group`
 - `pool.matched` is sent to every matched member with the server-generated session name and peer list; the session is not auto-joined
 - Pool is destroyed when the last member (including matchmakers) leaves
-- All new pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.already_matched`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are defined in `errors.ts` and returned correctly
+- All new pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are defined in `errors.ts` and returned correctly (`pool.already_matched` was dropped as unreachable — matched members are removed from the pool synchronously, so a re-claim returns `pool.not_member`)
 - All handler files follow the single-responsibility pattern matching existing handlers (`handler_topic.ts`, `handler_rtc.ts`, etc.)
 - Tests cover happy paths for all five modes and all error paths listed above

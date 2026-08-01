@@ -73,7 +73,7 @@ Add pool matchmaking coverage to the low-level protocol integration test suite a
 ## Acceptance Criteria
 
 - All five pool modes have at least one passing test at the raw-frame protocol level against the TypeScript server.
-- All seven pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.already_matched`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are exercised by dedicated error-path tests.
+- All six pool error codes (`pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`) are exercised by dedicated error-path tests. (`pool.already_matched` was removed as unreachable — see the resolved follow-up note below.)
 - Member visibility rules are verified at frame level: auto mode emits no `pool.member.joined`, claim-based modes broadcast to all members, delegated mode sends events to matchmaker only.
 - Pool lifecycle (destroyed when last member leaves) is verified by a `pool.not_found` response to a subsequent `create: false` entry.
 - All new frame-builder helpers are added to `tests/integration/src/helpers/frames.ts` (not duplicated inline in the test file).

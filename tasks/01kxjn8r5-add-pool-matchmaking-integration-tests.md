@@ -90,7 +90,7 @@ A `uniquePool()` helper should be added to `setup.ts` (same pattern as `uniqueSe
 - [x] Entering a pool that does not exist with `create: false` returns `pool.not_found`
 - [x] A pool is created on the first `pool.enter` with `create: true`
 - [x] When the last member leaves, the pool is destroyed; a subsequent `pool.enter` with `create: false` returns `pool.not_found`
-- [x] A member that has already been matched receives `pool.already_matched` if they somehow attempt to claim again (or the server silently ignores the second attempt gracefully)
+- [x] A member that has already been matched receives `pool.not_member` if they attempt to claim again (matched members are removed from the pool synchronously, so there is no `already_matched` state)
 
 ### Member events
 
@@ -108,7 +108,7 @@ A `uniquePool()` helper should be added to `setup.ts` (same pattern as `uniqueSe
 
 - `tests/integration/src/pool.test.ts` exists and all test cases listed above are implemented
 - All five matching modes (`auto`, `claim`, `mutual`, `propose`, `delegated`) have at least one positive-path test
-- All six error codes from protocol spec section 7 are covered by at least one test: `pool.not_found`, `pool.target_not_found`, `pool.already_matched`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`
+- All six error codes from protocol spec section 7 are covered by at least one test: `pool.not_found`, `pool.not_member`, `pool.target_not_found`, `pool.mode_mismatch`, `pool.role_required`, `pool.invalid_group`
 - `pool.matched` payload is asserted to include `pool`, `session` (a non-empty string), and `peers` (array with correct client IDs)
 - Tests clean up all clients in `afterEach` (same pattern as other test files)
 - Tests pass against both the Go server (`01kxjn8kw`) and the TypeScript server (`01kxjn8m7`)
