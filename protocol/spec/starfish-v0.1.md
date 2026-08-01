@@ -521,7 +521,7 @@ type StarfishFrame = {
 }
 
 type StarfishHeader = {
-  v?: 2
+  v?: 1
   id: string
   resource: string
   method: string
@@ -3170,6 +3170,16 @@ of this specification.
 ## 29. Versioning
 
 The protocol version is the `v` field in the header. Current version: `1`.
+
+**Two independent numbering schemes.** Do not conflate the *document version*
+with the *wire version*. This document is `starfish-v0.1.md` — a `major.minor`
+label for the specification text itself, revised as prose is clarified and
+additive features land (see *Minor revisions* below). The **wire version** is
+the integer `v` field on the header (and the `versions`/`version` fields
+negotiated at handshake); its current value is `1`. The two advance
+independently: the spec document may move from v0.1 to v0.2, v0.3, … while the
+wire version stays `1`, and the wire version only increments on a breaking
+protocol change.
 
 Version negotiation occurs during the handshake. The client sends `versions`
 (an array of supported versions, highest first) in the hello payload. The

@@ -1,12 +1,13 @@
 ---
 id: "76505"
 title: "Spec defect: envelope type declares `v?: 2` but the protocol version is `1`"
-status: pending
+status: completed
 dependencies: []
 tags: []
 sync_source: github
 external_id: "21"
 phase: critical-feedback
+completed_at: 2026-08-01
 ---
 
 ## Problem
