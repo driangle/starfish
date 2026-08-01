@@ -1,5 +1,13 @@
 import { StarfishClient, type StarfishFrame, type Unsubscribe } from "@driangle/starfish-client";
-import type { StarfishP5Options, PeerPresence, PoolOptions, PoolMatchCallback } from "./types.js";
+import type {
+  StarfishP5Options,
+  PeerPresence,
+  PoolOptions,
+  PolicyPoolOptions,
+  PoolMatchCallback,
+} from "./types.js";
+import { connectAndJoin } from "./connect.js";
+import { toPeers } from "./peers.js";
 import { hookRemove } from "./p5-lifecycle.js";
 import { StarfishMedia } from "./media.js";
 import { resolveRtcOptions } from "./rtc-options.js";
@@ -31,6 +39,7 @@ export class StarfishP5 {
     const rtc = resolveRtcOptions(options.media);
     this.client = new StarfishClient({
       server: options.url,
+      project: options.project,
       client: { name: options.name, meta: options.meta },
       auth: options.auth,
       reconnect: options.reconnect,
@@ -57,16 +66,16 @@ export class StarfishP5 {
 
     this.subscriptions.push(
       this.client.presence$.subscribe((presenceMap) => {
-        this._peers = StarfishP5.toPeers(presenceMap, this.client.clientId);
+        this._peers = toPeers(presenceMap, this.client.clientId);
       }),
     );
 
     hookRemove(options.p5, () => this.stop());
   }
 
+  /** Connect and land in a session — by named `session` or Project `policy`. */
   async start(): Promise<void> {
-    await this.client.connect();
-    await this.client.join(this.options.session);
+    await connectAndJoin(this.client, this.options);
     this.shared.start();
 
     for (const { topic, cb } of this.pendingSubscriptions) {
@@ -152,8 +161,22 @@ export class StarfishP5 {
     this.shared.watch(key, cb);
   }
 
+  /** Legacy ad-hoc pool entry (implicit / non-lockdown Projects). See {@link PoolOptions}. */
   async joinPool(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
     await this.pools.join(pool, options, onMatch);
+  }
+
+  /**
+   * Policy-based pool entry: match through a declared policy and receive the
+   * match via `onMatch`. Unlike a policy-based `start()`, this does not auto-join
+   * the matched session. Leave with `leavePool(policy)`. See {@link PolicyPoolOptions}.
+   */
+  async joinPolicy(
+    policy: string,
+    options: PolicyPoolOptions,
+    onMatch: PoolMatchCallback,
+  ): Promise<void> {
+    await this.pools.joinByPolicy(policy, options, onMatch);
   }
 
   async leavePool(pool: string): Promise<void> {
@@ -166,18 +189,5 @@ export class StarfishP5 {
 
   broadcast(payload: any): void {
     this.client.broadcast(payload);
-  }
-
-  private static toPeers(presenceMap: Map<string, any>, selfId: string | null): PeerPresence[] {
-    const peers: PeerPresence[] = [];
-    for (const [id, data] of presenceMap) {
-      if (id === selfId) continue;
-      peers.push({
-        id,
-        name: data?.name,
-        presence: data ?? {},
-      });
-    }
-    return peers;
   }
 }

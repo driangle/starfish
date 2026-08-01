@@ -33,6 +33,43 @@ describe("StarfishP5", () => {
 
       expect(mockClient.subscribe).toHaveBeenCalledWith("chat");
     });
+
+    it("joins via a policy when session is omitted and a project is set", async () => {
+      const policySf = new StarfishP5({
+        url: "ws://test",
+        project: "studio-42",
+        policy: "duos",
+        attributes: { language: "en" },
+      });
+      (policySf as any).client = mockClient;
+
+      await policySf.start();
+
+      expect(mockClient.joinProject).toHaveBeenCalledWith("studio-42", {
+        policy: "duos",
+        attributes: { language: "en" },
+      });
+      expect(mockClient.join).not.toHaveBeenCalled();
+    });
+
+    it("uses the Project's default policy when neither policy nor session is set", async () => {
+      const defaultSf = new StarfishP5({ url: "ws://test", project: "studio-42" });
+      (defaultSf as any).client = mockClient;
+
+      await defaultSf.start();
+
+      expect(mockClient.joinProject).toHaveBeenCalledWith("studio-42", {
+        policy: undefined,
+        attributes: undefined,
+      });
+    });
+
+    it("throws when neither a session nor a project is configured", async () => {
+      const badSf = new StarfishP5({ url: "ws://test" });
+      (badSf as any).client = mockClient;
+
+      await expect(badSf.start()).rejects.toThrow(/session.*or.*project/i);
+    });
   });
 
   describe("stop", () => {

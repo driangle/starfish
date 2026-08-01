@@ -8,7 +8,14 @@ export type {
   PresenceOptions,
   P5Instance,
   PoolOptions,
+  PolicyPoolOptions,
   PoolMatchCallback,
   MediaOptions,
   RemoteVideo,
 } from "./types.js";
+
+// Re-export the SDK's error type + codes so sketch authors can catch and branch
+// on server errors (e.g. `project.lockdown`, `pool.policy_required`) without
+// importing the client package directly.
+export { StarfishError } from "@driangle/starfish-client";
+export type { ServerErrorCode } from "@driangle/starfish-client";

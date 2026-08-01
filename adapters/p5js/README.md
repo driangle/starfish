@@ -53,7 +53,10 @@ function draw() {
 ```typescript
 starfishP5({
   url: string;                // WebSocket server URL
-  session: string;            // Session to join
+  project?: string;           // Project to connect to (default: implicit "default")
+  session?: string;           // Join this named session directly
+  policy?: string;            // OR be matched into a session via this declared policy
+  attributes?: Record<string, unknown>;  // Matchmaking attributes for policy join
   p5?: P5Instance;            // p5 instance — enables automatic cleanup on sketch removal
   name?: string;              // Display name (included in presence data)
   meta?: Record<string, unknown>;  // Custom metadata (included in presence data)
@@ -65,6 +68,10 @@ starfishP5({
   media?: boolean | MediaOptions;           // Enable WebRTC media sharing (see below)
 });
 ```
+
+Provide **either** a `session` (join a named session directly) **or** a
+`project` (be matched into a session by a policy — see
+[Projects & Matchmaking](#projects--matchmaking)). Omitting both throws.
 
 ## API
 
@@ -193,6 +200,78 @@ sf.media.onRemoteVideoEnded((rv) => console.log("left:", rv.peerId));
 Each `RemoteVideo` is `{ peerId, topic, stream, element, video }`, where
 `element` is a `p5.MediaElement` you can pass straight to `image()`. Videos are
 removed automatically when a stream stops or a peer leaves.
+
+## Projects & Matchmaking
+
+A **Project** is the isolation scope your sketch connects to. Leave `project`
+unset (or use `"default"`) for zero-config local dev — an _implicit_ Project that
+behaves permissively, exactly as before. A Project provisioned server-side
+through the control-plane API is _declared_: it owns **matchmaking policies** and
+may be locked down so clients can only use those policies.
+
+### Join a Project via a policy
+
+Instead of naming a session, declare a `project` and a `policy`. The server
+matches your sketch into a session per the policy and the adapter auto-joins it —
+**no client-side matchmaking**:
+
+```javascript
+sf = starfishP5({
+  url: "ws://localhost:8080/starfish",
+  project: "studio-42",
+  policy: "duos", // a declared matchmaking policy; omit to use the Project's default
+  attributes: { language: "en" }, // optional matchmaking hints
+});
+
+sf.start(); // connects → matched → lands in a session
+```
+
+### Pools (advanced)
+
+For sketches that drive session membership themselves, enter a pool and handle
+the match manually. Two forms:
+
+```javascript
+// Policy-based — reference a declared policy by name (works in declared/lockdown
+// Projects). The policy owns mode/groupSize/filter server-side.
+await sf.joinPolicy("duos", { attributes: { skill: 5 } }, (match) => {
+  console.log("matched into", match.session, "with", match.peers);
+  sf.client.join(match.session); // you decide when to join
+});
+
+// Legacy ad-hoc — name the pool and supply config. Only works in implicit /
+// non-lockdown Projects; a locked-down Project rejects it with `project.lockdown`.
+await sf.joinPool("lobby", { groupSize: 2, mode: "auto" }, (match) => {
+  console.log("matched:", match.session);
+});
+
+// Leave either kind by its name (the policy name doubles as the pool name).
+await sf.leavePool("duos");
+```
+
+## Errors
+
+Server errors surface as `StarfishError`, re-exported for convenience. Branch on
+`err.code` to react to Project/policy conditions:
+
+```javascript
+import { StarfishError } from "@driangle/starfish-p5";
+
+try {
+  await sf.start();
+} catch (err) {
+  if (err instanceof StarfishError) {
+    switch (err.code) {
+      case "project.forbidden": // Project not granted to this client
+      case "project.not_found": // referenced Project does not exist
+      case "project.lockdown": // ad-hoc create attempted in a locked-down Project
+      case "pool.policy_not_found": // named policy is not declared
+      case "pool.policy_required": // no policy named and the Project has no default
+        console.error(err.code, err.message);
+    }
+  }
+}
+```
 
 ## Examples
 
