@@ -2,12 +2,13 @@
 title: "Evaluate public API of Go SDK for professional conventions"
 id: "01kxnr7r4"
 phase: mvp
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["api-review", "golang", "sdk"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst3n"]
+completed_at: 2026-08-01
 ---
 
 # Evaluate public API of Go SDK for professional conventions
@@ -18,15 +19,15 @@ Review all exported types, functions, and interfaces of the Go SDK (`sdks/golang
 
 ## Tasks
 
-- [ ] Inventory all exported symbols (types, functions, interfaces, constants)
-- [ ] Check naming conventions: Go idioms (MixedCaps, acronyms), consistency
-- [ ] Review function signatures: receiver types, option patterns, return values
-- [ ] Evaluate interface design: small interfaces, consumer-defined where appropriate
-- [ ] Check error handling: error wrapping, sentinel errors, descriptive messages
-- [ ] Review package structure: package naming, avoiding stutter (e.g., `pkg.PkgThing`)
-- [ ] Assess API surface area: is anything exported that should be unexported?
-- [ ] Check documentation: GoDoc comments on all exported symbols
-- [ ] Create a summary of findings with recommended changes
+- [x] Inventory all exported symbols (types, functions, interfaces, constants)
+- [x] Check naming conventions: Go idioms (MixedCaps, acronyms), consistency
+- [x] Review function signatures: receiver types, option patterns, return values
+- [x] Evaluate interface design: small interfaces, consumer-defined where appropriate
+- [x] Check error handling: error wrapping, sentinel errors, descriptive messages
+- [x] Review package structure: package naming, avoiding stutter (e.g., `pkg.PkgThing`)
+- [x] Assess API surface area: is anything exported that should be unexported?
+- [x] Check documentation: GoDoc comments on all exported symbols
+- [x] Create a summary of findings with recommended changes
 
 ## Acceptance Criteria
 
