@@ -83,6 +83,42 @@ Use `preferTransport` in delivery options to control routing:
 
 When `fallback: true` (default), messages intended for RTC are sent over WebSocket if no RTC connection exists to the target peer. This lets you use `preferTransport: "rtc"` without worrying about connection state.
 
+### Production TURN
+
+The STUN-only `iceServers` config in the example above works on open networks, but restrictive NATs and firewalls — common on venue, corporate, museum, and mobile carrier networks — block direct peer-to-peer connectivity. Production apps should add a **TURN relay** (with credentials) so RTC can still establish:
+
+```typescript
+const client = new StarfishClient({
+  server: "ws://localhost:4000",
+  rtc: {
+    factory: RTCPeerConnection,
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      {
+        urls: ["turn:turn.example.com:3478", "turns:turn.example.com:5349"],
+        username: "1783440000:client-abc",
+        credential: "9f2a1b3c4d5e6f70",
+      },
+    ],
+  },
+});
+```
+
+Servers can also advertise `iceServers` (including short-lived TURN credentials) in the connection welcome. Without a reachable relay, RTC won't establish and messages fall back to WebSocket as described above — correct, but without the low-latency path. See §13.2 "Production ICE/TURN" in `protocol/spec/starfish-v0.1.md`.
+
+### Mesh peer-count limits
+
+The RTC data mesh is **per-peer fan-out**: sending to K peers is K separate sends, so a session of N peers costs O(N²) traffic — most of it from high-frequency lanes like cursors and pose. The mesh suits small groups; for broadcast or high-fan-out topics beyond ~16 peers, route that traffic over WebSocket (`preferTransport: "ws"`), which the server fans out cheaply:
+
+```typescript
+// Large session: broadcast over WS, keep only targeted low-latency data on RTC
+client.publish("room-state", state, {
+  delivery: { preferTransport: "ws", reliability: "reliable" },
+});
+```
+
+The 16-peer figure is an advisory warning threshold, **not an enforced limit** — the SDK keeps working past it. See §13.3 "Data Mesh Scaling Boundary" in `protocol/spec/starfish-v0.1.md`.
+
 ## Variations
 
 ### Auto-connect to all peers

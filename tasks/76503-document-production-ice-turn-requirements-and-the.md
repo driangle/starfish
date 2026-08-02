@@ -1,12 +1,13 @@
 ---
 id: "76503"
 title: "Document production ICE/TURN requirements and the mesh peer-count boundary (data plane)"
-status: pending
+status: completed
 dependencies: []
 tags: []
 sync_source: github
 external_id: "23"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Problem

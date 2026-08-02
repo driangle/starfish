@@ -169,6 +169,10 @@ connection is bound to. It echoes the client's requested Project, unless the
 server (or its authenticator) assigned a different one. See
 [3.5 Projects](#35-projects).
 
+The `rtc.iceServers` array shown above is minimal (STUN only). Production
+deployments also need a TURN relay, whose credentials flow through this same
+field. See [13.2 Production ICE/TURN](#132-production-iceturn).
+
 The optional `media` capability block advertises realtime media-plane support
 and is additive. See [18.5 Server Media Capability](#185-server-media-capability--welcomemedia).
 A server that omits it is assumed to support the mesh phase (signaling relay is
@@ -1951,6 +1955,63 @@ WebRTC is optional and always coordinated through WebSocket signaling.
 - Direct delivery
 - Optional low-latency topic fanout
 - Peer health checks
+
+### 13.2 Production ICE/TURN
+
+The `welcome.rtc.iceServers` example in §3.1 lists only a STUN server. STUN is
+enough on open networks, but **production deployments need a TURN relay.** Venue,
+gallery, museum, corporate, and mobile carrier networks routinely block direct
+peer-to-peer connectivity; when they do, STUN-only ICE finds no working candidate
+pair and the RTC peer connection never establishes.
+
+TURN credentials flow through the same `welcome.rtc.iceServers` field. Each entry
+may carry `urls`, and — for TURN — a `username` and `credential`:
+
+```json
+"rtc": {
+  "iceServers": [
+    { "urls": "stun:stun.l.google.com:19302" },
+    {
+      "urls": ["turn:turn.example.com:3478", "turns:turn.example.com:5349"],
+      "username": "1783440000:client_a7f3",
+      "credential": "9f2a1b3c4d5e6f70"
+    }
+  ]
+}
+```
+
+Servers SHOULD issue short-lived, per-connection TURN credentials in the welcome
+rather than embedding long-lived shared secrets in clients.
+
+**When no relay is reachable**, ICE fails and the peer connection does not
+establish (§14.6, `reason: "ice_failed"`). Delivery then falls back to WebSocket
+per §16.2 (when `fallback: true`, the default) — the message still arrives, but
+the low-latency RTC path is silently lost. Because this fallback is silent,
+production servers SHOULD advertise TURN so it is the exception, not the norm.
+The media plane has the same requirement, tracked in §18.7.
+
+### 13.3 Data Mesh Scaling Boundary
+
+The RTC data mesh has a scaling boundary that mirrors the media plane's (§18.7):
+
+- **The mesh has no server-side fan-out.** Sending to *K* peers over RTC is *K*
+  separate sends from the publisher; across a session of *N* peers this is
+  *O(N²)* traffic, dominated by the high-frequency unreliable lanes (cursor,
+  pose, sensor streams on `starfish.stream`).
+- **Unlike media, the data plane has a cheap server-routed escape hatch today.**
+  Plain WebSocket delivery fans out server-side (§8), so the remedy for "too many
+  peers" is simply routing broadcast and topic traffic over WS instead of the RTC
+  mesh — the default `auto` routing already does this for `session/broadcast`
+  (§16.3). Media has no equivalent until an SFU exists (§18.7); a future
+  server-routed low-latency transport (WebTransport) would give the data plane
+  one for latency-sensitive traffic too.
+- **Documented SDK warning threshold.** An SDK SHOULD warn when a session's RTC
+  data mesh grows beyond a **soft threshold — recommended default 16 peers,
+  configurable** — advising the application to route broadcast/topic traffic over
+  a server-routed transport rather than the mesh. This threshold is **advisory
+  only: there is no hard cap.** An SDK MUST NOT refuse to open additional peer
+  connections, reject peers, or otherwise change behavior once the threshold is
+  crossed — it only emits a warning.
 
 ---
 
