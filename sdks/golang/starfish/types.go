@@ -67,7 +67,9 @@ const (
 type Reliability string
 
 const (
-	// ReliabilityReliable requests that the message should arrive.
+	// ReliabilityReliable requests in-order delivery over the connection's
+	// reliable lane. It is connection-scoped: frames in flight during a
+	// reconnect may be lost and are not retransmitted (spec §5.3).
 	ReliabilityReliable Reliability = "reliable"
 	// ReliabilityUnreliable allows the message to be dropped.
 	ReliabilityUnreliable Reliability = "unreliable"

@@ -212,7 +212,9 @@ public enum ConnectionState: String, Sendable {
 /// Delivery reliability for a message (spec §14). `latest` keeps only the most
 /// recent value, dropping superseded ones.
 public enum Reliability: String, Sendable, Codable {
-    /// Guaranteed, retransmitted delivery.
+    /// In-order delivery over the connection's reliable lane. Connection-scoped:
+    /// frames in flight during a reconnect may be lost, and are not retransmitted
+    /// (spec §5.3).
     case reliable
     /// Best-effort; may be dropped.
     case unreliable

@@ -10,6 +10,11 @@ enum class ConnectionState { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING }
 
 @Serializable
 enum class Reliability {
+    /**
+     * In-order delivery over the connection's reliable lane. Connection-scoped:
+     * frames in flight during a reconnect may be lost and are not retransmitted
+     * (spec §5.3).
+     */
     @SerialName("reliable")
     RELIABLE,
 

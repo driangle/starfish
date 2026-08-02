@@ -59,6 +59,12 @@ export class StarfishError extends Error {
 }
 
 export interface DeliveryOptions {
+  /**
+   * `"reliable"` (default): in-order delivery over the connection's reliable
+   * lane — connection-scoped, so frames in flight during a reconnect may be lost
+   * and are not retransmitted (spec §5.3). `"unreliable"`: may be dropped.
+   * `"latest"`: only the newest value matters; intermediate values may be conflated.
+   */
   reliability?: "reliable" | "unreliable" | "latest";
   ordering?: "ordered" | "unordered";
   preferTransport?: "ws" | "rtc" | "auto";

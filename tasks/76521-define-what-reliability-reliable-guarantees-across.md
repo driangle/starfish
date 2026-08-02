@@ -1,13 +1,32 @@
 ---
 id: "76521"
 title: "Define what `reliability: \"reliable\"` guarantees across a reconnect"
-status: pending
+status: completed
 dependencies: []
 tags: ["enhancement"]
 sync_source: github
 external_id: "5"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
+
+## Resolution
+
+Resolved via **Option 2 (document the boundary)** — the MVP-critical slice:
+
+- Spec: added §5.3 "Reliability Boundary (Reconnect)" stating `reliable` is
+  connection-scoped with no sequence numbers / retransmission / replay window,
+  and that resume (§3.3) restores identity+subscriptions but does not replay
+  in-flight frames. Added a clarifying note to §19 that `requireAck` is an
+  end-to-end signal, not a reliability mechanism.
+- SDKs: corrected the `Reliability`/`DeliveryOptions` docstrings in all five
+  SDKs (Swift, Go, JVM, TypeScript, Python) to state the connection-scoped
+  boundary. Swift previously claimed "Guaranteed, retransmitted delivery,"
+  which was inaccurate — no retransmission exists.
+
+**Option 1 (build a transport-level replay/ARQ window so `reliable` survives a
+reconnect)** was deferred to follow-up task `01kz1svcx`.
+
 
 ## Summary
 

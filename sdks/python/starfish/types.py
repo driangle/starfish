@@ -66,6 +66,13 @@ class StarfishError:
 
 @dataclass
 class DeliveryOptions:
+    """Per-message delivery hints (spec §5).
+
+    ``reliability="reliable"`` (the default) is connection-scoped: it gives
+    in-order delivery over the connection's reliable lane, but frames in flight
+    during a reconnect may be lost and are not retransmitted (spec §5.3).
+    """
+
     reliability: Literal["reliable", "unreliable", "latest"] | None = None
     ordering: Literal["ordered", "unordered"] | None = None
     prefer_transport: Literal["ws", "rtc", "auto"] | None = None

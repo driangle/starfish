@@ -714,6 +714,33 @@ the two compose.
 All delivery values are **hints**, not guarantees. Implementations SHOULD honor
 them on a best-effort basis.
 
+### 5.3 Reliability Boundary (Reconnect)
+
+`reliability: "reliable"` is **connection-scoped**. Within a single live
+connection it means the underlying transport — the WebSocket, or an ordered and
+reliable RTC data channel ([15.1](#151-control-channel)) — preserves order and
+delivers the frames the connection accepts. The protocol defines **no sequence
+numbers, retransmission buffer, or replay window** above that transport.
+
+Consequently, `reliable` does **not** survive a reconnect. Frames in flight when
+a connection drops — sent but not yet delivered — MAY be lost. Resume
+([3.3](#33-reconnection)) restores the client's identity, Project binding,
+session/pool memberships, and subscriptions; it does **not** renumber, detect
+gaps in, or replay application frames that were in flight during the outage.
+
+`requireAck` ([19](#19-acknowledgements)) does not change this: it is an
+end-to-end application signal that reports receipt of a specific frame. It has no
+gap detection and triggers no retransmission, so it does not make delivery
+reliable across a reconnect — it only tells the sender whether that one frame was
+received.
+
+An application that needs gap-free continuity across a reconnect must recover at
+the application layer today — e.g. re-read current state from retained values
+([8.4](#84-retained-messages)) or the join snapshot ([6.5](#65-join-snapshot)),
+or carry its own application-level sequence numbers. A transport-level replay/ARQ
+window that would make `reliable` survive a reconnect is a candidate future
+addition, not part of this revision.
+
 ---
 
 ## 6. Sessions
@@ -2868,6 +2895,11 @@ Media inherits session authorization and extends the RTC rules of §25:
 ## 19. Acknowledgements
 
 Any frame may request acknowledgement via `header.delivery.requireAck: true`.
+
+Acknowledgement is an **end-to-end application signal**: the receiver reports that
+it got a specific frame. It is not a reliability mechanism — there is no gap
+detection and no retransmission — and it does not extend `reliability: "reliable"`
+across a reconnect. See the reliability boundary in [5.3](#53-reliability-boundary-reconnect).
 
 Request:
 
