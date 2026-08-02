@@ -3,7 +3,13 @@ from __future__ import annotations
 import pytest
 
 from starfish.topics import Topics
-from starfish.types import DeliveryOptions, HeaderOptions, StarfishFrame, StarfishHeader
+from starfish.types import (
+    DeliveryOptions,
+    HeaderOptions,
+    PublishOptions,
+    StarfishFrame,
+    StarfishHeader,
+)
 
 
 class FakeConnection:
@@ -139,6 +145,25 @@ class TestPublishRouting:
         )
 
         assert len(conn.sent) == 1
+        assert rtc.peer_sends == []
+
+    @pytest.mark.asyncio
+    async def test_retained_publish_forces_ws_over_rtc(self):
+        # A retained publish must reach the server to be cached (§8.4): it rides
+        # WS even with a connected RTC peer and prefer_transport="rtc".
+        conn = FakeConnection()
+        rtc = FakeRTC({"a"})
+        topics = Topics(conn, FakeSession(), rtc)  # type: ignore[arg-type]
+        topics.handle_frame(topic_peers_event("lights", ["a"]))
+
+        await topics.publish(
+            "lights",
+            {"cue": "blackout"},
+            PublishOptions(retain=True, delivery=DeliveryOptions(prefer_transport="rtc")),
+        )
+
+        assert len(conn.sent) == 1
+        assert conn.sent[0].header.retain is True
         assert rtc.peer_sends == []
 
 

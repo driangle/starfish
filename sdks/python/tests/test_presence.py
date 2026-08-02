@@ -6,7 +6,7 @@ import pytest
 
 from starfish.connection import Connection
 from starfish.presence import Presence
-from starfish.session import Session
+from starfish.session import ClientInfo, Session
 from starfish.types import StarfishClientOptions, StarfishFrame, StarfishHeader
 
 
@@ -26,6 +26,31 @@ def make_session(conn: Connection, session_name: str = "room-1") -> Session:
 
 
 class TestPresence:
+    def test_seed_populates_presence_from_join(self):
+        conn = make_connection()  # client_id "me-123"
+        session = make_session(conn)
+        presence = Presence(conn, session)
+
+        presence.seed(
+            [
+                ClientInfo(id="me-123", presence={"x": 0.1}),
+                ClientInfo(id="camera", presence={"x": 0.4, "y": 0.8}),
+                ClientInfo(id="lonely"),
+            ]
+        )
+
+        # Self is skipped (presence tracks peers); a peer without presence is omitted.
+        assert presence.presence.value == {"camera": {"x": 0.4, "y": 0.8}}
+
+    def test_seed_leaves_presence_untouched_without_peer_presence(self):
+        conn = make_connection()
+        session = make_session(conn)
+        presence = Presence(conn, session)
+
+        presence.seed([ClientInfo(id="camera")])
+
+        assert presence.presence.value == {}
+
     @pytest.mark.asyncio
     async def test_set_async_sends_frame(self):
         conn = make_connection()

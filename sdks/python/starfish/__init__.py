@@ -17,7 +17,16 @@ from .pool import (
 )
 from .presence import Presence
 from .rtc_types import RTCOptions, RTCPeerInfo, RTCPeerState
-from .session import ClientInfo, JoinOptions, Session
+from .session import (
+    ClientInfo,
+    JoinOptions,
+    JoinSnapshot,
+    JoinSnapshotEntry,
+    Session,
+    SnapshotDataMode,
+    SnapshotOptions,
+    parse_join_snapshot,
+)
 from .topics import Topics
 from .types import (
     AuthOptions,
@@ -26,6 +35,7 @@ from .types import (
     DeliveryOptions,
     EventFilter,
     HeaderOptions,
+    PublishOptions,
     ReconnectOptions,
     ServerErrorCode,
     StarfishClientOptions,
@@ -51,6 +61,8 @@ __all__ = [
     "EventStream",
     "HeaderOptions",
     "JoinOptions",
+    "JoinSnapshot",
+    "JoinSnapshotEntry",
     "Media",
     "Messaging",
     "Observable",
@@ -62,6 +74,7 @@ __all__ = [
     "PoolPolicyEnterOptions",
     "Presence",
     "Publication",
+    "PublishOptions",
     "RTCOptions",
     "RTCPeerInfo",
     "RTCPeerState",
@@ -71,6 +84,8 @@ __all__ = [
     "ServerErrorCode",
     "ShareOptions",
     "Session",
+    "SnapshotDataMode",
+    "SnapshotOptions",
     "StarfishClient",
     "StarfishClientOptions",
     "StarfishError",
@@ -81,4 +96,5 @@ __all__ = [
     "Unsubscribe",
     "frame_from_dict",
     "frame_to_dict",
+    "parse_join_snapshot",
 ]

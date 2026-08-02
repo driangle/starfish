@@ -90,6 +90,20 @@ class HeaderOptions:
 
 
 @dataclass
+class PublishOptions(HeaderOptions):
+    """Options for a topic publish, adding retained-message support (§8.4).
+
+    ``retain=True`` caches this message as the topic's last value and replays it
+    to every future subscriber on subscribe. Publish with ``retain=True`` and a
+    ``None`` payload to clear the retained value. A retained publish is always
+    sent over WebSocket so the server can cache it, regardless of
+    ``delivery.prefer_transport`` — the RTC stream channel retains nothing.
+    """
+
+    retain: bool = False
+
+
+@dataclass
 class StarfishHeader:
     id: str
     resource: str
@@ -111,6 +125,12 @@ class StarfishHeader:
     priority: Literal["low", "normal", "high", "critical"] | None = None
     ttl: int | None = None
     meta: dict[str, Any] | None = None
+    # Retained (last-value) topic messages (§8.4). ``retain`` on an outbound
+    # topic/publish asks the server to cache the message; ``retained`` is set by
+    # the server on a delivered topic/message to mark it as a replayed cached
+    # value rather than a live publish. Live messages never carry ``retained``.
+    retain: bool | None = None
+    retained: bool | None = None
 
 
 @dataclass
@@ -215,6 +235,10 @@ def _header_to_dict(h: StarfishHeader) -> dict[str, Any]:
         d["ttl"] = h.ttl
     if h.meta is not None:
         d["meta"] = h.meta
+    if h.retain is not None:
+        d["retain"] = h.retain
+    if h.retained is not None:
+        d["retained"] = h.retained
     return d
 
 
@@ -255,6 +279,8 @@ def _header_from_dict(d: dict[str, Any]) -> StarfishHeader:
         priority=d.get("priority"),
         ttl=d.get("ttl"),
         meta=d.get("meta"),
+        retain=d.get("retain"),
+        retained=d.get("retained"),
     )
 
 

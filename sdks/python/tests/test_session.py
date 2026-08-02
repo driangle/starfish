@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from starfish.connection import Connection
-from starfish.session import JoinOptions, Session
+from starfish.session import JoinOptions, Session, SnapshotOptions, parse_join_snapshot
 from starfish.types import StarfishClientOptions, StarfishFrame, StarfishHeader
 
 
@@ -111,6 +111,54 @@ class TestSession:
 
         sent_frame = conn.send_and_wait.call_args[0][0]
         assert "instance" not in sent_frame.payload
+
+    @pytest.mark.asyncio
+    async def test_join_includes_snapshot_when_set(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("show", JoinOptions(snapshot=SnapshotOptions(data="values")))
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert sent_frame.payload["snapshot"] == {"data": "values"}
+
+    @pytest.mark.asyncio
+    async def test_join_omits_snapshot_when_unset(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("room-1")
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert "snapshot" not in sent_frame.payload
+
+    @pytest.mark.asyncio
+    async def test_join_surfaces_peer_presence_on_client_list(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={
+                "status": "ok",
+                "clients": [
+                    {"id": "me-123", "name": "me", "role": "default"},
+                    {"id": "camera", "role": "sensor", "presence": {"x": 0.4, "y": 0.8}},
+                ],
+            },
+        )
+
+        session = Session(conn)
+        await session.join("room-1")
+
+        camera = next(c for c in session.clients.value if c.id == "camera")
+        assert camera.presence == {"x": 0.4, "y": 0.8}
 
     @pytest.mark.asyncio
     async def test_join_omits_create_when_unset(self):
@@ -264,3 +312,28 @@ class TestSession:
         )
 
         assert len(session.clients.value) == 0
+
+
+class TestParseJoinSnapshot:
+    def test_returns_none_when_absent(self):
+        assert parse_join_snapshot({"clients": []}) is None
+        assert parse_join_snapshot(None) is None
+
+    def test_parses_values_snapshot(self):
+        snap = parse_join_snapshot(
+            {
+                "snapshot": {
+                    "data": [
+                        {"key": "score", "version": 3, "data": {"home": 1}},
+                        {"key": "scene", "version": 1},
+                    ]
+                }
+            }
+        )
+        assert snap is not None
+        assert len(snap.data) == 2
+        assert snap.data[0].key == "score"
+        assert snap.data[0].version == 3
+        assert snap.data[0].data == {"home": 1}
+        # A manifest-style entry (no data) leaves data None for explicit fetch.
+        assert snap.data[1].data is None

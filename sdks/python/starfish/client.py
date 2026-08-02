@@ -29,6 +29,7 @@ from .types import (
     ConnectionState,
     EventFilter,
     HeaderOptions,
+    PublishOptions,
     StarfishClientOptions,
     StarfishFrame,
 )
@@ -131,7 +132,12 @@ class StarfishClient:
     # --- Session ---
 
     async def join(self, session: str, options: JoinOptions | None = None) -> StarfishFrame:
-        return await self._session.join(session, options)
+        response = await self._session.join(session, options)
+        # Presence sync-on-join (§6.5): seed peer presence from the join response
+        # so the presence observable reflects where everyone already is without
+        # waiting for the next presence/updated event.
+        self._presence.seed(self._session.clients.value)
+        return response
 
     async def leave(self) -> None:
         if self._rtc:
@@ -180,7 +186,9 @@ class StarfishClient:
     async def unsubscribe(self, topic: str) -> None:
         await self._topics.unsubscribe(topic)
 
-    async def publish(self, topic: str, payload: Any, options: HeaderOptions | None = None) -> None:
+    async def publish(
+        self, topic: str, payload: Any, options: PublishOptions | None = None
+    ) -> None:
         await self._topics.publish(topic, payload, options)
 
     def topic_stream(self, topic: str) -> EventStream[StarfishFrame]:

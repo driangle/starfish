@@ -8,7 +8,7 @@ from .id import next_id
 from .limits import validate_topic_name
 from .session import Session
 from .transport import make_rtc_state, rtc_channel_for_delivery, select_transport
-from .types import HeaderOptions, StarfishFrame, StarfishHeader
+from .types import PublishOptions, StarfishFrame, StarfishHeader
 
 if TYPE_CHECKING:
     from .rtc import RTC
@@ -65,7 +65,9 @@ class Topics:
         self._subscriptions.discard(topic)
         self._topic_peers.pop(topic, None)
 
-    async def publish(self, topic: str, payload: Any, options: HeaderOptions | None = None) -> None:
+    async def publish(
+        self, topic: str, payload: Any, options: PublishOptions | None = None
+    ) -> None:
         validate_topic_name(topic)
 
         session_name = self._require_session()
@@ -77,16 +79,23 @@ class Topics:
             session=session_name,
             topic=topic,
         )
+        retain = bool(getattr(options, "retain", False))
         if options:
             header.delivery = options.delivery
             header.priority = options.priority
             header.ttl = options.ttl
             header.meta = options.meta
+        if retain:
+            header.retain = True
 
         frame = StarfishFrame(header=header, payload=payload)
 
         delivery = options.delivery if options else None
-        decision = select_transport(frame, delivery, self._rtc_state())
+        # A retained publish must reach the server so it can cache the value
+        # (§8.4); it is always sent over WS regardless of prefer_transport.
+        decision = (
+            {"transport": "ws"} if retain else select_transport(frame, delivery, self._rtc_state())
+        )
         if decision["transport"] == "rtc":
             channel = rtc_channel_for_delivery(delivery)
             for peer_id in decision.get("peers", []):

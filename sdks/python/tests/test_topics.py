@@ -7,7 +7,12 @@ import pytest
 from starfish.connection import Connection
 from starfish.session import Session
 from starfish.topics import Topics
-from starfish.types import StarfishClientOptions, StarfishFrame, StarfishHeader
+from starfish.types import (
+    PublishOptions,
+    StarfishClientOptions,
+    StarfishFrame,
+    StarfishHeader,
+)
 
 
 def make_connection() -> Connection:
@@ -111,6 +116,68 @@ class TestTopics:
         assert sent_frame.header.method == "publish"
         assert sent_frame.header.topic == "chat"
         assert sent_frame.payload == {"text": "hi"}
+
+    @pytest.mark.asyncio
+    async def test_publish_retain_sets_header(self):
+        conn = make_connection()
+        session = make_session(conn)
+        topics = Topics(conn, session)
+
+        await topics.publish("lights", {"cue": "blackout"}, PublishOptions(retain=True))
+
+        sent_frame = conn.send.call_args[0][0]
+        assert sent_frame.header.retain is True
+
+    @pytest.mark.asyncio
+    async def test_publish_omits_retain_by_default(self):
+        conn = make_connection()
+        session = make_session(conn)
+        topics = Topics(conn, session)
+
+        await topics.publish("lights", {"cue": "on"})
+
+        sent_frame = conn.send.call_args[0][0]
+        assert sent_frame.header.retain is None
+
+    @pytest.mark.asyncio
+    async def test_publish_retain_clears_with_none_payload(self):
+        conn = make_connection()
+        session = make_session(conn)
+        topics = Topics(conn, session)
+
+        await topics.publish("lights", None, PublishOptions(retain=True))
+
+        sent_frame = conn.send.call_args[0][0]
+        assert sent_frame.header.retain is True
+        assert sent_frame.payload is None
+
+    def test_handle_frame_preserves_retained_flag(self):
+        # A replayed retained message keeps header.retained so the app can tell it
+        # apart from a live publish (§8.4).
+        conn = make_connection()
+        session = make_session(conn)
+        topics = Topics(conn, session)
+
+        received: list[StarfishFrame] = []
+        topics.topic_stream("lights").subscribe(received.append)
+
+        topics.handle_frame(
+            StarfishFrame(
+                header=StarfishHeader(
+                    id="m",
+                    resource="topic",
+                    method="message",
+                    kind="event",
+                    topic="lights",
+                    from_="client_a7f3",
+                    retained=True,
+                ),
+                payload={"cue": "blackout"},
+            )
+        )
+
+        assert len(received) == 1
+        assert received[0].header.retained is True
 
     @pytest.mark.asyncio
     async def test_requires_session(self):

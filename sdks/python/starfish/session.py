@@ -1,12 +1,73 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .connection import Connection
 from .emitter import Observable
 from .id import next_id
 from .types import StarfishFrame, StarfishHeader
+
+# Shared-data snapshot mode requested on join (§6.5). "none" (default) omits the
+# data snapshot; "manifest" returns {key, version} per session-scoped key;
+# "values" returns the full current state inline.
+SnapshotDataMode = Literal["none", "manifest", "values"]
+
+
+@dataclass
+class SnapshotOptions:
+    """Requests an opt-in join-time state snapshot (§6.5)."""
+
+    # Selects the shared-data snapshot mode. Peer presence is always returned on
+    # the client list regardless.
+    data: SnapshotDataMode = "none"
+
+
+@dataclass
+class JoinSnapshotEntry:
+    """One session-scoped key in the join snapshot (§6.5)."""
+
+    key: str
+    version: int
+    # The current value. Present only for a "values" snapshot; None for a
+    # manifest entry, or for a "values" entry the server capped down to a
+    # manifest entry (§6.5), which the client must fetch explicitly via get().
+    data: Any = None
+
+
+@dataclass
+class JoinSnapshot:
+    """The join response's shared-data snapshot, present only when requested (§6.5)."""
+
+    data: list[JoinSnapshotEntry] = field(default_factory=list)
+
+
+def _client_info_from_dict(c: dict[str, Any]) -> ClientInfo:
+    """Build a ClientInfo from a client entry in a session payload, including the
+    peer's current presence when present (§6.5)."""
+    return ClientInfo(
+        id=c["id"],
+        name=c.get("name"),
+        role=c.get("role"),
+        meta=c.get("meta", {}),
+        presence=c.get("presence"),
+    )
+
+
+def parse_join_snapshot(payload: dict[str, Any] | None) -> JoinSnapshot | None:
+    """Extract the typed shared-data snapshot from a join response payload (§6.5).
+
+    Returns ``None`` when the response carries no snapshot.
+    """
+    snap = (payload or {}).get("snapshot")
+    if not isinstance(snap, dict):
+        return None
+    entries = [
+        JoinSnapshotEntry(key=e["key"], version=e["version"], data=e.get("data"))
+        for e in snap.get("data", [])
+        if isinstance(e, dict)
+    ]
+    return JoinSnapshot(data=entries)
 
 
 @dataclass
@@ -21,6 +82,9 @@ class JoinOptions:
     # session name be reused for distinct rooms over time. None means the
     # "default" instance.
     instance: str | None = None
+    # Opt-in join-time state snapshot (§6.5). None omits it (no data snapshot);
+    # peer presence comes back on the client list either way.
+    snapshot: SnapshotOptions | None = None
 
 
 @dataclass
@@ -29,6 +93,10 @@ class ClientInfo:
     name: str | None = None
     role: str | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    # The peer's current presence (§11), when it has set any. Populated from the
+    # join response for presence sync-on-join (§6.5). None for a peer that has
+    # not set presence.
+    presence: Any = None
 
 
 class Session:
@@ -63,6 +131,10 @@ class Session:
         # "default" (spec 6.1).
         if opts.instance is not None:
             payload["instance"] = opts.instance
+        # Send snapshot only when the caller opts in; an omitted snapshot means
+        # no data snapshot (§6.5, server default "none").
+        if opts.snapshot is not None:
+            payload["snapshot"] = {"data": opts.snapshot.data or "none"}
         frame = StarfishFrame(
             header=StarfishHeader(
                 id=next_id("join"),
@@ -80,12 +152,7 @@ class Session:
         clients: list[dict[str, Any]] = (response.payload or {}).get("clients", [])
         self._clients.clear()
         for c in clients:
-            info = ClientInfo(
-                id=c["id"],
-                name=c.get("name"),
-                role=c.get("role"),
-                meta=c.get("meta", {}),
-            )
+            info = _client_info_from_dict(c)
             self._clients[info.id] = info
         self._update_observables()
 
@@ -120,12 +187,7 @@ class Session:
         if frame.header.method == "connected":
             client_data = (frame.payload or {}).get("client")
             if client_data:
-                info = ClientInfo(
-                    id=client_data["id"],
-                    name=client_data.get("name"),
-                    role=client_data.get("role"),
-                    meta=client_data.get("meta", {}),
-                )
+                info = _client_info_from_dict(client_data)
                 self._clients[info.id] = info
                 self._update_observables()
 
