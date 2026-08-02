@@ -2,6 +2,9 @@
 
 _Task: `01kxnr7q7` · Reviewed: 2026-08-01 · Scope: the 44 names exported from `starfish/__init__.py`_
 
+> **Point-in-time review.** `file:line` references reflect the source as of
+> 2026-08-01 and may have since drifted — locate current code by symbol name.
+
 Internal-only review (excluded from the public docs build via `srcExclude:
 ["internal/**"]`). The public API of `sdks/python/starfish/` was inventoried and
 reviewed against PEP 8 / PEP 484, Pythonic idioms, and consistency with the

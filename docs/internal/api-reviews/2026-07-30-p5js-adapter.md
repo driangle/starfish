@@ -2,6 +2,9 @@
 
 _Task: `01kxnr7sj` · Reviewed: 2026-07-30 · Scope: everything exported from `src/index.ts`_
 
+> **Point-in-time review.** `file:line` references reflect the source as of
+> 2026-07-30 and may have since drifted — locate current code by symbol name.
+
 The full public surface (`starfishP5`, `StarfishP5`, `StarfishMedia`, and the
 exported types) was inventoried and reviewed against professional API
 conventions, p5.js idioms, and consistency with the underlying TypeScript SDK

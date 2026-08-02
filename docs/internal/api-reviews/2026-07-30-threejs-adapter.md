@@ -2,6 +2,9 @@
 
 _Task: `01kxnr7th` · Reviewed: 2026-07-30 · Scope: everything exported from `src/index.ts`_
 
+> **Point-in-time review.** `file:line` references reflect the source as of
+> 2026-07-30 and may have since drifted — locate current code by symbol name.
+
 The full public surface (`starfishThree`, `StarfishThree`, `PeerManager`,
 `StarfishMedia`, the `videoTextureFactory`/`applyVideoTexture` helpers, and the
 exported types) was inventoried and reviewed against professional API

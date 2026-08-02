@@ -1,12 +1,13 @@
 ---
 id: "76498"
 title: "Remove fictional and stale documentation (fabricated v1→v2 migration guide; stale api-review citations)"
-status: pending
+status: completed
 dependencies: []
 tags: ["documentation"]
 sync_source: github
 external_id: "28"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary
