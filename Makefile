@@ -5,7 +5,7 @@ help: ## Show available targets
 
 # --- Check-lite (lint + compile only, no tests) ---
 
-check-lite: lint format-check check-golang-lite check-bridge-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-sdk-jvm-lite check-server-typescript-lite check-server-python-lite check-integration ## Lint, format-check, and compile all projects (no tests)
+check-lite: lint format-check check-golang-lite check-bridge-lite check-sdk-typescript-lite check-sdk-typescript-integration check-sdk-python-lite check-sdk-swift-lite check-sdk-jvm-lite check-server-typescript-lite check-server-python-lite check-integration ## Lint, format-check, and compile all projects (no tests)
 
 check-golang-lite: ## Vet the Go server (no tests)
 	@echo "==> go vet (servers/golang)"
@@ -17,7 +17,7 @@ check-bridge-lite: ## Vet and compile the signal bridge CLI (no tests)
 
 # --- Check (lint, compile, unit test — no servers needed) ---
 
-check: check-lite check-golang check-bridge check-sdk-typescript check-sdk-python check-sdk-jvm check-server-typescript check-server-python ## Run all lint, compile, and unit test checks
+check: check-lite check-golang check-bridge check-sdk-typescript check-sdk-python check-sdk-swift check-sdk-jvm check-server-typescript check-server-python ## Run all lint, compile, and unit test checks
 
 check-golang: check-golang-lite ## Vet and unit-test the Go server
 	@echo "==> go test (servers/golang)"

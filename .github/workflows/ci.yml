@@ -15,6 +15,7 @@ jobs:
     outputs:
       sdk-typescript: ${{ steps.filter.outputs.sdk-typescript }}
       sdk-python: ${{ steps.filter.outputs.sdk-python }}
+      sdk-swift: ${{ steps.filter.outputs.sdk-swift }}
       sdk-jvm: ${{ steps.filter.outputs.sdk-jvm }}
       server-golang: ${{ steps.filter.outputs.server-golang }}
       server-typescript: ${{ steps.filter.outputs.server-typescript }}
@@ -34,6 +35,8 @@ jobs:
               - 'sdks/typescript/**'
             sdk-python:
               - 'sdks/python/**'
+            sdk-swift:
+              - 'sdks/swift/**'
             sdk-jvm:
               - 'sdks/jvm/**'
             server-golang:
@@ -89,6 +92,18 @@ jobs:
           cache-dependency-path: sdks/python/pyproject.toml
 
       - run: make check-sdk-python format-check-sdk-python
+
+  # The Swift SDK is Apple-only (URLSessionWebSocketTask, Apple-only Package
+  # platforms), so this job runs on macOS, where Swift ships with Xcode — no
+  # toolchain-setup step is needed.
+  check-sdk-swift:
+    needs: changes
+    if: needs.changes.outputs.sdk-swift == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: make check-sdk-swift
 
   check-sdk-jvm:
     needs: changes
@@ -263,6 +278,45 @@ jobs:
       - name: Install MIDI system deps (bridge)
         if: startsWith(matrix.target, 'test-bridge')
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      - name: Run ${{ matrix.name }}
+        run: make ${{ matrix.target }}
+
+  # Swift SDK behavioral matrix. Split out from `integration` above because the
+  # Swift SDK is Apple-only and must run on macOS, where Swift ships with Xcode.
+  # Each make target self-manages the server lifecycle via
+  # scripts/run-sdk-integration-tests.sh; only the server toolchains need setup.
+  integration-swift:
+    needs: changes
+    if: needs.changes.outputs.integration-run == 'true'
+    runs-on: macos-latest
+    name: "integration / ${{ matrix.name }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "swift-sdk × go", target: test-sdk-swift-golang }
+          - { name: "swift-sdk × ts", target: test-sdk-swift-typescript }
+          - { name: "swift-sdk × python", target: test-sdk-swift-python }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/pyproject.toml"
 
       - name: Run ${{ matrix.name }}
         run: make ${{ matrix.target }}
