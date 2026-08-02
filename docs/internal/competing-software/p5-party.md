@@ -51,7 +51,7 @@ sketches, and is widely used in creative-coding classrooms.
 - **Transport neutrality + WebRTC** for low-latency traffic; p5.party is WebSocket via
   Deepstream only.
 - **Multi-language and multi-runtime.** p5.party is browser p5 only; Starfish spans TS,
-  Python, Go, Swift and integrates with Three.js and TouchDesigner too — useful when a sketch
+  Python, Go, Swift, JVM/Kotlin and integrates with Three.js and TouchDesigner too — useful when a sketch
   must talk to a non-browser controller or visual engine.
 - **Concurrency safety.** `expectedVersion` guards vs. plain LWW field writes.
 

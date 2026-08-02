@@ -1,7 +1,7 @@
 # Starfish
 
-Real-time communication protocol with SDKs (TypeScript, Go, Python, Swift),
-servers, adapters, and examples.
+Real-time communication protocol with SDKs (TypeScript, Go, Python, Swift,
+JVM/Kotlin), servers, adapters, and examples.
 
 ## Project Status
 

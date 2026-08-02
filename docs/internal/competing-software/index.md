@@ -9,8 +9,8 @@
 
 Starfish is a **transport-neutral realtime protocol for creative coding**. It provides
 sessions, pools (matchmaking), topics (pub/sub), presence, and shared structured state over
-WebSocket with optional WebRTC data channels, with SDKs in TypeScript, Python, Go, and
-Swift. It is open source and can be self-hosted or run as a hosted deployment. See the full baseline on the
+WebSocket with optional WebRTC data channels, with SDKs in TypeScript, Python, Go,
+Swift, and JVM/Kotlin. It is open source and can be self-hosted or run as a hosted deployment. See the full baseline on the
 [Comparison Axes](./axes.md) page.
 
 The single most important framing for every comparison: **Starfish is a protocol**, not a

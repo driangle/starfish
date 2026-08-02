@@ -52,7 +52,7 @@ creative-coding / demoscene crowd because you can ship a multiplayer sketch with
   as an *optional* accelerator with fallback, so it degrades gracefully.
 - **Server-side capabilities.** Persistent shared data, authoritative session state, and
   matchmaking pools need a server; Trystero has none by design.
-- **Multi-language.** Trystero is browser-JS only; Starfish reaches Python, Go, Swift.
+- **Multi-language.** Trystero is browser-JS only; Starfish reaches Python, Go, Swift, JVM/Kotlin.
 
 ## Where it beats Starfish
 

@@ -53,7 +53,7 @@ domain.
 - **WebRTC transport** for P2P/low-latency traffic; Socket.IO is WebSocket/HTTP only through
   the server.
 - **Uniform cross-language protocol.** Socket.IO's non-JS clients vary in quality and lag the
-  Node server; Starfish's SDKs implement one specified protocol across TS/Python/Go/Swift.
+  Node server; Starfish's SDKs implement one specified protocol across TS/Python/Go/Swift/JVM.
 - **Creative-coding-shaped primitives** (presence, latest-value delivery, priorities) instead
   of raw events.
 

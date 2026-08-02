@@ -50,8 +50,8 @@ deploys it globally and gives every room a persistent, single-threaded server in
 - **Batteries included.** Presence, pub/sub topics, matchmaking pools, and shared data are
   protocol features in Starfish; in PartyKit you write the server logic (or bolt on Yjs)
   for each.
-- **Multi-language SDKs.** PartyKit is JS/Workers-centric; Starfish has Python, Go, and
-  Swift clients too.
+- **Multi-language SDKs.** PartyKit is JS/Workers-centric; Starfish has Python, Go,
+  Swift, and JVM/Kotlin clients too.
 
 ## Where it beats Starfish
 

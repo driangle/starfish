@@ -10,9 +10,9 @@ Starfish provides sessions, presence, topic pub/sub, direct and broadcast messag
 
 | Directory | Description |
 |-----------|-------------|
-| [protocol/](protocol/) | Protocol specification and message schema |
-| [sdks/](sdks/) | Client libraries (TypeScript, Python, Go) |
-| [servers/](servers/) | Server implementations (TypeScript, Go) |
+| [protocol/](protocol/) | Protocol specification |
+| [sdks/](sdks/) | Client libraries (TypeScript, Python, Go, Swift, JVM/Kotlin) |
+| [servers/](servers/) | Server implementations (TypeScript, Go, Python) |
 | [adapters/](adapters/) | Framework integrations (p5.js, Three.js, TouchDesigner) |
 | [bridges/](bridges/) | Signal bridge CLI proxying external protocols (MIDI, OSC, …) into topics |
 | [examples/](examples/) | Demo applications for each SDK and adapter |

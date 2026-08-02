@@ -11,7 +11,7 @@ const nodes = [
 ];
 
 const features = [
-  { tag: "// sdks", title: "Multi-language SDKs", details: "TypeScript, Python, Go, and Swift clients with a consistent API across every language." },
+  { tag: "// sdks", title: "Multi-language SDKs", details: "TypeScript, Python, Go, Swift, and JVM/Kotlin clients with a consistent API across every language." },
   { tag: "// servers", title: "Multiple servers", details: "Server implementations in TypeScript, Python, and Go. Pick the runtime that fits your stack." },
   { tag: "// adapters", title: "Framework adapters", details: "Ready-made integrations for p5.js, Three.js, and TouchDesigner." },
   { tag: "// transport", title: "WebSocket + WebRTC", details: "A WebSocket control plane with an optional peer-to-peer WebRTC data plane." },

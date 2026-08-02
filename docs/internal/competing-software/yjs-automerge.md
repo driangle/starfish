@@ -56,7 +56,7 @@ leave transport to you.
 - **Pub/sub, direct messaging, matchmaking, WebRTC transport, delivery controls** — none of
   which are in a CRDT library.
 - **Multi-language, uniform API.** Starfish presents the same session/topic/presence/data
-  model across TS, Python, Go, and Swift.
+  model across TS, Python, Go, Swift, and JVM/Kotlin.
 
 ## Where it beats Starfish
 

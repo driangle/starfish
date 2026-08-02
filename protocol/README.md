@@ -1,13 +1,13 @@
 # Protocol
 
-The Starfish protocol specification and message schema definitions.
+The Starfish protocol specification.
 
 ## Contents
 
 | Path | Description |
 |------|-------------|
 | [spec/starfish-v0.1.md](spec/starfish-v0.1.md) | Full protocol specification (v0.1, current) |
-| [schema/](schema/) | Message schema definitions |
+| [schema/](schema/) | Machine-readable message schema and conformance vectors (planned — not yet populated) |
 
 ## Overview
 

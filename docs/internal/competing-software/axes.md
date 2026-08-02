@@ -37,7 +37,7 @@ compares back to this baseline.
 | Pub/Sub | **Yes** — topics within a session |
 | Shared-state model | **Structured ops + optimistic-concurrency versioning** — `replace`/`merge`/`set.*`/`list.*`/`counter.*`/`delete` with `expectedVersion` guards. *Not* true CRDT convergence. |
 | Matchmaking | **Yes** — pools with `auto`/`claim`/`mutual`/`propose`/`delegated` modes |
-| Language & runtime | SDKs: **TypeScript, Python, Go, Swift**; servers: **TypeScript, Go, Python**; adapters: **p5.js, Three.js, TouchDesigner** |
+| Language & runtime | SDKs: **TypeScript, Python, Go, Swift, JVM/Kotlin** (JVM omits the WebRTC/media plane by design); servers: **TypeScript, Go, Python**; adapters: **p5.js, Three.js, TouchDesigner** |
 | Licensing / cost | **Open source** — self-host free, or a hosted option; license not yet declared |
 | Creative-coding fit | **Strong** — this is the design target |
 

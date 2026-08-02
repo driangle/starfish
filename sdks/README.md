@@ -8,7 +8,9 @@ Client libraries for connecting to a Starfish server. Each SDK implements the fu
 | [python/](python/) | Python 3.10+ | Implemented |
 | [golang/](golang/) | Go | Implemented |
 | [swift/](swift/) | Swift | Implemented |
-| [jvm/](jvm/) | Kotlin / JVM | Implemented |
+| [jvm/](jvm/) | Kotlin / JVM | Implemented (no WebRTC/media plane) |
+
+The JVM/Kotlin SDK omits the optional WebRTC/media data plane by design; it uses the WebSocket transport only.
 
 ## Features
 

@@ -1,12 +1,13 @@
 ---
 id: "76499"
 title: "README/docs understate the inventory and advertise a non-existent message schema"
-status: pending
+status: completed
 dependencies: []
 tags: ["documentation"]
 sync_source: github
 external_id: "27"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary
