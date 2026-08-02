@@ -1,12 +1,13 @@
 ---
 id: "76508"
 title: "Late-join/reconnect state: retained (last-value) topics and a join-time state snapshot"
-status: pending
+status: completed
 dependencies: []
 tags: []
 sync_source: github
 external_id: "18"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Problem

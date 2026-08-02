@@ -28,6 +28,7 @@ Sketch:
 - Make transport a negotiated set advertised in `server.welcome`, e.g. `transports: ["webtransport", "ws"]`, RTC remaining the P2P option.
 - `preferTransport` / `delivery` resolve against the negotiated set; unreliable/unordered/latest become real on the server path via QUIC datagrams.
 - The envelope is transport-neutral already (§30.1), so the model is unchanged; this is an additive transport binding (likely a `v` bump on the wire is acceptable — nothing is released).
+- WebTransport is **optional** in negotiation: a client that does not advertise it (unsupported runtime, or it declines) must still connect over `ws`/RTC. Servers must not require WebTransport, so clients can degrade gracefully. The per-SDK client-side fallback behavior is tracked in `01kz1r77e` (TS), `01kz1r77f` (Python), and `01kz1r8cw` (Go).
 
 ## Why now
 

@@ -156,6 +156,10 @@ Server replies with a welcome response:
     "media": {
       "modes": ["mesh"],
       "sfu": null
+    },
+    "topics": {
+      "retain": true,
+      "history": null
     }
   }
 }
@@ -177,6 +181,17 @@ The optional `media` capability block advertises realtime media-plane support
 and is additive. See [18.5 Server Media Capability](#185-server-media-capability--welcomemedia).
 A server that omits it is assumed to support the mesh phase (signaling relay is
 unchanged) or, by policy, no media.
+
+The optional `topics` capability block advertises server-side topic state:
+
+- `retain` — whether the server honors retained (last-value) topic messages
+  ([8.4](#84-retained-messages)). Conforming servers set this `true`; a server
+  that omits the block or sets `retain: false` does not cache retained values,
+  and a late subscriber receives nothing until the next live publish.
+- `history` — bounded per-topic message history for replay, an **optional**
+  capability ([8.5](#85-message-history-replay)). `null` (or omitted) means the
+  server keeps no history. A server that supports it advertises the bounds it
+  will honor, e.g. `{ "maxMessages": 100, "maxAge": 60000 }`.
 
 ### 3.2 Version Negotiation
 
@@ -609,6 +624,8 @@ IDs are used for:
 | `priority` | Message priority: `"low"`, `"normal"`, `"high"`, `"critical"`. |
 | `ttl`      | Discard if older than this many milliseconds.                  |
 | `execAt`   | Server-time (ms since epoch) at which the receiver should surface this message. Enables synchronized timed cues (§22). |
+| `retain`   | On `topic/publish`: cache this message as the topic's last value for future subscribers (§8.4). Default `false`. |
+| `retained` | Set by the server on a delivered `topic/message` to mark it as a replayed retained value rather than a live publish (§8.4). |
 | `meta`     | Open `Record<string, unknown>` for extensible metadata.        |
 
 ### 4.7 Header Meta
@@ -670,7 +687,7 @@ type Delivery = {
 
 | Field              | Meaning                                                |
 | ------------------ | ------------------------------------------------------ |
-| `reliability`      | `"reliable"`: message should arrive. `"unreliable"`: may be dropped. `"latest"`: only newest value matters. |
+| `reliability`      | `"reliable"`: message should arrive. `"unreliable"`: may be dropped. `"latest"`: only newest value matters — intermediate values MAY be conflated. |
 | `ordering`         | `"ordered"`: preserve order within lane. `"unordered"`: allow faster unordered delivery. |
 | `preferTransport`  | Preferred transport path.                              |
 | `fallback`         | Use WebSocket if RTC path fails.                       |
@@ -685,6 +702,14 @@ Priority and TTL are direct header fields, not nested in `delivery`:
 | ---------- | ------------------------------------------------------ |
 | `priority` | Message priority: `"low"`, `"normal"`, `"high"`, `"critical"`. Default `"normal"`. |
 | `ttl`      | Discard if older than this many milliseconds.          |
+
+`reliability: "latest"` governs *in-flight* delivery only: it lets the transport
+drop stale queued values so a subscriber always converges on the newest. It says
+nothing about a client that subscribes *after* a value was published. For a late
+subscriber to receive the current value, the publisher must also mark the message
+**retained** ([8.4](#84-retained-messages)); retention is the server-side
+last-value cache, `reliability: "latest"` is the in-flight conflation hint, and
+the two compose.
 
 All delivery values are **hints**, not guarantees. Implementations SHOULD honor
 them on a best-effort basis.
@@ -758,6 +783,9 @@ non-lockdown declared Projects, `create: true` works as described.
     "role": "performer",
     "meta": {
       "color": "red"
+    },
+    "snapshot": {
+      "data": "manifest"
     }
   }
 }
@@ -770,6 +798,7 @@ non-lockdown declared Projects, `create: true` works as described.
 | `name`     | This client's display name within the session (not the session name). |
 | `role`     | This client's role within the session.                              |
 | `meta`     | Opaque per-client metadata for the session.                         |
+| `snapshot` | Opt-in join-time state snapshot ([6.5](#65-join-snapshot)). Controls whether the response carries a shared-data snapshot. Peer presence is always included. Default: no data snapshot. |
 
 The session's own name is `header.session`; `payload.name` is the joining
 client's name. `instance` combines with `header.session` and the connection
@@ -792,15 +821,35 @@ Response:
     "clientId": "client_a7f3",
     "clients": [
       {
+        "id": "client_b912",
+        "name": "camera",
+        "role": "sensor",
+        "meta": {},
+        "presence": { "x": 0.4, "y": 0.8 }
+      },
+      {
         "id": "client_a7f3",
         "name": "dancer-1",
         "role": "performer",
         "meta": {}
       }
-    ]
+    ],
+    "snapshot": {
+      "data": [
+        { "key": "score", "version": 3 },
+        { "key": "scene", "version": 1 }
+      ]
+    }
   }
 }
 ```
+
+Each entry in `clients` carries the peer's current `presence`
+([11](#11-presence)) when that peer has set any — this is presence
+sync-on-join, so a late joiner sees where everyone already is without waiting
+for the next `presence/updated` event. A peer that has not set presence omits
+the field. The `snapshot` block is present only when requested; its shape is
+defined in [6.5](#65-join-snapshot).
 
 ### 6.3 Leave Session
 
@@ -858,6 +907,49 @@ When a client leaves or disconnects:
 ```
 
 Valid disconnect reasons: `"left"`, `"timeout"`, `"kicked"`, `"error"`.
+
+### 6.5 Join Snapshot
+
+A session that has been running for hours holds state a late joiner or a
+reconnecting client needs in order to catch up: who is where, and what the
+current shared values are. The join response answers this in one round-trip
+instead of forcing the client to poll.
+
+**Presence** is always included: every entry in the response's `clients` array
+carries that peer's current `presence` when set ([6.2](#62-join-session)). No
+opt-in is required — presence is small and this is the sync-on-join pattern.
+
+**Shared data** is opt-in via the request's `snapshot.data` field, because a
+session's data can be large and many clients do not need all of it:
+
+| `snapshot.data` | Response `snapshot.data`                                          |
+| --------------- | ---------------------------------------------------------------- |
+| `"none"` (default) | Omitted. The join carries no data snapshot.                   |
+| `"manifest"`    | An array of `{ key, version }` for every `session`-scoped key. The client learns which keys exist and their versions, then `data/get`s ([12.3](#123-get)) only the ones it wants. |
+| `"values"`      | An array of `{ key, version, data }` for every `session`-scoped key — the full current state inline, no follow-up gets. |
+
+Only `session`-scoped values appear in the snapshot. `self`-scoped values are
+private to the client that wrote them ([12.1](#121-save)) and are never included.
+The manifest/values distinction lets a client trade a round-trip against payload
+size: `"manifest"` bounds the response to key names and versions; `"values"`
+front-loads everything.
+
+A server MAY cap an inline `"values"` snapshot (by count or byte size) and
+downgrade the overflow to manifest entries (`{ key, version }` with no `data`),
+so a large session cannot produce an unbounded join response. Clients MUST treat
+a missing `data` on a `"values"` request as "fetch this key explicitly."
+
+**Retained topic values** are *not* part of the join snapshot: a joiner does not
+yet know which topics it cares about. Those are delivered per-topic at subscribe
+time via retained messages ([8.4](#84-retained-messages)). Presence + data
+snapshot + retained-on-subscribe together give a late joiner the full current
+state.
+
+**Reconnection.** Resume ([3.3](#33-reconnection)) restores the connection's
+subscriptions but not the *values* behind them. A resuming client that needs the
+current state re-requests it the same way a fresh joiner would: retained values
+arrive as its restored subscriptions are re-established, and it can re-issue a
+snapshot request if it needs the data manifest again.
 
 ---
 
@@ -1497,6 +1589,11 @@ Response:
 }
 ```
 
+If the topic has a retained (last-value) message ([8.4](#84-retained-messages)),
+the server delivers it immediately after this response as a `topic/message`
+event marked `retained: true`. A subscribe to a topic with no retained value
+produces no such event.
+
 ### 8.2 Unsubscribe
 
 ```json
@@ -1523,6 +1620,7 @@ Response:
     "kind": "request",
     "session": "show-abc",
     "topic": "lights",
+    "retain": true,
     "delivery": {
       "preferTransport": "auto",
       "reliability": "reliable"
@@ -1533,6 +1631,11 @@ Response:
   }
 }
 ```
+
+`header.retain` (default `false`) asks the server to cache this message as the
+topic's last value and replay it to future subscribers ([8.4](#84-retained-messages)).
+It is independent of `delivery` and of who is currently subscribed; a publish to
+a topic with no live subscribers still updates the retained value.
 
 Delivered to subscribers as:
 
@@ -1576,6 +1679,85 @@ immediately and preserves `execAt` on the delivered `topic/message`:
   }
 }
 ```
+
+### 8.4 Retained Messages
+
+A **retained** message is the topic's last value, cached server-side and
+delivered to every future subscriber the moment it subscribes. This is what
+gives a late joiner the current lighting cue, the current scene, or the current
+sensor reading without waiting for the next live publish. It mirrors MQTT
+retained messages and NATS last-value / KV semantics.
+
+**Publishing.** Set `header.retain: true` on a `topic/publish` ([8.3](#83-publish)).
+The server stores that message — payload plus the publishing `from` — as the
+retained value for `(project, session, topic)`, replacing any previous retained
+value. Retention is orthogonal to live delivery: the message is still fanned out
+to current subscribers exactly as an ordinary publish, *and* it is cached.
+
+**Delivery on subscribe.** When a client subscribes ([8.1](#81-subscribe)) to a
+topic that has a retained value, the server delivers it immediately after the
+subscribe response, as a normal `topic/message` event with `header.retained: true`:
+
+```json
+{
+  "header": {
+    "id": "msg_023",
+    "resource": "topic",
+    "method": "message",
+    "kind": "event",
+    "session": "show-abc",
+    "from": "client_a7f3",
+    "topic": "lights",
+    "retained": true
+  },
+  "payload": {
+    "cue": "blackout"
+  }
+}
+```
+
+`header.retained: true` marks the message as a replayed cached value, not a live
+publish, so a receiver can distinguish "this is the current state" from "this
+just happened." The original publisher's `from` is preserved. Live messages
+never carry `retained`.
+
+**Clearing.** Publishing with `retain: true` and a `null` payload deletes the
+retained value. Future subscribers then receive nothing on subscribe until a new
+retained value is published. (A `null` payload also delivers to current
+subscribers as a live message, per normal publish semantics.)
+
+**Transport.** Retained delivery always uses WebSocket — the server holds the
+cache and delivers it authoritatively, independent of the subscriber's
+`preferTransport`. The RTC stream channel ([15.2](#152-stream-channel)) retains
+nothing; retained state is a WebSocket-plane concept.
+
+**Lifetime.** Retained values live with the session and are destroyed when the
+session is ([6.2](#62-join-session)). They are per-topic, unbounded in count of
+topics but exactly one value per topic.
+
+**Capability.** A server advertises retained-message support via
+`welcome.topics.retain` ([3.1](#31-websocket-connection)). Conforming servers
+support it; against a server that does not, `retain: true` is ignored and no
+value is cached.
+
+### 8.5 Message History (Replay)
+
+Retained messages give the **last** value. Some clients want the **last N** (or
+last T) messages replayed on subscribe — a bounded scrollback for a chat-like
+topic or a short event log. This is an **optional** capability, distinct from
+retention, and is **not specified in this revision**. The seam is reserved:
+
+- A server that supports it advertises the bounds it will honor via
+  `welcome.topics.history` ([3.1](#31-websocket-connection)), e.g.
+  `{ "maxMessages": 100, "maxAge": 60000 }`. `null` (the default) means no
+  history.
+- The subscribe-time request shape (a `replay` option on `topic/subscribe`) and
+  the replayed-message marker are left to a follow-up revision so that retained
+  topics and the join snapshot can land first.
+
+Until then, clients needing scrollback should model it explicitly as
+`session`-scoped shared data ([12](#12-shared-data-operations)) rather than
+relying on topic history.
 
 ---
 
@@ -3040,6 +3222,11 @@ starfish.events$({ from: "client_a7f3" })
 | `ack`       | `ack`           | Positive acknowledgement.            |
 | `ack`       | `nack`          | Negative acknowledgement.            |
 
+A `topic/message` delivered on subscribe from the retained-value cache carries
+`header.retained: true` (§8.4); it is otherwise an ordinary topic message. SDKs
+SHOULD surface this marker so applications can tell current state from a live
+change.
+
 ---
 
 ## 24. SDK API Reference
@@ -3097,10 +3284,16 @@ starfish.pool.members$    // Observable of pool members (claim-based modes only)
 await starfish.pool.enter("lobby", { mode: "delegated", role: "matchmaker" })
 starfish.pool.assign("lobby", [["client_a7f3", "client_b912"]])
 
+// Session — join snapshot (§6.5)
+const s = await starfish.join("show-abc", { snapshot: { data: "values" } })
+s.clients                    // peers, each with current .presence (§6.5)
+s.snapshot.data              // [{ key, version, data }] session-scoped values
+
 // Topics
-starfish.subscribe("lights", msg => { /* callback */ })
+starfish.subscribe("lights", msg => { /* msg.retained === true on catch-up */ })
 starfish.unsubscribe("lights")
 starfish.publish("lights", { cue: "blackout" })
+starfish.publish("lights", { cue: "blackout" }, { retain: true })  // last-value cache (§8.4)
 starfish.publish("lights", { cue: "blackout" }, { execAt: t })  // scheduled cue (§22.3)
 starfish.topic$("lights")  // Observable stream
 
@@ -3470,6 +3663,17 @@ join by name instead. The change stays additive and does **not** increment `v`:
 a Project that is never provisioned runs in *implicit* mode (§3.5.2) with exactly
 the permissive, zero-config behavior of the former namespace, and the renamed
 `hello.project` field defaults to `"default"` as `hello.namespace` did.
+
+**Retained topics and the join snapshot** (§8.4, §6.5) are likewise an additive
+minor revision for late-join / reconnect state recovery. They add the optional
+`header.retain` publish flag and the server-set `header.retained` delivery marker
+(§4.6, §8.4), the optional `session/join` `snapshot` request field and its
+`snapshot`/`clients[].presence` response fields (§6.2, §6.5), and the optional
+`welcome.topics` capability block (§3.1). All default such that a client that
+omits them sees exactly the prior behavior — no retained cache, no data snapshot,
+the same `clients` list — so the change is fully backwards compatible and does
+**not** increment `v`. Bounded per-topic **message history** (§8.5) is reserved
+as an optional, not-yet-specified capability seam (`welcome.topics.history`).
 
 ---
 
