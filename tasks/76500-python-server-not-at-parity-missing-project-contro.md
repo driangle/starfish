@@ -1,12 +1,13 @@
 ---
 id: "76500"
 title: "Python server not at parity: missing Project control-plane, pluggable auth, and two handlers"
-status: pending
+status: completed
 dependencies: []
 tags: ["bug"]
 sync_source: github
 external_id: "26"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary

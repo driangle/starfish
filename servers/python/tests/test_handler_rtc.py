@@ -45,6 +45,29 @@ class TestHandlerRTC:
         assert msg["header"]["to"] == "client_2"
         assert msg["payload"]["sdp"] == "..."
 
+    def test_relay_connected(self):
+        # rtc.connected is peer-routed to the target (§14.5), so a peer can learn
+        # the data channel is live without a subscription.
+        frame = make_frame("rtc", "connected", session="room1", to="client_2", payload={})
+        self.hub.handler.dispatch(self.client1, frame)
+
+        msg = json.loads(self.client2._send_queue.get_nowait())
+        assert msg["header"]["resource"] == "rtc"
+        assert msg["header"]["method"] == "connected"
+        assert msg["header"]["from"] == "client_1"
+        assert msg["header"]["to"] == "client_2"
+
+    def test_relay_disconnected(self):
+        # rtc.disconnected is peer-routed to the target (§14.6).
+        frame = make_frame("rtc", "disconnected", session="room1", to="client_2", payload={})
+        self.hub.handler.dispatch(self.client1, frame)
+
+        msg = json.loads(self.client2._send_queue.get_nowait())
+        assert msg["header"]["resource"] == "rtc"
+        assert msg["header"]["method"] == "disconnected"
+        assert msg["header"]["from"] == "client_1"
+        assert msg["header"]["to"] == "client_2"
+
     def test_relay_no_target(self):
         frame = make_frame("rtc", "offer", session="room1", to="nonexistent", payload={"sdp": "..."})
         self.hub.handler.dispatch(self.client1, frame)

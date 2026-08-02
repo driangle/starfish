@@ -6,9 +6,9 @@ Server implementations of the Starfish protocol.
 |--------|----------|--------|
 | [golang/](golang/) | Go | Implemented |
 | [typescript/](typescript/) | TypeScript | Implemented |
-| [python/](python/) | Python | Implemented (reduced scope) |
+| [python/](python/) | Python | Implemented |
 
-The Go and TypeScript servers implement the full protocol specification, including session management, presence, topic pub/sub, shared data operations, and WebRTC signaling. The Python server covers the same core surface (and is exercised by the same integration suite) but does not yet register the `topic.register`/`topic.unregister` and `rtc.connected`/`rtc.disconnected` handlers (tracked in task 76500). All three are tested against the same [integration test suite](../tests/integration/).
+The Go, TypeScript, and Python servers implement the full protocol specification, including session management, presence, topic pub/sub (with publisher-interest registration), shared data operations, and WebRTC signaling. All three are tested against the same [integration test suite](../tests/integration/).
 
 ## Quick Start
 

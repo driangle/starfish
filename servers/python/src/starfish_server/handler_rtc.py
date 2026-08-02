@@ -26,6 +26,14 @@ def handle_rtc_ice(hub: StarfishServer, client: Client, frame: StarfishFrame) ->
     _relay_rtc(hub, client, frame)
 
 
+def handle_rtc_connected(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+    _relay_rtc(hub, client, frame)
+
+
+def handle_rtc_disconnected(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+    _relay_rtc(hub, client, frame)
+
+
 def _relay_rtc(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
     header = frame.get("header", {})
     targets = parse_to(header.get("to"))

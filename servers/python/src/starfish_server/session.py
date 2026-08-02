@@ -17,6 +17,9 @@ class Session:
         self.data = DataStore()
         self._clients: dict[str, Client] = {}
         self._topics: dict[str, dict[str, Client]] = {}
+        # Publisher-interest sets (§17.2), distinct from subscribers: registered
+        # publishers receive topic/peers but are not members of the topic.
+        self._publishers: dict[str, dict[str, Client]] = {}
         self._presence = PresenceThrottle(self, hub)
         self._presence.start()
         self._presence_data: dict[str, Any] = {}
@@ -36,6 +39,14 @@ class Session:
                 empty_topics.append(topic)
         for topic in empty_topics:
             del self._topics[topic]
+
+        empty_pubs: list[str] = []
+        for topic, pubs in self._publishers.items():
+            pubs.pop(client_id, None)
+            if not pubs:
+                empty_pubs.append(topic)
+        for topic in empty_pubs:
+            del self._publishers[topic]
 
         return len(self._clients) == 0
 
@@ -78,6 +89,29 @@ class Session:
         if subs is None:
             return []
         return list(subs.keys())
+
+    def register(self, topic: str, client: Client) -> None:
+        """Record a client as a publisher for a topic (§17.2). Publishers receive
+        the topic/peers map but are not added to the subscriber list."""
+        if topic not in self._publishers:
+            self._publishers[topic] = {}
+        self._publishers[topic][client.id] = client
+
+    def unregister(self, topic: str, client_id: str) -> None:
+        pubs = self._publishers.get(topic)
+        if pubs is None:
+            return
+        pubs.pop(client_id, None)
+        if not pubs:
+            del self._publishers[topic]
+
+    def get_topic_recipients(self, topic: str) -> list[Client]:
+        """Clients that should receive the topic/peers event for a topic: the
+        union of subscribers and registered publishers (§17.2)."""
+        recipients: dict[str, Client] = {}
+        recipients.update(self._topics.get(topic) or {})
+        recipients.update(self._publishers.get(topic) or {})
+        return list(recipients.values())
 
     def set_presence(self, client_id: str, payload: Any) -> None:
         self._presence_data[client_id] = payload

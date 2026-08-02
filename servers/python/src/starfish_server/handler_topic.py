@@ -94,6 +94,38 @@ def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
     _send_topic_peers(hub, session, topic)
 
 
+def handle_topic_register(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+    """Record the client as a publisher for a topic (§17.2) and immediately deliver
+    the current subscriber map so it can start sending without subscribing."""
+    topic = _validate_topic(hub, client, frame)
+    if topic is None:
+        return
+
+    header = frame.get("header", {})
+    session_name = header["session"]
+    session = hub.get_session_for(client, session_name)
+    assert session is not None
+
+    session.register(topic, client)
+
+    _send_topic_peers(hub, session, topic)
+
+
+def handle_topic_unregister(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+    """Withdraw the client's publisher interest for a topic. Idempotent: withdrawing
+    interest never held is not an error (unlike topic/unsubscribe)."""
+    topic = _validate_topic(hub, client, frame)
+    if topic is None:
+        return
+
+    header = frame.get("header", {})
+    session_name = header["session"]
+    session = hub.get_session_for(client, session_name)
+    assert session is not None
+
+    session.unregister(topic, client.id)
+
+
 def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
     topic = _validate_topic(hub, client, frame)
     if topic is None:
@@ -125,7 +157,6 @@ def _send_topic_peers(hub: StarfishServer, session: object, topic: str) -> None:
     assert isinstance(session, Session)
 
     subscriber_ids = session.get_topic_subscriber_ids(topic)
-    subscribers = session.get_subscribers(topic)
 
     frame: StarfishFrame = {
         "header": {
@@ -138,5 +169,8 @@ def _send_topic_peers(hub: StarfishServer, session: object, topic: str) -> None:
         "payload": {"subscribers": subscriber_ids},
     }
 
-    for sub in subscribers:
-        sub.send_frame(frame)
+    # Deliver to the topic's recipients: subscribers ∪ registered publishers
+    # (§17.2). The payload lists subscribers only; publishers receive it so they
+    # know who to send to.
+    for recipient in session.get_topic_recipients(topic):
+        recipient.send_frame(frame)

@@ -100,6 +100,80 @@ class TestHandlerTopic:
         assert msg2["header"]["method"] == "message"
         assert msg2["payload"]["text"] == "hello"
 
+    def _add_client(self, client_id: str) -> Client:
+        ws = MockWebSocket()
+        client = Client(self.hub, ws)  # type: ignore
+        client.id = client_id
+        client.authenticated = True
+        self.hub.register_client(client)
+        frame = make_frame("session", "join", session="room1", payload={"create": True})
+        self.hub.handler.dispatch(client, frame)
+        return client
+
+    def _drain(self, *clients: Client) -> None:
+        for c in clients:
+            while not c._send_queue.empty():
+                c._send_queue.get_nowait()
+
+    def test_register_receives_peers_without_subscribing(self):
+        # A second client subscribes to the topic.
+        client2 = self._add_client("client_2")
+        frame = make_frame("topic", "subscribe", session="room1", topic="pose")
+        self.hub.handler.dispatch(client2, frame)
+        self._drain(self.client, client2)
+
+        # client_1 registers publisher interest (send-intent, no subscribe).
+        frame = make_frame("topic", "register", session="room1", topic="pose")
+        self.hub.handler.dispatch(self.client, frame)
+
+        # The publisher immediately receives the current subscriber map (§17.2)...
+        msg = json.loads(self.client._send_queue.get_nowait())
+        assert msg["header"]["method"] == "peers"
+        assert msg["payload"]["subscribers"] == ["client_2"]
+        # ...but is not itself a member of the subscriber list.
+        assert "client_1" not in msg["payload"]["subscribers"]
+
+    def test_publisher_receives_peers_on_new_subscriber(self):
+        # client_1 registers as a publisher while there are no subscribers yet.
+        frame = make_frame("topic", "register", session="room1", topic="pose")
+        self.hub.handler.dispatch(self.client, frame)
+        self._drain(self.client)
+
+        # A subscriber joins the topic.
+        client2 = self._add_client("client_2")
+        self._drain(self.client)
+        frame = make_frame("topic", "subscribe", session="room1", topic="pose")
+        self.hub.handler.dispatch(client2, frame)
+
+        # The registered publisher receives the updated peers map even though it
+        # never subscribed.
+        msg = json.loads(self.client._send_queue.get_nowait())
+        assert msg["header"]["method"] == "peers"
+        assert msg["payload"]["subscribers"] == ["client_2"]
+
+    def test_unregister_stops_peers(self):
+        # Register then withdraw publisher interest.
+        frame = make_frame("topic", "register", session="room1", topic="pose")
+        self.hub.handler.dispatch(self.client, frame)
+        frame = make_frame("topic", "unregister", session="room1", topic="pose")
+        self.hub.handler.dispatch(self.client, frame)
+        self._drain(self.client)
+
+        # A subscriber joins; the unregistered ex-publisher must not receive peers.
+        client2 = self._add_client("client_2")
+        self._drain(self.client)
+        frame = make_frame("topic", "subscribe", session="room1", topic="pose")
+        self.hub.handler.dispatch(client2, frame)
+
+        assert self.client._send_queue.empty()
+
+    def test_unregister_is_idempotent(self):
+        # Unregistering interest that was never held is not an error (unlike
+        # topic/unsubscribe) and produces no frame.
+        frame = make_frame("topic", "unregister", session="room1", topic="never")
+        self.hub.handler.dispatch(self.client, frame)
+        assert self.client._send_queue.empty()
+
     def test_invalid_topic(self):
         frame = make_frame("topic", "subscribe", session="room1")
         # No topic in header

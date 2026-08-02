@@ -47,10 +47,23 @@ class Handler:
             handle_pool_reject,
         )
         from .handler_presence import handle_presence_set
-        from .handler_rtc import handle_rtc_answer, handle_rtc_connect, handle_rtc_ice, handle_rtc_offer
+        from .handler_rtc import (
+            handle_rtc_answer,
+            handle_rtc_connect,
+            handle_rtc_connected,
+            handle_rtc_disconnected,
+            handle_rtc_ice,
+            handle_rtc_offer,
+        )
         from .handler_session import handle_session_join, handle_session_leave
         from .handler_system import handle_ack, handle_clock_sync, handle_nack
-        from .handler_topic import handle_topic_publish, handle_topic_subscribe, handle_topic_unsubscribe
+        from .handler_topic import (
+            handle_topic_publish,
+            handle_topic_register,
+            handle_topic_subscribe,
+            handle_topic_unregister,
+            handle_topic_unsubscribe,
+        )
 
         hub = self._hub
 
@@ -67,6 +80,12 @@ class Handler:
         )
         self._handlers["topic/unsubscribe"] = self._require_auth(
             self._require_session(lambda c, f: handle_topic_unsubscribe(hub, c, f))
+        )
+        self._handlers["topic/register"] = self._require_auth(
+            self._require_session(lambda c, f: handle_topic_register(hub, c, f))
+        )
+        self._handlers["topic/unregister"] = self._require_auth(
+            self._require_session(lambda c, f: handle_topic_unregister(hub, c, f))
         )
         self._handlers["topic/publish"] = self._require_auth(
             self._require_session(lambda c, f: handle_topic_publish(hub, c, f))
@@ -97,6 +116,12 @@ class Handler:
         )
         self._handlers["rtc/ice"] = self._require_auth(
             self._require_session(lambda c, f: handle_rtc_ice(hub, c, f))
+        )
+        self._handlers["rtc/connected"] = self._require_auth(
+            self._require_session(lambda c, f: handle_rtc_connected(hub, c, f))
+        )
+        self._handlers["rtc/disconnected"] = self._require_auth(
+            self._require_session(lambda c, f: handle_rtc_disconnected(hub, c, f))
         )
 
         # Auth-required, no session needed
