@@ -13,6 +13,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SessionTest {
     private fun clientObj(
@@ -60,6 +62,34 @@ class SessionTest {
             assertEquals(2, client.clients.value.size)
             assertEquals(listOf("client_b"), client.peers.value.map { it.id })
             assertEquals("room", mock.sentWith("session", "join")!!.header.session)
+            client.disconnect()
+        }
+
+    @Test
+    fun `join omits create when unset`() =
+        runBlocking {
+            // A bare join omits create (spec §6.2): the server treats a missing
+            // create as false, so join is join-only unless the caller opts in.
+            val mock = rosterMock()
+            val client = clientWith(mock)
+            client.connect()
+
+            client.join("room")
+
+            assertFalse(mock.sentWith("session", "join")!!.payload!!.containsKey("create"))
+            client.disconnect()
+        }
+
+    @Test
+    fun `join sends create when set`() =
+        runBlocking {
+            val mock = rosterMock()
+            val client = clientWith(mock)
+            client.connect()
+
+            client.join("room", JoinOptions(create = true))
+
+            assertTrue(mock.sentWith("session", "join")!!.payload!!.containsKey("create"))
             client.disconnect()
         }
 

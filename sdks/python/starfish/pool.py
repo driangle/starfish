@@ -16,7 +16,9 @@ class PoolEnterOptions:
     with ``project.lockdown`` in a locked-down Project."""
 
     pool: str
-    create: bool = True
+    # Send create only when set. An omitted create is not-create server-side
+    # (spec 7.3); the SDK MUST NOT default it to true.
+    create: bool | None = None
     mode: str = "auto"
     group_size: int = 2
     role: str | None = None
@@ -119,9 +121,12 @@ class Pool:
     def _ad_hoc_payload(options: PoolEnterOptions) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "pool": options.pool,
-            "create": options.create,
             "groupSize": options.group_size,
         }
+        # Send create only when the caller sets it. An omitted create is
+        # not-create server-side (spec 7.3); the SDK MUST NOT default it to true.
+        if options.create is not None:
+            payload["create"] = options.create
         if options.mode != "auto":
             payload["mode"] = options.mode
         if options.role is not None:

@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import StarfishClient
+from starfish import JoinOptions, StarfishClient
 
 from .conftest import create_client, unique_session
 
@@ -19,7 +19,7 @@ class TestSession:
         await client.connect()
 
         session = unique_session()
-        response = await client.join(session)
+        response = await client.join(session, JoinOptions(create=True))
 
         assert response.header.resource == "session"
         assert response.header.method == "join"
@@ -34,12 +34,12 @@ class TestSession:
         client1 = create_client("first")
         clients.append(client1)
         await client1.connect()
-        await client1.join(session)
+        await client1.join(session, JoinOptions(create=True))
 
         client2 = create_client("second")
         clients.append(client2)
         await client2.connect()
-        await client2.join(session)
+        await client2.join(session, JoinOptions(create=True))
 
         ids = [c.id for c in client2.clients.value]
         assert client1.client_id in ids
@@ -51,12 +51,12 @@ class TestSession:
         client1 = create_client("first")
         clients.append(client1)
         await client1.connect()
-        await client1.join(session)
+        await client1.join(session, JoinOptions(create=True))
 
         client2 = create_client("second")
         clients.append(client2)
         await client2.connect()
-        await client2.join(session)
+        await client2.join(session, JoinOptions(create=True))
 
         peer_ids = [c.id for c in client2.peers.value]
         assert client1.client_id in peer_ids
@@ -68,7 +68,7 @@ class TestSession:
         client1 = create_client("first")
         clients.append(client1)
         await client1.connect()
-        await client1.join(session)
+        await client1.join(session, JoinOptions(create=True))
 
         assert len(client1.clients.value) == 1
 
@@ -83,7 +83,7 @@ class TestSession:
         client2 = create_client("second")
         clients.append(client2)
         await client2.connect()
-        await client2.join(session)
+        await client2.join(session, JoinOptions(create=True))
 
         updated = await asyncio.wait_for(connected_future, timeout=5.0)
         assert len(updated) == 2
@@ -92,7 +92,7 @@ class TestSession:
         client = create_client("leaver")
         clients.append(client)
         await client.connect()
-        await client.join(unique_session())
+        await client.join(unique_session(), JoinOptions(create=True))
 
         assert len(client.clients.value) > 0
 

@@ -93,6 +93,54 @@ final class SessionTests: XCTestCase {
         XCTAssertNil(joinFrame?.payloadString("instance"))
     }
 
+    func testJoinOmitsCreateWhenUnset() async throws {
+        // A bare join omits create (spec §6.2): the server treats a missing
+        // create as false, so join is join-only unless the caller opts in.
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "room-1", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "room-1")
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        XCTAssertNil(joinFrame?.payloadValue("create"))
+    }
+
+    func testJoinSendsCreateWhenSet() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "room-1", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "room-1", options: JoinOptions(create: true))
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        XCTAssertEqual(joinFrame?.payloadValue("create") as? Bool, true)
+    }
+
     func testRequireThrowsWithoutSession() {
         let mock = MockWebSocketTransport()
         let options = StarfishClientOptions(

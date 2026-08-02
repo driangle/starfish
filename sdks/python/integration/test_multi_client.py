@@ -49,12 +49,12 @@ class TestProjectIsolation:
         a = create_client("a", project=proj_a)
         clients.append(a)
         await a.connect()
-        await a.join(session)
+        await a.join(session, JoinOptions(create=True))
 
         b = create_client("b", project=proj_b)
         clients.append(b)
         await b.connect()
-        await b.join(session)
+        await b.join(session, JoinOptions(create=True))
 
         assert a.project == proj_a
         assert b.project == proj_b
@@ -69,12 +69,12 @@ class TestProjectIsolation:
         a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
-        await a.join(session)
+        await a.join(session, JoinOptions(create=True))
 
         b = create_client("b", project=unique_project())
         clients.append(b)
         await b.connect()
-        await b.join(session)
+        await b.join(session, JoinOptions(create=True))
 
         await a.presence_set_async({"status": "ready"})
         await asyncio.sleep(0.3)
@@ -87,12 +87,12 @@ class TestProjectIsolation:
         a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
-        await a.join(session)
+        await a.join(session, JoinOptions(create=True))
 
         b = create_client("b", project=unique_project())
         clients.append(b)
         await b.connect()
-        await b.join(session)
+        await b.join(session, JoinOptions(create=True))
 
         await a.save(SaveOptions(key="score", scope="session", op="replace", data=42))
 
@@ -112,12 +112,12 @@ class TestSessionInstances:
         a = create_client("a", project=proj)
         clients.append(a)
         await a.connect()
-        await a.join(session, JoinOptions(instance="monday"))
+        await a.join(session, JoinOptions(instance="monday", create=True))
 
         b = create_client("b", project=proj)
         clients.append(b)
         await b.connect()
-        await b.join(session, JoinOptions(instance="tuesday"))
+        await b.join(session, JoinOptions(instance="tuesday", create=True))
 
         assert a.peers.value == []
         assert b.peers.value == []
@@ -129,12 +129,12 @@ class TestSessionInstances:
         a = create_client("a", project=proj)
         clients.append(a)
         await a.connect()
-        await a.join(session, JoinOptions(instance="monday"))
+        await a.join(session, JoinOptions(instance="monday", create=True))
 
         b = create_client("b", project=proj)
         clients.append(b)
         await b.connect()
-        await b.join(session, JoinOptions(instance="monday"))
+        await b.join(session, JoinOptions(instance="monday", create=True))
 
         assert a.client_id in [c.id for c in b.peers.value]
         assert await _wait_for(lambda: b.client_id in [c.id for c in a.peers.value])
@@ -148,12 +148,12 @@ class TestBackwardsCompatibility:
         a = create_client("a")
         clients.append(a)
         await a.connect()
-        await a.join(session)
+        await a.join(session, JoinOptions(create=True))
 
         b = create_client("b")
         clients.append(b)
         await b.connect()
-        await b.join(session)
+        await b.join(session, JoinOptions(create=True))
 
         assert a.project == "default"
         assert b.project == "default"
@@ -168,10 +168,10 @@ class TestAmbiguousInstance:
         a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
-        await a.join(session, JoinOptions(instance="monday"))
+        await a.join(session, JoinOptions(instance="monday", create=True))
 
         with pytest.raises(StarfishRequestError) as exc_info:
-            await a.join(session, JoinOptions(instance="tuesday"))
+            await a.join(session, JoinOptions(instance="tuesday", create=True))
         assert exc_info.value.code == "session.ambiguous_instance"
 
     async def test_rejoin_same_instance_succeeds(self, clients: list[StarfishClient]):
@@ -179,9 +179,9 @@ class TestAmbiguousInstance:
         a = create_client("a", project=unique_project())
         clients.append(a)
         await a.connect()
-        await a.join(session, JoinOptions(instance="monday"))
+        await a.join(session, JoinOptions(instance="monday", create=True))
         # Same (name, instance) again is not ambiguous.
-        await a.join(session, JoinOptions(instance="monday"))
+        await a.join(session, JoinOptions(instance="monday", create=True))
 
 
 @pytest.mark.asyncio

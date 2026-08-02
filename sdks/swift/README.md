@@ -30,9 +30,10 @@ let client = StarfishClient(options: StarfishClientOptions(
     client: ClientIdentity(name: "my-app", role: "user")
 ))
 
-// Connect and join a session
+// Connect and join a session. create: true makes this join-or-create; a bare
+// join is join-only and throws session.not_found if the room doesn't exist yet.
 try await client.connect()
-try await client.join(session: "my-room")
+try await client.join(session: "my-room", options: JoinOptions(create: true))
 
 // Subscribe to a topic
 try await client.topics.subscribe(topic: "chat")

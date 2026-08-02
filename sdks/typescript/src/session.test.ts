@@ -46,19 +46,44 @@ describe("Session", () => {
 
     const response = await session.join("room-1");
 
-    expect(conn.sendAndWait).toHaveBeenCalledWith(
-      expect.objectContaining({
-        header: expect.objectContaining({
-          resource: "session",
-          method: "join",
-          session: "room-1",
-        }),
-        payload: expect.objectContaining({ create: true }),
+    const frame = vi.mocked(conn.sendAndWait).mock.calls[0][0];
+    expect(frame).toMatchObject({
+      header: expect.objectContaining({
+        resource: "session",
+        method: "join",
+        session: "room-1",
       }),
-    );
+    });
+    // A bare join omits create (§6.2): the server treats a missing create as
+    // false, so join is join-only unless the caller opts into creation.
+    expect(frame.payload).not.toHaveProperty("create");
     expect(session.current).toBe("room-1");
     expect(response.header.method).toBe("join");
     expect(response.header.kind).toBe("response");
+  });
+
+  it("join() sends create: true only when the caller sets it", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+
+    vi.mocked(conn.sendAndWait).mockResolvedValue({
+      header: {
+        id: "resp_1",
+        resource: "session",
+        method: "join",
+        kind: "response",
+        replyTo: "join_1",
+      },
+      payload: { clients: [] },
+    });
+
+    await session.join("room-1", { create: true });
+
+    expect(conn.sendAndWait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ create: true }),
+      }),
+    );
   });
 
   it("join() populates clients$ with all clients from response", async () => {

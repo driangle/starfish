@@ -20,11 +20,11 @@ describe("SDK: messaging", () => {
 
     const sender = track("sender");
     await sender.connect();
-    await sender.join(session);
+    await sender.join(session, { create: true });
 
     const receiver = track("receiver");
     await receiver.connect();
-    await receiver.join(session);
+    await receiver.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
       receiver.on((frame) => {
@@ -45,15 +45,15 @@ describe("SDK: messaging", () => {
 
     const sender = track("sender");
     await sender.connect();
-    await sender.join(session);
+    await sender.join(session, { create: true });
 
     const recv1 = track("recv1");
     await recv1.connect();
-    await recv1.join(session);
+    await recv1.join(session, { create: true });
 
     const recv2 = track("recv2");
     await recv2.connect();
-    await recv2.join(session);
+    await recv2.join(session, { create: true });
 
     const p1 = new Promise<StarfishFrame>((resolve) => {
       recv1.on((f) => {
@@ -78,11 +78,11 @@ describe("SDK: messaging", () => {
 
     const broadcaster = track("broadcaster");
     await broadcaster.connect();
-    await broadcaster.join(session);
+    await broadcaster.join(session, { create: true });
 
     const listener = track("listener");
     await listener.connect();
-    await listener.join(session);
+    await listener.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
       listener.on((frame) => {
@@ -103,7 +103,7 @@ describe("SDK: messaging", () => {
 
     const client = track("self-bcast");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
       client.on((frame) => {

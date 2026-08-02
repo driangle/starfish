@@ -10,7 +10,7 @@ import asyncio
 
 import pytest
 
-from starfish import StarfishClient, StarfishFrame
+from starfish import JoinOptions, StarfishClient, StarfishFrame
 
 from .conftest import create_client, unique_session
 
@@ -32,7 +32,7 @@ async def _connected_pair(clients: list[StarfishClient]) -> tuple[StarfishClient
     clients.extend([a, b])
     for c in (a, b):
         await c.connect()
-        await c.join(session)
+        await c.join(session, JoinOptions(create=True))
 
     await a.connect_rtc(b.client_id)
     ok = await _wait(

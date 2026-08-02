@@ -78,6 +78,16 @@ func TestJoinPayload_OmitsInstanceWhenUnset(t *testing.T) {
 	}
 }
 
+func TestJoinPayload_OmitsCreateWhenUnset(t *testing.T) {
+	// A bare join omits create (§6.2): the server treats a missing create as
+	// false, so join is join-only unless the caller opts into creation.
+	payload := joinPayload(&JoinOptions{Name: "alice"})
+
+	if _, ok := payload["create"]; ok {
+		t.Errorf("create should be omitted when unset, got %v", payload["create"])
+	}
+}
+
 func TestJoinPayload_NilOptions(t *testing.T) {
 	payload := joinPayload(nil)
 

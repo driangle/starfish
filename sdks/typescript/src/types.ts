@@ -150,6 +150,10 @@ export interface JoinOptions {
   name?: string;
   role?: string;
   meta?: Record<string, unknown>;
+  /**
+   * Create the session if it doesn't exist (§6.2). Omitted by default, which
+   * the server treats as `false` (join-only); pass `true` for join-or-create.
+   */
   create?: boolean;
   /**
    * Instantiation discriminator for the session name (§6.1). Lets a stable

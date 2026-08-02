@@ -46,10 +46,26 @@ class TestPoolEnter:
         assert sent.header.method == "enter"
         assert sent.header.kind == "request"
         assert sent.payload["pool"] == "lobby"
-        assert sent.payload["create"] is True
+        # A bare enter omits create (spec 7.3): the server treats a missing
+        # create as false, so enter is join-only unless the caller opts in.
+        assert "create" not in sent.payload
         assert sent.payload["groupSize"] == 2
         # auto mode should not include "mode" in payload
         assert "mode" not in sent.payload
+
+    @pytest.mark.asyncio
+    async def test_enter_sends_create_when_set(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="pool", method="enter", kind="response"),
+            payload={"status": "ok", "pool": "lobby", "mode": "auto", "groupSize": 2},
+        )
+
+        pool = Pool(conn)
+        await pool.enter(PoolEnterOptions(pool="lobby", create=True))
+
+        sent = conn.send_and_wait.call_args[0][0]
+        assert sent.payload["create"] is True
 
     @pytest.mark.asyncio
     async def test_enter_claim_mode_with_members(self):

@@ -20,7 +20,7 @@ describe("SDK: session", () => {
     await client.connect();
     const session = uniqueSession();
 
-    const response = await client.join(session);
+    const response = await client.join(session, { create: true });
 
     expect(response.header.resource).toBe("session");
     expect(response.header.method).toBe("join");
@@ -35,11 +35,11 @@ describe("SDK: session", () => {
 
     const client1 = track("first");
     await client1.connect();
-    await client1.join(session);
+    await client1.join(session, { create: true });
 
     const client2 = track("second");
     await client2.connect();
-    await client2.join(session);
+    await client2.join(session, { create: true });
 
     // client2 should see both clients after joining
     const ids = client2.clients$.value.map((c) => c.id);
@@ -52,11 +52,11 @@ describe("SDK: session", () => {
 
     const client1 = track("first");
     await client1.connect();
-    await client1.join(session);
+    await client1.join(session, { create: true });
 
     const client2 = track("second");
     await client2.connect();
-    await client2.join(session);
+    await client2.join(session, { create: true });
 
     const peerIds = client2.peers$.value.map((c) => c.id);
     expect(peerIds).toContain(client1.clientId);
@@ -68,7 +68,7 @@ describe("SDK: session", () => {
 
     const client1 = track("first");
     await client1.connect();
-    await client1.join(session);
+    await client1.join(session, { create: true });
 
     expect(client1.clients$.value).toHaveLength(1);
 
@@ -81,7 +81,7 @@ describe("SDK: session", () => {
 
     const client2 = track("second");
     await client2.connect();
-    await client2.join(session);
+    await client2.join(session, { create: true });
 
     const updatedClients = await connected;
     expect(updatedClients).toHaveLength(2);
@@ -90,7 +90,7 @@ describe("SDK: session", () => {
   it("leave() clears session state", async () => {
     const client = track("leaver");
     await client.connect();
-    await client.join(uniqueSession());
+    await client.join(uniqueSession(), { create: true });
 
     expect(client.clients$.value.length).toBeGreaterThan(0);
 

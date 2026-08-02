@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import ConflictError, DataResult, SaveOptions, StarfishClient
+from starfish import ConflictError, DataResult, JoinOptions, SaveOptions, StarfishClient
 from starfish.pending import StarfishRequestError
 
 from .conftest import create_client, unique_session
@@ -19,7 +19,7 @@ class TestData:
         client = create_client("data-test")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         saved = await client.save(SaveOptions(key="score", scope="session", op="replace", data=42))
 
@@ -36,7 +36,7 @@ class TestData:
         client = create_client("merge-test")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         await client.save(
             SaveOptions(key="config", scope="session", op="replace", data={"a": 1, "b": 2})
@@ -53,7 +53,7 @@ class TestData:
         client = create_client("counter-test")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         await client.save(SaveOptions(key="counter", scope="session", op="replace", data=10))
         result = await client.save(
@@ -67,7 +67,7 @@ class TestData:
         client = create_client("occ-test")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         v1 = await client.save(
             SaveOptions(
@@ -89,7 +89,7 @@ class TestData:
         client = create_client("conflict-test")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         await client.save(
             SaveOptions(key="conflict", scope="session", op="replace", data="original")
@@ -112,12 +112,12 @@ class TestData:
         writer = create_client("writer")
         clients.append(writer)
         await writer.connect()
-        await writer.join(session)
+        await writer.join(session, JoinOptions(create=True))
 
         observer = create_client("observer")
         clients.append(observer)
         await observer.connect()
-        await observer.join(session)
+        await observer.join(session, JoinOptions(create=True))
 
         changed: asyncio.Future[DataResult] = asyncio.get_event_loop().create_future()
         observer.data_changed.subscribe(
@@ -136,12 +136,12 @@ class TestData:
         writer = create_client("writer")
         clients.append(writer)
         await writer.connect()
-        await writer.join(session)
+        await writer.join(session, JoinOptions(create=True))
 
         observer = create_client("observer")
         clients.append(observer)
         await observer.connect()
-        await observer.join(session)
+        await observer.join(session, JoinOptions(create=True))
 
         color_changes: list[DataResult] = []
         score_changes: list[DataResult] = []

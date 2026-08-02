@@ -37,11 +37,15 @@ export class Session {
     validateMetaSize(options?.meta, "Join meta");
 
     const payload: Record<string, unknown> = {
-      create: options?.create ?? true,
       name: options?.name ?? this.connection.clientId ?? "client",
       role: options?.role ?? "default",
       meta: options?.meta ?? {},
     };
+    // Send create only when the caller sets it. An omitted create is not-create
+    // server-side (§6.2); SDKs MUST NOT default it to true.
+    if (options?.create !== undefined) {
+      payload.create = options.create;
+    }
     // Send instance only when set; the server defaults a missing instance to
     // "default" (§6.1).
     if (options?.instance !== undefined) {

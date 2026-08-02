@@ -10,7 +10,7 @@ const response = await client.join("art-room", {
   name: "Alice",
   role: "performer",
   meta: { instrument: "piano" },
-  create: true, // create session if it doesn't exist (default)
+  create: true, // create session if it doesn't exist; omitted, it's join-only
 });
 
 // The response contains the list of clients already in the session

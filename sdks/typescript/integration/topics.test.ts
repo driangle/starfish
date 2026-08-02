@@ -19,7 +19,7 @@ describe("SDK: topics", () => {
     const session = uniqueSession();
     const client = track("subscriber");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     const response = await client.subscribe("lights");
 
@@ -33,12 +33,12 @@ describe("SDK: topics", () => {
 
     const subscriber = track("subscriber");
     await subscriber.connect();
-    await subscriber.join(session);
+    await subscriber.join(session, { create: true });
     await subscriber.subscribe("lights");
 
     const publisher = track("publisher");
     await publisher.connect();
-    await publisher.join(session);
+    await publisher.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
       subscriber.topic$("lights").subscribe(resolve);
@@ -57,7 +57,7 @@ describe("SDK: topics", () => {
 
     const subscriber = track("subscriber");
     await subscriber.connect();
-    await subscriber.join(session);
+    await subscriber.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
       subscriber.subscribe("events", resolve);
@@ -65,7 +65,7 @@ describe("SDK: topics", () => {
 
     const publisher = track("publisher");
     await publisher.connect();
-    await publisher.join(session);
+    await publisher.join(session, { create: true });
 
     publisher.publish("events", { action: "fire" });
 
@@ -78,13 +78,13 @@ describe("SDK: topics", () => {
 
     const subscriber = track("subscriber");
     await subscriber.connect();
-    await subscriber.join(session);
+    await subscriber.join(session, { create: true });
     await subscriber.subscribe("lights");
     await subscriber.unsubscribe("lights");
 
     const publisher = track("publisher");
     await publisher.connect();
-    await publisher.join(session);
+    await publisher.join(session, { create: true });
 
     const messages: StarfishFrame[] = [];
     subscriber.topic$("lights").subscribe((f) => messages.push(f));
@@ -101,17 +101,17 @@ describe("SDK: topics", () => {
 
     const sub1 = track("sub1");
     await sub1.connect();
-    await sub1.join(session);
+    await sub1.join(session, { create: true });
     await sub1.subscribe("events");
 
     const sub2 = track("sub2");
     await sub2.connect();
-    await sub2.join(session);
+    await sub2.join(session, { create: true });
     await sub2.subscribe("events");
 
     const publisher = track("publisher");
     await publisher.connect();
-    await publisher.join(session);
+    await publisher.join(session, { create: true });
 
     const p1 = new Promise<StarfishFrame>((resolve) => {
       sub1.topic$("events").subscribe(resolve);

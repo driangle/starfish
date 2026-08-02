@@ -191,7 +191,7 @@ Ad-hoc form — the client names the pool and supplies its config (works in
 implicit and non-lockdown Projects):
 
 ```typescript
-await client.pool.enter("distant-touch", { groupSize: 2 });
+await client.pool.enter("distant-touch", { groupSize: 2, create: true });
 
 client.pool.matched$.subscribe(({ session }) => {
   client.join(session); // the server-assigned session name

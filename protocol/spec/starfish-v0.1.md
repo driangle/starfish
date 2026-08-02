@@ -726,6 +726,12 @@ If the session does not exist, the server returns a `session.not_found` error
 unless `create: true` is set in the payload. There is no separate create
 request -- creation is an explicit option on join.
 
+`create` defaults to `false`: an omitted `create` is treated identically to
+`create: false`, so a bare join of a non-existent session yields
+`session.not_found`. Client SDKs MUST NOT default `create` to `true`; they omit
+the field unless the caller sets it. A caller that wants join-or-create must
+pass `create: true` explicitly.
+
 In a **lockdown** Project ([3.5.2](#352-operating-modes)), ad-hoc creation is
 disallowed: a `session/join` with `create: true` is rejected with
 `project.lockdown` ([20.2](#202-error-codes)). In implicit Projects and
@@ -754,7 +760,7 @@ non-lockdown declared Projects, `create: true` works as described.
 
 | Field      | Description                                                          |
 | ---------- | ------------------------------------------------------------------- |
-| `create`   | Create the session if it doesn't exist. Otherwise `session.not_found`. |
+| `create`   | Create the session if it doesn't exist. Otherwise `session.not_found`. Default `false`. |
 | `instance` | Instantiation discriminator for the session name. Default `"default"`. |
 | `name`     | This client's display name within the session (not the session name). |
 | `role`     | This client's role within the session.                              |
@@ -1003,7 +1009,9 @@ There are two forms of `pool/enter`:
 ```
 
 If the pool does not exist and `create` is false or omitted (ad-hoc form), the
-server returns a `pool.not_found` error.
+server returns a `pool.not_found` error. As with session join
+([6.2](#62-join-session)), `create` defaults to `false`: client SDKs MUST NOT
+default it to `true`; they omit the field unless the caller sets it.
 
 In a **lockdown** Project ([3.5.2](#352-operating-modes)), only the policy-based
 form is permitted: an ad-hoc `pool/enter` with `create: true` (or any

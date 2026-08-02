@@ -20,11 +20,11 @@ describe("SDK: presence", () => {
 
     const setter = track("setter");
     await setter.connect();
-    await setter.join(session);
+    await setter.join(session, { create: true });
 
     const observer = track("observer");
     await observer.connect();
-    await observer.join(session);
+    await observer.join(session, { create: true });
 
     const updated = new Promise<Map<string, any>>((resolve) => {
       observer.presence$.subscribe((map) => {
@@ -47,11 +47,11 @@ describe("SDK: presence", () => {
 
     const setter = track("setter");
     await setter.connect();
-    await setter.join(session);
+    await setter.join(session, { create: true });
 
     const observer = track("observer");
     await observer.connect();
-    await observer.join(session);
+    await observer.join(session, { create: true });
 
     // Collect presence updates
     let updateCount = 0;

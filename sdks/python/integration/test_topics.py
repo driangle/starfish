@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import StarfishClient, StarfishFrame
+from starfish import JoinOptions, StarfishClient, StarfishFrame
 
 from .conftest import create_client, unique_session
 
@@ -18,7 +18,7 @@ class TestTopics:
         client = create_client("subscriber")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         response = await client.subscribe("lights")
 
@@ -32,13 +32,13 @@ class TestTopics:
         subscriber = create_client("subscriber")
         clients.append(subscriber)
         await subscriber.connect()
-        await subscriber.join(session)
+        await subscriber.join(session, JoinOptions(create=True))
         await subscriber.subscribe("lights")
 
         publisher = create_client("publisher")
         clients.append(publisher)
         await publisher.connect()
-        await publisher.join(session)
+        await publisher.join(session, JoinOptions(create=True))
 
         received: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         subscriber.topic_stream("lights").subscribe(
@@ -58,7 +58,7 @@ class TestTopics:
         subscriber = create_client("subscriber")
         clients.append(subscriber)
         await subscriber.connect()
-        await subscriber.join(session)
+        await subscriber.join(session, JoinOptions(create=True))
 
         received: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         await subscriber.subscribe(
@@ -68,7 +68,7 @@ class TestTopics:
         publisher = create_client("publisher")
         clients.append(publisher)
         await publisher.connect()
-        await publisher.join(session)
+        await publisher.join(session, JoinOptions(create=True))
 
         await publisher.publish("events", {"action": "fire"})
 
@@ -81,14 +81,14 @@ class TestTopics:
         subscriber = create_client("subscriber")
         clients.append(subscriber)
         await subscriber.connect()
-        await subscriber.join(session)
+        await subscriber.join(session, JoinOptions(create=True))
         await subscriber.subscribe("lights")
         await subscriber.unsubscribe("lights")
 
         publisher = create_client("publisher")
         clients.append(publisher)
         await publisher.connect()
-        await publisher.join(session)
+        await publisher.join(session, JoinOptions(create=True))
 
         messages: list[StarfishFrame] = []
         subscriber.topic_stream("lights").subscribe(lambda f: messages.append(f))
@@ -104,19 +104,19 @@ class TestTopics:
         sub1 = create_client("sub1")
         clients.append(sub1)
         await sub1.connect()
-        await sub1.join(session)
+        await sub1.join(session, JoinOptions(create=True))
         await sub1.subscribe("events")
 
         sub2 = create_client("sub2")
         clients.append(sub2)
         await sub2.connect()
-        await sub2.join(session)
+        await sub2.join(session, JoinOptions(create=True))
         await sub2.subscribe("events")
 
         publisher = create_client("publisher")
         clients.append(publisher)
         await publisher.connect()
-        await publisher.join(session)
+        await publisher.join(session, JoinOptions(create=True))
 
         f1: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         f2: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()

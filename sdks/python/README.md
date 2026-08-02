@@ -12,12 +12,14 @@ pip install starfish-client
 
 ```python
 import asyncio
-from starfish import StarfishClient, StarfishClientOptions
+from starfish import JoinOptions, StarfishClient, StarfishClientOptions
 
 async def main():
     client = StarfishClient(StarfishClientOptions(server="ws://localhost:8080/starfish"))
     await client.connect()
-    await client.join("my-session")
+    # create=True makes this join-or-create; a bare join is join-only and
+    # errors with session.not_found if the session doesn't exist yet.
+    await client.join("my-session", JoinOptions(create=True))
 
     # Subscribe to a topic
     await client.subscribe("chat", lambda frame: print(frame))
@@ -67,7 +69,7 @@ implicit and non-lockdown Projects):
 ```python
 from starfish import PoolEnterOptions
 
-await client.pool_enter(PoolEnterOptions(pool="distant-touch", group_size=2))
+await client.pool_enter(PoolEnterOptions(pool="distant-touch", group_size=2, create=True))
 
 client.pool_matched.subscribe(
     lambda match: asyncio.create_task(client.join(match.session))

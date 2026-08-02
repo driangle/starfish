@@ -38,11 +38,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", projA);
       await a.connect();
-      await a.join(session);
+      await a.join(session, { create: true });
 
       const b = track("b", projB);
       await b.connect();
-      await b.join(session);
+      await b.join(session, { create: true });
 
       // Effective projects are echoed back distinctly.
       expect(a.project).toBe(projA);
@@ -60,11 +60,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", uniqueProject());
       await a.connect();
-      await a.join(session);
+      await a.join(session, { create: true });
 
       const b = track("b", uniqueProject());
       await b.connect();
-      await b.join(session);
+      await b.join(session, { create: true });
 
       a.presence.set({ role: "dancer" });
 
@@ -79,11 +79,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", uniqueProject());
       await a.connect();
-      await a.join(session);
+      await a.join(session, { create: true });
 
       const b = track("b", uniqueProject());
       await b.connect();
-      await b.join(session);
+      await b.join(session, { create: true });
 
       await a.save({ key: "score", scope: "session", op: "replace", data: 42 });
 
@@ -106,11 +106,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", proj);
       await a.connect();
-      await a.join(session, { instance: "monday" });
+      await a.join(session, { instance: "monday", create: true });
 
       const b = track("b", proj);
       await b.connect();
-      await b.join(session, { instance: "tuesday" });
+      await b.join(session, { instance: "tuesday", create: true });
 
       expect(a.peers$.value).toHaveLength(0);
       expect(b.peers$.value).toHaveLength(0);
@@ -122,11 +122,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", proj);
       await a.connect();
-      await a.join(session, { instance: "monday" });
+      await a.join(session, { instance: "monday", create: true });
 
       const b = track("b", proj);
       await b.connect();
-      await b.join(session, { instance: "monday" });
+      await b.join(session, { instance: "monday", create: true });
 
       expect(b.peers$.value.map((c) => c.id)).toContain(a.clientId);
       // A observes B connecting into the shared instance.
@@ -143,11 +143,11 @@ describe("SDK: multi-client", () => {
 
       const a = track("a");
       await a.connect();
-      await a.join(session);
+      await a.join(session, { create: true });
 
       const b = track("b");
       await b.connect();
-      await b.join(session);
+      await b.join(session, { create: true });
 
       // Effective project defaults to "default".
       expect(a.project).toBe("default");
@@ -167,9 +167,9 @@ describe("SDK: multi-client", () => {
       const session = uniqueSession();
       const a = track("a", uniqueProject());
       await a.connect();
-      await a.join(session, { instance: "monday" });
+      await a.join(session, { instance: "monday", create: true });
 
-      await expect(a.join(session, { instance: "tuesday" })).rejects.toMatchObject({
+      await expect(a.join(session, { instance: "tuesday", create: true })).rejects.toMatchObject({
         code: "session.ambiguous_instance",
       });
     });
@@ -178,10 +178,10 @@ describe("SDK: multi-client", () => {
       const session = uniqueSession();
       const a = track("a", uniqueProject());
       await a.connect();
-      await a.join(session, { instance: "monday" });
+      await a.join(session, { instance: "monday", create: true });
 
       // Same (name, instance) again is not ambiguous.
-      await expect(a.join(session, { instance: "monday" })).resolves.toBeDefined();
+      await expect(a.join(session, { instance: "monday", create: true })).resolves.toBeDefined();
     });
   });
 
@@ -194,10 +194,10 @@ describe("SDK: multi-client", () => {
       // Two clients in *different* projects enter the same pool name.
       const a = track("a", uniqueProject());
       await a.connect();
-      await a.join(uniqueSession());
+      await a.join(uniqueSession(), { create: true });
       const b = track("b", uniqueProject());
       await b.connect();
-      await b.join(uniqueSession());
+      await b.join(uniqueSession(), { create: true });
 
       let matched = false;
       a.pool.matched$.subscribe(() => (matched = true));
@@ -216,10 +216,10 @@ describe("SDK: multi-client", () => {
 
       const a = track("a", proj);
       await a.connect();
-      await a.join(uniqueSession());
+      await a.join(uniqueSession(), { create: true });
       const b = track("b", proj);
       await b.connect();
-      await b.join(uniqueSession());
+      await b.join(uniqueSession(), { create: true });
 
       const aMatched = firstEvent(a);
       const bMatched = firstEvent(b);

@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import StarfishClient, StarfishFrame
+from starfish import JoinOptions, StarfishClient, StarfishFrame
 
 from .conftest import create_client, unique_session
 
@@ -19,12 +19,12 @@ class TestMessaging:
         sender = create_client("sender")
         clients.append(sender)
         await sender.connect()
-        await sender.join(session)
+        await sender.join(session, JoinOptions(create=True))
 
         receiver = create_client("receiver")
         clients.append(receiver)
         await receiver.connect()
-        await receiver.join(session)
+        await receiver.join(session, JoinOptions(create=True))
 
         received: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         receiver.on(
@@ -49,17 +49,17 @@ class TestMessaging:
         sender = create_client("sender")
         clients.append(sender)
         await sender.connect()
-        await sender.join(session)
+        await sender.join(session, JoinOptions(create=True))
 
         recv1 = create_client("recv1")
         clients.append(recv1)
         await recv1.connect()
-        await recv1.join(session)
+        await recv1.join(session, JoinOptions(create=True))
 
         recv2 = create_client("recv2")
         clients.append(recv2)
         await recv2.connect()
-        await recv2.join(session)
+        await recv2.join(session, JoinOptions(create=True))
 
         f1: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         f2: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
@@ -90,12 +90,12 @@ class TestMessaging:
         broadcaster = create_client("broadcaster")
         clients.append(broadcaster)
         await broadcaster.connect()
-        await broadcaster.join(session)
+        await broadcaster.join(session, JoinOptions(create=True))
 
         listener = create_client("listener")
         clients.append(listener)
         await listener.connect()
-        await listener.join(session)
+        await listener.join(session, JoinOptions(create=True))
 
         received: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         listener.on(
@@ -120,7 +120,7 @@ class TestMessaging:
         client = create_client("self-bcast")
         clients.append(client)
         await client.connect()
-        await client.join(session)
+        await client.join(session, JoinOptions(create=True))
 
         received: asyncio.Future[StarfishFrame] = asyncio.get_event_loop().create_future()
         client.on(

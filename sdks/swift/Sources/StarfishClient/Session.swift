@@ -26,11 +26,15 @@ final class Session: @unchecked Sendable {
 
     func join(session: String, options: JoinOptions? = nil) async throws -> StarfishFrame {
         var payload: [String: AnyCodable] = [
-            "create": AnyCodable(options?.create ?? true),
             "name": AnyCodable(options?.name ?? connection.clientId ?? "client"),
             "role": AnyCodable(options?.role ?? "default"),
             "meta": AnyCodable(options?.meta?.mapValues { $0.value } ?? [:] as [String: Any]),
         ]
+        // Send create only when the caller sets it. An omitted create is
+        // not-create server-side (spec §6.2); SDKs MUST NOT default it to true.
+        if let create = options?.create {
+            payload["create"] = AnyCodable(create)
+        }
         // Send instance only when set; the server defaults a missing instance to
         // "default" (spec §6.1).
         if let instance = options?.instance {

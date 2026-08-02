@@ -113,6 +113,36 @@ class TestSession:
         assert "instance" not in sent_frame.payload
 
     @pytest.mark.asyncio
+    async def test_join_omits_create_when_unset(self):
+        # A bare join omits create (spec 6.2): the server treats a missing
+        # create as false, so join is join-only unless the caller opts in.
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("room-1")
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert "create" not in sent_frame.payload
+
+    @pytest.mark.asyncio
+    async def test_join_sends_create_when_set(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = StarfishFrame(
+            header=StarfishHeader(id="resp_1", resource="session", method="join", kind="response"),
+            payload={"status": "ok", "clients": []},
+        )
+
+        session = Session(conn)
+        await session.join("room-1", JoinOptions(create=True))
+
+        sent_frame = conn.send_and_wait.call_args[0][0]
+        assert sent_frame.payload["create"] is True
+
+    @pytest.mark.asyncio
     async def test_leave_clears_session(self):
         conn = make_connection()
         conn.send_and_wait.return_value = StarfishFrame(

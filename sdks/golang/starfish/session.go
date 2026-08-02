@@ -8,6 +8,9 @@ import (
 
 // JoinOptions configures a session join request.
 type JoinOptions struct {
+	// Create the session if it doesn't exist (§6.2). Defaults to false
+	// (join-only): the field is omitted from the payload unless set, which the
+	// server treats as not-create. Set true for join-or-create.
 	Create bool
 	// Instance is the instantiation discriminator for the session name (§6.1).
 	// It lets a stable session name be reused for distinct rooms over time.

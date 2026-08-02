@@ -179,4 +179,4 @@ Options passed when joining a session:
 | `name` | `string?` | Client ID | Display name in the session |
 | `role` | `string?` | `"default"` | Role in the session |
 | `meta` | `object?` | `{}` | Session-specific metadata |
-| `create` | `boolean?` | `true` | Create the session if it doesn't exist |
+| `create` | `boolean?` | `false` | Create the session if it doesn't exist; omitted, join is join-only |

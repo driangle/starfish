@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import ConnectionState, StarfishClient, StarfishFrame
+from starfish import ConnectionState, JoinOptions, StarfishClient, StarfishFrame
 
 from .conftest import create_client, unique_session
 
@@ -34,13 +34,13 @@ class TestResume:
         client1 = create_client("member1")
         clients.append(client1)
         await client1.connect()
-        await client1.join(session)
+        await client1.join(session, JoinOptions(create=True))
         original_id = client1.client_id
 
         client2 = create_client("member2")
         clients.append(client2)
         await client2.connect()
-        await client2.join(session)
+        await client2.join(session, JoinOptions(create=True))
 
         # client1 drops and resumes with its token.
         await client1.disconnect()

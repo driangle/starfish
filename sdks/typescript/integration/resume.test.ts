@@ -35,12 +35,12 @@ describe("SDK: resume / reconnection", () => {
 
     const client1 = track("member1");
     await client1.connect();
-    await client1.join(session);
+    await client1.join(session, { create: true });
     const originalId = client1.clientId;
 
     const client2 = track("member2");
     await client2.connect();
-    await client2.join(session);
+    await client2.join(session, { create: true });
 
     // client1 drops and resumes with its token.
     await client1.disconnect();

@@ -1,12 +1,13 @@
 ---
 id: "76525"
 title: "Cross-SDK drift: session.join `create` default differs (Go omits it; TS/Python default true)"
-status: pending
+status: completed
 dependencies: []
 tags: ["bug"]
 sync_source: github
 external_id: "1"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary
@@ -45,6 +46,44 @@ Option 2 keeps the wire minimal but requires the spec to state the server defaul
 ## Root cause
 
 Five hand-written SDKs track a prose spec with no shared machine-readable schema or conformance vectors, so per-language defaults drift silently. Consider a shared conformance-vector fixture to prevent this class of bug.
+
+## Resolution
+
+**Decision:** explicit opt-in. `create` defaults to `false`/omit across all SDKs;
+a bare `join("room")` is join-only and yields `session.not_found` if the session
+doesn't exist. Callers pass `create: true` for join-or-create. This matches the
+spec's existing "creation is an explicit option on join" framing.
+
+### session.join
+- Spec `§6.2`: stated `create` defaults to `false` and that SDKs MUST NOT default
+  it to `true`; marked the field-table default.
+- SDKs aligned to omit `create` unless the caller sets it: **TypeScript**
+  (`session.ts`), **Python** (`session.py`), **Swift** (`Session.swift`). Go and
+  JVM already did this. Doc comments on `JoinOptions.create` updated in TS/Swift/Go.
+- Unit tests: added omit-when-unset / send-when-set coverage in all five SDKs;
+  updated the TS test that asserted the old `create: true` default.
+- Integration tests: added `create: true` to session-establishing joins in
+  **TypeScript** (61 joins / 7 files) and **Python** (59 joins / 9 files). Swift,
+  Go, and JVM already passed `create: true` everywhere.
+- Docs/READMEs: fixed the now-wrong "(default)"/`true` claims and bare-join
+  quickstarts in `configuration.md`, `core-concepts.md` (×3 langs), `workflows.md`,
+  and the Python/Swift READMEs.
+
+### pool.enter (same-class follow-up)
+Spec `§7.3` states an ad-hoc `pool/enter` with `create` false-or-omitted →
+`pool.not_found`, so the same canonical default applies. Only **Python** diverged
+(`pool.py` defaulted `create=True`); Go/TS/Swift already omitted it, JVM has no
+pool client.
+- Code: `PoolEnterOptions.create` → `bool | None = None`; sent only when set.
+- Spec `§7.3`: added the parallel client-SDK "MUST NOT default to true" note.
+- Unit tests: bare-enter now asserts `create` omitted; added send-when-set test.
+- Docs/READMEs: fixed the Python `create=True (the default)` comment in
+  `core-concepts.md`; aligned the ad-hoc pool-enter examples in the Python and TS
+  READMEs to pass `create: true` (Swift/Go already did).
+
+Verified: all five SDK unit suites + TS/Python integration typecheck/lint pass.
+The shared conformance-vector fixture noted below is tracked separately as **76502**
+(which this task blocks).
 
 ---
 Source: https://github.com/driangle/starfish/issues/1

@@ -407,6 +407,9 @@ public struct JoinOptions: Sendable {
     public var name: String?
     public var role: String?
     public var meta: [String: AnyCodable]?
+    /// Create the session if it doesn't exist (spec §6.2). `nil` by default,
+    /// which the server treats as `false` (join-only); pass `true` for
+    /// join-or-create.
     public var create: Bool?
     /// Instantiation discriminator for the session name (spec §6.1). Lets a
     /// stable session name be reused for distinct rooms over time. `nil` means

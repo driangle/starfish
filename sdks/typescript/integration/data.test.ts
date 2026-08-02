@@ -19,7 +19,7 @@ describe("SDK: data", () => {
     const session = uniqueSession();
     const client = track("data-test");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     const saved = await client.save({
       key: "score",
@@ -41,7 +41,7 @@ describe("SDK: data", () => {
     const session = uniqueSession();
     const client = track("merge-test");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     await client.save({
       key: "config",
@@ -65,7 +65,7 @@ describe("SDK: data", () => {
     const session = uniqueSession();
     const client = track("counter-test");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     await client.save({
       key: "counter",
@@ -88,7 +88,7 @@ describe("SDK: data", () => {
     const session = uniqueSession();
     const client = track("occ-test");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     const v1 = await client.save({
       key: "versioned",
@@ -114,7 +114,7 @@ describe("SDK: data", () => {
     const session = uniqueSession();
     const client = track("conflict-test");
     await client.connect();
-    await client.join(session);
+    await client.join(session, { create: true });
 
     await client.save({
       key: "conflict",
@@ -139,11 +139,11 @@ describe("SDK: data", () => {
 
     const writer = track("writer");
     await writer.connect();
-    await writer.join(session);
+    await writer.join(session, { create: true });
 
     const observer = track("observer");
     await observer.connect();
-    await observer.join(session);
+    await observer.join(session, { create: true });
 
     const changed = new Promise<DataResult>((resolve) => {
       observer.changed$.subscribe(resolve);
@@ -166,11 +166,11 @@ describe("SDK: data", () => {
 
     const writer = track("writer");
     await writer.connect();
-    await writer.join(session);
+    await writer.join(session, { create: true });
 
     const observer = track("observer");
     await observer.connect();
-    await observer.join(session);
+    await observer.join(session, { create: true });
 
     const colorChanges: DataResult[] = [];
     observer.key$("color").subscribe((r) => colorChanges.push(r));

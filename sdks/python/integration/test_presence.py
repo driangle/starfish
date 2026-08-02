@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from starfish import StarfishClient
+from starfish import JoinOptions, StarfishClient
 
 from .conftest import create_client, unique_session
 
@@ -19,12 +19,12 @@ class TestPresence:
         setter = create_client("setter")
         clients.append(setter)
         await setter.connect()
-        await setter.join(session)
+        await setter.join(session, JoinOptions(create=True))
 
         observer = create_client("observer")
         clients.append(observer)
         await observer.connect()
-        await observer.join(session)
+        await observer.join(session, JoinOptions(create=True))
 
         updated: asyncio.Future[dict] = asyncio.get_event_loop().create_future()
 
@@ -45,12 +45,12 @@ class TestPresence:
         setter = create_client("setter")
         clients.append(setter)
         await setter.connect()
-        await setter.join(session)
+        await setter.join(session, JoinOptions(create=True))
 
         observer = create_client("observer")
         clients.append(observer)
         await observer.connect()
-        await observer.join(session)
+        await observer.join(session, JoinOptions(create=True))
 
         update_count = 0
         second_update: asyncio.Future[dict] = asyncio.get_event_loop().create_future()

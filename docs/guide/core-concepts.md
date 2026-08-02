@@ -7,8 +7,8 @@ A **session** is a named room that groups clients together. All communication â€
 ::: code-group
 
 ```ts [TypeScript]
-// Join a session (creates it if it doesn't exist)
-await client.join("my-session");
+// Join a session, creating it if it doesn't exist (a bare join is join-only)
+await client.join("my-session", { create: true });
 
 // Join with identity metadata
 await client.join("my-session", {
@@ -34,8 +34,8 @@ await client.leave();
 ```python [Python]
 from starfish import JoinOptions
 
-# Join a session (creates it if it doesn't exist)
-await client.join("my-session")
+# Join a session, creating it if it doesn't exist (a bare join is join-only)
+await client.join("my-session", JoinOptions(create=True))
 
 # Join with identity metadata
 await client.join("my-session", JoinOptions(
@@ -55,8 +55,8 @@ await client.leave()
 ```
 
 ```swift [Swift]
-// Join a session (creates it if it doesn't exist)
-try await client.join(session: "my-session")
+// Join a session, creating it if it doesn't exist (a bare join is join-only)
+try await client.join(session: "my-session", options: JoinOptions(create: true))
 
 // Join with identity metadata
 try await client.join(session: "my-session", options: JoinOptions(
@@ -139,8 +139,8 @@ async def on_match(result):
 
 client.pool_matched.subscribe(on_match)
 
-# Enter the pool. create=True (the default) opens it if it doesn't exist yet.
-await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto"))
+# Enter the pool. create=True opens it if it doesn't exist yet.
+await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto", create=True))
 ```
 
 :::
