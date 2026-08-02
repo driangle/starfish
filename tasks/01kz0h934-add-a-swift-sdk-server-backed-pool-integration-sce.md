@@ -1,13 +1,14 @@
 ---
 id: "01kz0h934"
 title: "Add a Swift SDK server-backed pool integration scenario"
-status: pending
+status: completed
 priority: medium
 parent: "76502"
 phase: critical-feedback
 dependencies: []
 tags: ["enhancement"]
 created_at: 2026-08-02
+completed_at: 2026-08-02
 ---
 
 # Add a Swift SDK server-backed pool integration scenario
@@ -40,15 +41,26 @@ and gate/skip accordingly, mirroring the existing helpers.
 
 ## Tasks
 
-- [ ] Add a `PoolIntegrationTests.swift` to `sdks/swift/integration/` covering the
+- [x] Add a `PoolIntegrationTests.swift` to `sdks/swift/integration/` covering the
       matchmaking modes the Swift `Pool` API supports, mirroring the TS/Python/Go suites.
-- [ ] Reuse/extend `sdks/swift/integration/IntegrationSupport.swift` for any pool
+      Ported all five modes (auto/claim/mutual/propose/delegated) plus the seven
+      server error codes and one control-plane-gated policy-entry scenario — 19 tests.
+- [x] Reuse/extend `sdks/swift/integration/IntegrationSupport.swift` for any pool
       provisioning/roster helpers (analogous to `pool-helpers.ts` / `pool_helpers.py`).
-- [ ] Ensure the new tests are picked up by the `StarfishIntegrationTests` target and
+      Added `uniquePool`/`makePoolClient`, `EventWaiter`/`firstEvent`,
+      `FrameCollector`/`collect`, `FrameCounter`/`countFrames`, a `require` unwrap
+      helper, and control-plane helpers (`hasControlPlane`, `provisionProject`).
+- [x] Ensure the new tests are picked up by the `StarfishIntegrationTests` target and
       pass against every server the pool suite supports (`make test-sdk-swift-golang`,
-      `-typescript`, `-python`).
-- [ ] Skip gracefully (like the existing `STARFISH_SERVER_URL`-gated tests) when a
-      server lacks the control-plane provisioning the scenario needs.
+      `-typescript`, `-python`). Go: 18 pass / 1 policy skipped. TypeScript: all 19
+      pass (policy-entry runs). Python: 18 pass / 1 policy skipped. (Pre-existing,
+      unrelated `MultiClientIntegrationTests` instance-isolation failures on the
+      Python server are out of scope.)
+- [x] Skip gracefully (like the existing `STARFISH_SERVER_URL`-gated tests) when a
+      server lacks the control-plane provisioning the scenario needs. The ad-hoc
+      modes need no control plane and run against all three servers; the policy-entry
+      test skips via `Integration.hasControlPlane` (only the TypeScript server exports
+      `STARFISH_MGMT_KEY`).
 
 ## Acceptance Criteria
 
