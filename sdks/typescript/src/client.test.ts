@@ -146,3 +146,44 @@ describe("StarfishClient.joinProject (§7.12)", () => {
     expect(client.clients$.value.map((c) => c.id)).toEqual(["me"]);
   });
 });
+
+describe("StarfishClient.join presence sync-on-join (§6.5)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("seeds presence$ from peers on the join response", async () => {
+    const fake = new (class extends FakeWS {
+      send(data: string): void {
+        const frame: StarfishFrame = JSON.parse(data);
+        if (frame.header.method === "join") {
+          this.push({
+            header: {
+              id: "join_resp_1",
+              resource: "session",
+              method: "join",
+              kind: "response",
+              replyTo: frame.header.id,
+              session: frame.header.session,
+            },
+            payload: {
+              status: "ok",
+              clients: [{ id: "me" }, { id: "camera", presence: { x: 0.4, y: 0.8 } }],
+            },
+          });
+          return;
+        }
+        super.send(data);
+      }
+    })();
+
+    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    await client.connect();
+    await client.join("show");
+
+    expect(client.presence$.value.get("camera")).toEqual({ x: 0.4, y: 0.8 });
+    expect(client.presence$.value.has("me")).toBe(false);
+    const camera = client.clients$.value.find((c) => c.id === "camera");
+    expect(camera?.presence).toEqual({ x: 0.4, y: 0.8 });
+  });
+});

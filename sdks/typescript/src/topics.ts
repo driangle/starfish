@@ -1,4 +1,4 @@
-import { StarfishError, type StarfishFrame, type HeaderOptions } from "./types.js";
+import { StarfishError, type StarfishFrame, type PublishOptions } from "./types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
@@ -83,7 +83,7 @@ export class Topics {
     }
   }
 
-  publish(topic: string, payload: any, options?: HeaderOptions): void {
+  publish(topic: string, payload: any, options?: PublishOptions): void {
     validateTopicName(topic);
 
     const sessionName = this.requireSession();
@@ -99,11 +99,17 @@ export class Topics {
         ...(options?.priority && { priority: options.priority }),
         ...(options?.ttl && { ttl: options.ttl }),
         ...(options?.meta && { meta: options.meta }),
+        ...(options?.retain && { retain: true }),
       },
       payload,
     };
 
-    const decision = selectTransport(frame, options?.delivery, this.rtcState());
+    // A retained publish must reach the server so it can cache the value (§8.4);
+    // it is always sent over WS regardless of preferTransport. Otherwise pick a
+    // transport as usual.
+    const decision = options?.retain
+      ? ({ transport: "ws" } as const)
+      : selectTransport(frame, options?.delivery, this.rtcState());
 
     if (decision.transport === "rtc") {
       const channel = this.rtcChannelForDelivery(options?.delivery);

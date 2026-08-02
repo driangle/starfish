@@ -9,6 +9,7 @@ import {
   type ClientInfo,
   type ConnectionState,
   type HeaderOptions,
+  type PublishOptions,
   type RTCPeerInfo,
   type RTCPeerConnectionLike,
 } from "./types.js";
@@ -62,7 +63,6 @@ export class StarfishClient {
     this._presence = new Presence(this.connection, this._session);
     this._data = new Data(this.connection, this._session);
     this._pool = new Pool(this.connection);
-
     // Route an inbound frame to internal controllers (in order) before user
     // listeners, so a handler reading reactive state sees this frame's effect (M16).
     const dispatch = (frame: StarfishFrame): void => {
@@ -130,7 +130,7 @@ export class StarfishClient {
   async unsubscribe(topic: string): Promise<void> {
     return this._topics.unsubscribe(topic);
   }
-  publish(topic: string, payload: any, options?: HeaderOptions): void {
+  publish(topic: string, payload: any, options?: PublishOptions): void {
     this._topics.publish(topic, payload, options);
   }
   topic$(topic: string): EventStream<StarfishFrame> {

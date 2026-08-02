@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Presence } from "./presence.js";
 import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
+import { EventStream } from "./emitter.js";
 import { resetIdCounter } from "./id.js";
 
 function mockConnection(): Connection {
@@ -13,7 +14,7 @@ function mockConnection(): Connection {
 }
 
 function mockSession(current: string | null = "room-1"): Session {
-  return { current } as unknown as Session;
+  return { current, joined$: new EventStream() } as unknown as Session;
 }
 
 describe("Presence", () => {
@@ -42,6 +43,31 @@ describe("Presence", () => {
         payload: { status: "online", color: "blue" },
       }),
     );
+  });
+
+  it("seed() populates presence$ from a join client list (§6.5)", () => {
+    const presence = new Presence(mockConnection(), mockSession());
+
+    presence.seed([
+      { id: "me", presence: { x: 0.1 } },
+      { id: "camera", presence: { x: 0.4, y: 0.8 } },
+      { id: "lonely" },
+    ]);
+
+    // Self is skipped (presence$ tracks peers); a peer without presence is omitted.
+    expect(presence.presence$.value.size).toBe(1);
+    expect(presence.presence$.value.get("camera")).toEqual({ x: 0.4, y: 0.8 });
+    expect(presence.presence$.value.has("me")).toBe(false);
+    expect(presence.presence$.value.has("lonely")).toBe(false);
+  });
+
+  it("seed() leaves presence$ untouched when no peer carries presence", () => {
+    const presence = new Presence(mockConnection(), mockSession());
+    const before = presence.presence$.value;
+
+    presence.seed([{ id: "camera" }]);
+
+    expect(presence.presence$.value).toBe(before);
   });
 
   it("set() throws when not in a session", () => {

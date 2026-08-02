@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
-import type { StarfishFrame, ClientInfo } from "./types.js";
+import type { StarfishFrame, ClientInfo, JoinSnapshot } from "./types.js";
 import { resetIdCounter } from "./id.js";
 
 function mockConnection(clientId: string = "me"): Connection {
@@ -14,6 +14,19 @@ function mockConnection(clientId: string = "me"): Connection {
 
 function clientInfo(id: string, name?: string): ClientInfo {
   return { id, name: name ?? id, role: "default" };
+}
+
+function joinResponse(payload: Record<string, unknown>): StarfishFrame {
+  return {
+    header: {
+      id: "resp_1",
+      resource: "session",
+      method: "join",
+      kind: "response",
+      replyTo: "join_1",
+    },
+    payload,
+  };
 }
 
 describe("Session", () => {
@@ -207,6 +220,79 @@ describe("Session", () => {
 
     const frame = vi.mocked(conn.sendAndWait).mock.calls[0][0];
     expect(frame.payload).not.toHaveProperty("instance");
+  });
+
+  it("join() includes the snapshot request when provided (§6.5)", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+    vi.mocked(conn.sendAndWait).mockResolvedValue(joinResponse({ clients: [] }));
+
+    await session.join("show", { snapshot: { data: "values" } });
+
+    expect(conn.sendAndWait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ snapshot: { data: "values" } }),
+      }),
+    );
+  });
+
+  it("join() defaults a snapshot with no data to 'none'", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+    vi.mocked(conn.sendAndWait).mockResolvedValue(joinResponse({ clients: [] }));
+
+    await session.join("show", { snapshot: {} });
+
+    expect(conn.sendAndWait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({ snapshot: { data: "none" } }),
+      }),
+    );
+  });
+
+  it("join() omits snapshot when not provided (§6.5 default)", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+    vi.mocked(conn.sendAndWait).mockResolvedValue(joinResponse({ clients: [] }));
+
+    await session.join("room-1");
+
+    const frame = vi.mocked(conn.sendAndWait).mock.calls[0][0];
+    expect(frame.payload).not.toHaveProperty("snapshot");
+  });
+
+  it("join() surfaces peer presence on the client list (§6.5)", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+    vi.mocked(conn.sendAndWait).mockResolvedValue(
+      joinResponse({
+        clients: [
+          { id: "me", name: "me", role: "default" },
+          { id: "camera", name: "camera", role: "sensor", presence: { x: 0.4, y: 0.8 } },
+        ],
+      }),
+    );
+
+    await session.join("room-1");
+
+    const camera = session.clients$.value.find((c) => c.id === "camera");
+    expect(camera?.presence).toEqual({ x: 0.4, y: 0.8 });
+  });
+
+  it("join() returns the data snapshot on the response (§6.5)", async () => {
+    const conn = mockConnection("me");
+    const session = new Session(conn);
+    vi.mocked(conn.sendAndWait).mockResolvedValue(
+      joinResponse({
+        clients: [],
+        snapshot: { data: [{ key: "score", version: 3, data: { home: 1 } }] },
+      }),
+    );
+
+    const response = await session.join("show", { snapshot: { data: "values" } });
+
+    const snapshot = response.payload?.snapshot as JoinSnapshot;
+    expect(snapshot.data).toEqual([{ key: "score", version: 3, data: { home: 1 } }]);
   });
 
   it("leave() clears session and client state", async () => {

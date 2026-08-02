@@ -1,7 +1,7 @@
 import { StarfishError, type StarfishFrame, type JoinOptions, type ClientInfo } from "./types.js";
 import type { Connection } from "./connection.js";
 import { nextId } from "./id.js";
-import { Observable } from "./emitter.js";
+import { Observable, EventStream } from "./emitter.js";
 import { requireIdentifier } from "./identifiers.js";
 import { validateMetaSize } from "./limits.js";
 
@@ -12,6 +12,10 @@ export class Session {
 
   readonly clients$ = new Observable<ClientInfo[]>([]);
   readonly peers$ = new Observable<ClientInfo[]>([]);
+  // Emits the client list from each join response, once per join. Presence
+  // subscribes to seed peer presence sync-on-join (§6.5) without re-applying
+  // join-time presence on later roster changes.
+  readonly joined$ = new EventStream<ClientInfo[]>();
 
   constructor(connection: Connection) {
     this.connection = connection;
@@ -51,6 +55,12 @@ export class Session {
     if (options?.instance !== undefined) {
       payload.instance = options.instance;
     }
+    // Send snapshot only when the caller opts in; an omitted snapshot means no
+    // data snapshot (§6.5, server default "none"). Peer presence comes back on
+    // the client list regardless.
+    if (options?.snapshot !== undefined) {
+      payload.snapshot = { data: options.snapshot.data ?? "none" };
+    }
 
     const frame: StarfishFrame = {
       header: {
@@ -72,6 +82,7 @@ export class Session {
       this._clients.set(c.id, c);
     }
     this.updateObservables();
+    this.joined$.emit(clients);
 
     return response;
   }

@@ -211,6 +211,64 @@ describe("Topics", () => {
     );
   });
 
+  it("publish() sets header.retain when retain: true (§8.4)", () => {
+    const conn = mockConnection();
+    new Topics(conn, mockSession()).publish("lights", { cue: "blackout" }, { retain: true });
+    expect(conn.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: expect.objectContaining({ resource: "topic", method: "publish", retain: true }),
+        payload: { cue: "blackout" },
+      }),
+    );
+  });
+
+  it("publish() omits retain when not set", () => {
+    const conn = mockConnection();
+    new Topics(conn, mockSession()).publish("lights", { cue: "on" });
+    const frame = vi.mocked(conn.send).mock.calls[0][0] as StarfishFrame;
+    expect(frame.header).not.toHaveProperty("retain");
+  });
+
+  it("publish() clears a retained value with retain: true and a null payload (§8.4)", () => {
+    const conn = mockConnection();
+    new Topics(conn, mockSession()).publish("lights", null, { retain: true });
+    expect(conn.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: expect.objectContaining({ retain: true }),
+        payload: null,
+      }),
+    );
+  });
+
+  it("publish() forces WS for a retained publish even with preferTransport rtc (§8.4)", () => {
+    const conn = mockConnection();
+    const rtc = mockRTC(["peer-1"]);
+    const topics = new Topics(conn, mockSession(), rtc);
+    topics.handleFrame(topicPeers("lights", ["peer-1"]));
+
+    topics.publish(
+      "lights",
+      { cue: "blackout" },
+      { retain: true, delivery: { preferTransport: "rtc" } },
+    );
+
+    // The server holds the retained cache, so the publish must reach it over WS.
+    expect(conn.send).toHaveBeenCalledOnce();
+    expect(rtc.sendToPeer).not.toHaveBeenCalled();
+  });
+
+  it("handleFrame preserves header.retained on a replayed retained message (§8.4)", () => {
+    const topics = new Topics(mockConnection(), mockSession());
+    const cb = vi.fn();
+    topics.topic$("lights").subscribe(cb);
+
+    const frame = topicMsg("lights", { cue: "blackout" }, { from: "client_a7f3", retained: true });
+    topics.handleFrame(frame);
+
+    expect(cb).toHaveBeenCalledWith(frame);
+    expect(cb.mock.calls[0][0].header.retained).toBe(true);
+  });
+
   it("topic$() returns the same stream for the same topic", () => {
     const topics = new Topics(mockConnection(), mockSession());
     expect(topics.topic$("chat")).toBe(topics.topic$("chat"));

@@ -3,6 +3,7 @@ import type { RTCOptions } from "./rtc-types.js";
 export type * from "./media-types.js";
 export type * from "./rtc-types.js";
 export type * from "./data-types.js";
+export type * from "./session-types.js";
 
 /**
  * The structured error codes a Starfish server can return on the data plane
@@ -80,6 +81,17 @@ export interface HeaderOptions {
   meta?: Record<string, unknown>;
 }
 
+export interface PublishOptions extends HeaderOptions {
+  /**
+   * Cache this message as the topic's last value and replay it to every future
+   * subscriber the moment it subscribes (§8.4). Publish with `retain: true` and
+   * a `null` payload to clear the retained value. Because the server holds the
+   * cache, a retained publish is always sent over WebSocket regardless of
+   * `delivery.preferTransport` — the RTC stream channel retains nothing.
+   */
+  retain?: boolean;
+}
+
 export interface StarfishHeader {
   v?: 1;
   id: string;
@@ -92,6 +104,12 @@ export interface StarfishHeader {
   to?: string | string[];
   topic?: string;
   replyTo?: string;
+  // Retained (last-value) topic messages (§8.4). `retain` on an outbound
+  // topic/publish asks the server to cache the message; `retained` is set by the
+  // server on a delivered topic/message to mark it as a replayed cached value
+  // rather than a live publish. Live messages never carry `retained`.
+  retain?: boolean;
+  retained?: boolean;
   // Transport a frame was delivered over. A local, receive-time annotation set on
   // inbound RTC frames (see rtc-peer-connection) so topic receivers can enforce
   // §17 validation. Never sent to the server: it is undefined on outbound frames,
@@ -150,30 +168,6 @@ export interface StarfishClientOptions {
   auth?: { type: string; token?: string };
   reconnect?: ReconnectOptions;
   rtc?: RTCOptions;
-}
-
-export interface JoinOptions {
-  name?: string;
-  role?: string;
-  meta?: Record<string, unknown>;
-  /**
-   * Create the session if it doesn't exist (§6.2). Omitted by default, which
-   * the server treats as `false` (join-only); pass `true` for join-or-create.
-   */
-  create?: boolean;
-  /**
-   * Instantiation discriminator for the session name (§6.1). Lets a stable
-   * session name be reused for distinct rooms over time. Omit for the
-   * `"default"` instance.
-   */
-  instance?: string;
-}
-
-export interface ClientInfo {
-  id: string;
-  name?: string;
-  role?: string;
-  meta?: Record<string, unknown>;
 }
 
 export interface EventFilter {

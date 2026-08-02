@@ -1,4 +1,4 @@
-import { StarfishError, type StarfishFrame } from "./types.js";
+import { StarfishError, type StarfishFrame, type ClientInfo } from "./types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
@@ -21,6 +21,8 @@ export class Presence {
   constructor(connection: Connection, session: Session) {
     this.connection = connection;
     this.session = session;
+    // Presence sync-on-join (§6.5): seed peer presence from each join response.
+    session.joined$.subscribe((clients) => this.seed(clients));
   }
 
   set(payload: any): void {
@@ -41,6 +43,25 @@ export class Presence {
     };
 
     this.connection.send(frame);
+  }
+
+  /**
+   * Seed peer presence from a join response's client list (§6.5). Each peer
+   * entry that carries presence is recorded so presence$ reflects sync-on-join
+   * without waiting for the next presence/updated event. The local client's own
+   * entry is skipped — presence$ tracks peers.
+   */
+  seed(clients: ClientInfo[]): void {
+    const selfId = this.connection.clientId;
+    let changed = false;
+    for (const client of clients) {
+      if (client.id === selfId || client.presence === undefined) continue;
+      this.presenceMap.set(client.id, client.presence);
+      changed = true;
+    }
+    if (changed) {
+      this._presence$.set(new Map(this.presenceMap));
+    }
   }
 
   handleFrame(frame: StarfishFrame): void {
