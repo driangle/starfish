@@ -1909,9 +1909,95 @@ Response:
 }
 ```
 
-### 12.4 Data Change Event
+### 12.4 Per-Key Subscription
 
-Broadcast to all clients in the session when a shared value changes:
+By default, `data/changed` events (§12.5) fan out every `session`-scoped
+mutation to every client in the session. A client that cares about only a few
+keys can narrow this to a per-key (or per-prefix) subscription.
+
+`data/subscribe` request:
+
+```json
+{
+  "header": {
+    "id": "msg_064",
+    "resource": "data",
+    "method": "subscribe",
+    "kind": "request",
+    "session": "show-abc"
+  },
+  "payload": {
+    "scope": "session",
+    "keys": ["score"],
+    "prefixes": ["sketch/"]
+  }
+}
+```
+
+Response:
+
+```json
+{
+  "header": {
+    "id": "msg_065",
+    "resource": "data",
+    "method": "subscribe",
+    "kind": "response",
+    "session": "show-abc",
+    "replyTo": "msg_064"
+  },
+  "payload": {
+    "status": "ok"
+  }
+}
+```
+
+At least one of `keys` or `prefixes` MUST be present. A request naming neither is
+rejected with `data.invalid_subscription`. Repeated subscribes are additive: the
+connection's subscription set is the union of all keys and prefixes it has
+registered.
+
+`data/unsubscribe` removes specific keys and/or prefixes:
+
+```json
+{
+  "header": {
+    "id": "msg_066",
+    "resource": "data",
+    "method": "unsubscribe",
+    "kind": "request",
+    "session": "show-abc"
+  },
+  "payload": {
+    "scope": "session",
+    "keys": ["score"]
+  }
+}
+```
+
+Omitting both `keys` and `prefixes` clears **all** data subscriptions for the
+connection. Unsubscribe is idempotent — removing a key or prefix that was never
+subscribed is a no-op that still responds `{ "status": "ok" }`.
+
+**Semantics:**
+
+- **Opt-in filtering.** A client with **no** data subscriptions receives every
+  `session`-scoped `data/changed` event (the default firehose). Once it registers
+  at least one subscription, it receives `data/changed` **only** for keys that
+  exactly match a subscribed key **or** start with a subscribed prefix.
+- **Prefix matching** is a literal string prefix: prefix `p` matches key `k` when
+  `k` starts with `p`. The protocol imposes no delimiter convention.
+- **Scope.** Subscriptions apply to `session` scope only. `self`-scoped values
+  are private to the client and are never fanned out to other clients.
+- **Lifetime.** Subscriptions are per-connection and are cleared on disconnect. A
+  client must re-subscribe after reconnecting or resuming (§3.3).
+
+### 12.5 Data Change Event
+
+Delivered to session clients when a `session`-scoped value changes. A client with
+no data subscriptions receives every change; a client with an active subscription
+(§12.4) receives only changes whose key matches one of its subscribed keys or
+prefixes:
 
 ```json
 {
@@ -2704,6 +2790,7 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `rtc.failed`                   | `rtc`     | true  | RTC connection failed.                    |
 | `data.invalid_op`              | `data`    | false | Invalid data operation.                   |
 | `data.conflict`                | `data`    | true  | Version mismatch (optimistic concurrency).|
+| `data.invalid_subscription`    | `data`    | false | Subscribe request names neither keys nor prefixes, or an invalid key/prefix. |
 | `pool.not_found`               | `pool`    | false | Pool does not exist.                      |
 | `pool.not_member`              | `pool`    | false | Client is not in this pool.               |
 | `pool.target_not_found`        | `pool`    | false | Claim target is not in the pool.          |

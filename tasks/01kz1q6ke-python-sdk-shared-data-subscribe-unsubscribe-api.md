@@ -1,0 +1,34 @@
+---
+id: "01kz1q6ke"
+title: "Python SDK: shared-data subscribe/unsubscribe API"
+status: pending
+priority: medium
+effort: small
+phase: mvp
+dependencies: ["76504"]
+tags: ["sdk", "data", "subscription"]
+created_at: 2026-08-02
+---
+
+# Python SDK: shared-data subscribe/unsubscribe API
+
+
+## Objective
+
+Add shared-data subscribe/unsubscribe support to the Python SDK per §12.4 of
+`protocol/spec/starfish-v0.1.md`, and deliver `data/changed` events to callers
+according to their subscriptions.
+
+## Tasks
+
+- [ ] Public API to subscribe to data keys and/or prefixes (`session` scope)
+- [ ] Public API to unsubscribe specific keys/prefixes, and to clear all
+- [ ] Route incoming `data/changed` events to registered handlers
+- [ ] Re-subscribe on reconnect/resume (subscriptions are per-connection)
+- [ ] Tests covering exact-key, prefix, and unsubscribe
+
+## Acceptance Criteria
+
+- API shape matches the cross-SDK convention and the spec envelope.
+- Handlers fire only for subscribed keys/prefixes once a subscription is active.
+- Subscriptions are re-established after reconnect.

@@ -1,12 +1,13 @@
 ---
 id: "76504"
 title: "Shared data: per-key subscription and an opt-in CRDT value type"
-status: pending
+status: completed
 dependencies: []
 tags: []
 sync_source: github
 external_id: "22"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Problem
@@ -28,6 +29,26 @@ The project deliberately is "a protocol, not a CRDT library" (see competing-soft
 ## Industry reference
 
 Yjs/Automerge (CRDT text/list/map), Liveblocks LiveList/LiveMap, Firebase/Firestore per-document listeners.
+
+## Resolution
+
+Scoped to **per-key subscription only**; the CRDT value type is deferred (see
+below). Delivered `protocol/spec/starfish-v0.1.md` changes:
+
+- New §12.4 **Per-Key Subscription** — `data/subscribe` / `data/unsubscribe`
+  (keys + prefixes), opt-in filtering (no subscription = firehose), per-connection
+  lifetime, `self`-scope exclusion, idempotent unsubscribe.
+- §12.4 Data Change Event renumbered to §12.5 with delivery-by-subscription
+  wording.
+- New error code `data.invalid_subscription` in §20.2.
+
+Follow-up implementation tasks created (all depend on this task):
+
+- Servers: `01kz1q690` (TS), `01kz1q6he` (Python), `01kz1q691` (Go)
+- SDKs: `01kz1q6je` (TS), `01kz1q692` (Go), `01kz1q6ke` (Python), `01kz1q693`
+  (Swift), `01kz1q6me` (JVM/Kotlin)
+- Tests: `01kz1q694` (integration filtering)
+- Deferred CRDT value type: `01kz1q5bq` (phase `mvp-follow-up`)
 
 ---
 Source: https://github.com/driangle/starfish/issues/22
