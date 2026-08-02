@@ -1,12 +1,13 @@
 ---
 id: "76497"
 title: "Repo hygiene: remove abandoned archive/, reconcile package versions, trim disproportionate ceremony"
-status: pending
+status: completed
 dependencies: []
 tags: ["documentation"]
 sync_source: github
 external_id: "29"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Summary
