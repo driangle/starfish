@@ -6,7 +6,7 @@ dependencies: ["76521"]
 tags: ["enhancement"]
 sync_source: github
 external_id: "6"
-phase: critical-feedback
+phase: mvp-follow-up
 ---
 
 ## Summary
@@ -30,7 +30,11 @@ The resume window (§3.3) preserves a disconnected client's *state* but not the 
 
 ## Related
 
-Complements defining reliability across a reconnect (filed separately) — a replay/ARQ window and a resume mailbox are the two halves of "reliable survives disconnect."
+Complements defining reliability across a reconnect — a replay/ARQ window and a
+resume mailbox are the two halves of "reliable survives disconnect." This task is
+the **server-side mailbox** half; the **transport replay/ARQ window** half is
+`01kz1svcx`. Design the two together. The MVP-critical documentation of the
+reliability boundary (spec §5.3) already landed under `76521`.
 
 ---
 Source: https://github.com/driangle/starfish/issues/6

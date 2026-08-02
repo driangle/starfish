@@ -33,7 +33,9 @@ on resume instead of silently lost.
   detection and triggers no retransmission.
 - Pairs naturally with **buffered delivery during the resume window** (the
   server holds in-flight frames for `resumeTimeout` and replays them on resume,
-  §3.3). That buffering work is filed separately; coordinate the two.
+  §3.3). That server-side mailbox half is task `76520`; this task is the
+  transport replay/ARQ half. Design the two together — they are the two halves
+  of "reliable survives disconnect."
 
 ## Tasks
 
