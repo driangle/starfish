@@ -6,7 +6,7 @@ dependencies: []
 tags: ["enhancement"]
 sync_source: github
 external_id: "9"
-phase: critical-feedback
+phase: mvp-follow-up
 ---
 
 ## Summary

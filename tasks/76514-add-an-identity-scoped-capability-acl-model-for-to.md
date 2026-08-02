@@ -6,7 +6,7 @@ dependencies: []
 tags: []
 sync_source: github
 external_id: "12"
-phase: critical-feedback
+phase: mvp-follow-up
 ---
 
 ## Context

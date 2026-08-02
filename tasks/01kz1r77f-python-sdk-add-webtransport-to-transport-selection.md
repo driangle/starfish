@@ -4,7 +4,7 @@ title: "Python SDK: add WebTransport to transport selection"
 status: pending
 priority: medium
 effort: medium
-phase: critical-feedback
+phase: mvp-follow-up
 dependencies: ["76509"]
 tags: ["sdk", "python", "webtransport"]
 created_at: 2026-08-02

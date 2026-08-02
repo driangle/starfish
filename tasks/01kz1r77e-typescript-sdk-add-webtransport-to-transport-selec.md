@@ -4,7 +4,7 @@ title: "TypeScript SDK: add WebTransport to transport selection"
 status: pending
 priority: high
 effort: medium
-phase: critical-feedback
+phase: mvp-follow-up
 dependencies: ["76509"]
 tags: ["sdk", "typescript", "webtransport"]
 created_at: 2026-08-02

@@ -2,9 +2,9 @@
 id: "01kz1rmy2"
 title: "Specify topic message history/replay (protocol §8.5)"
 status: pending
-priority: medium
+priority: low
 effort: medium
-phase: critical-feedback
+phase: mvp-follow-up
 dependencies: ["76508"]
 tags: ["protocol", "topic", "history"]
 created_at: 2026-08-02
