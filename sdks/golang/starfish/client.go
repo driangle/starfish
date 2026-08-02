@@ -188,7 +188,15 @@ func (c *Client) addCapabilities(hello *Frame) {
 
 // Join joins a session.
 func (c *Client) Join(ctx context.Context, session string, opts *JoinOptions) (*JoinResult, error) {
-	return c.session.join(ctx, session, opts)
+	result, err := c.session.join(ctx, session, opts)
+	if err != nil {
+		return nil, err
+	}
+	// Presence sync-on-join (§6.5): seed peer presence from the join response so
+	// PresenceAll reflects where everyone already is without waiting for the next
+	// presence.updated event.
+	c.presence.seed(result.Clients, c.ClientID())
+	return result, nil
 }
 
 // Leave leaves the current session.

@@ -62,6 +62,8 @@ type headerJSON struct {
 	Delivery *DeliveryOptions `json:"delivery,omitempty"`
 	Priority Priority         `json:"priority,omitempty"`
 	TTL      *int64           `json:"ttl,omitempty"`
+	Retain   bool             `json:"retain,omitempty"`
+	Retained bool             `json:"retained,omitempty"`
 }
 
 // MarshalJSON implements json.Marshaler to properly omit the "to" field when empty.
@@ -71,6 +73,7 @@ func (h Header) MarshalJSON() ([]byte, error) {
 		V: h.V, Ts: h.Ts, Session: h.Session, From: h.From,
 		Topic: h.Topic, ReplyTo: h.ReplyTo, Meta: h.Meta,
 		Delivery: h.Delivery, Priority: h.Priority, TTL: h.TTL,
+		Retain: h.Retain, Retained: h.Retained,
 	}
 	if !h.To.IsZero() {
 		j.To = &h.To
@@ -98,6 +101,8 @@ func (h *Header) UnmarshalJSON(data []byte) error {
 	h.Delivery = j.Delivery
 	h.Priority = j.Priority
 	h.TTL = j.TTL
+	h.Retain = j.Retain
+	h.Retained = j.Retained
 	if j.To != nil {
 		h.To = *j.To
 	}

@@ -52,6 +52,21 @@ func (p *presenceManager) set(ctx context.Context, payload map[string]any) error
 	return p.conn.send(ctx, frame)
 }
 
+// seed records peer presence from a join response's client list (§6.5), so
+// PresenceAll reflects sync-on-join without waiting for the next presence.updated
+// event. The local client's own entry (selfID) is skipped — presence tracks
+// peers. A client without presence set is left absent.
+func (p *presenceManager) seed(clients []ClientInfo, selfID string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, c := range clients {
+		if c.ID == selfID || c.Presence == nil {
+			continue
+		}
+		p.state[c.ID] = c.Presence
+	}
+}
+
 // handleFrame processes presence.updated events.
 func (p *presenceManager) handleFrame(f *Frame) {
 	if f.Header.Resource != "presence" || f.Header.Method != "updated" {

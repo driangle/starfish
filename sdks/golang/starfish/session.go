@@ -6,6 +6,41 @@ import (
 	"time"
 )
 
+// SnapshotDataMode selects the shared-data snapshot returned on join (§6.5).
+// SnapshotNone (the default) omits the data snapshot; SnapshotManifest returns
+// {key, version} per session-scoped key; SnapshotValues returns the full
+// current state inline.
+type SnapshotDataMode string
+
+const (
+	SnapshotNone     SnapshotDataMode = "none"
+	SnapshotManifest SnapshotDataMode = "manifest"
+	SnapshotValues   SnapshotDataMode = "values"
+)
+
+// SnapshotOptions requests an opt-in join-time state snapshot (§6.5).
+type SnapshotOptions struct {
+	// Data selects the shared-data snapshot mode. The zero value ("") is sent as
+	// "none". Peer presence is always returned on the client list regardless.
+	Data SnapshotDataMode
+}
+
+// JoinSnapshotEntry is one session-scoped key in the join snapshot (§6.5).
+type JoinSnapshotEntry struct {
+	Key     string
+	Version int
+	// Data is the current value. Present only for a SnapshotValues snapshot; nil
+	// for a manifest entry, or for a values entry the server capped down to a
+	// manifest entry (§6.5), which the client must fetch explicitly via Get.
+	Data any
+}
+
+// JoinSnapshot is the join response's shared-data snapshot, present only when
+// requested (§6.5).
+type JoinSnapshot struct {
+	Data []JoinSnapshotEntry
+}
+
 // JoinOptions configures a session join request.
 type JoinOptions struct {
 	// Create the session if it doesn't exist (§6.2). Defaults to false
@@ -19,12 +54,18 @@ type JoinOptions struct {
 	Name     string
 	Role     string
 	Meta     map[string]any
+	// Snapshot opts into a join-time state snapshot (§6.5). Nil omits it (no data
+	// snapshot); peer presence comes back on the client list either way.
+	Snapshot *SnapshotOptions
 }
 
 // JoinResult is the server's response to a session join.
 type JoinResult struct {
 	ClientID string
 	Clients  []ClientInfo
+	// Snapshot is the shared-data snapshot, present only when requested via
+	// JoinOptions.Snapshot and returned by the server (§6.5).
+	Snapshot *JoinSnapshot
 }
 
 // sessionManager handles session join/leave and client tracking.
@@ -65,6 +106,15 @@ func joinPayload(opts *JoinOptions) map[string]any {
 	if opts.Meta != nil {
 		payload["meta"] = opts.Meta
 	}
+	// Send snapshot only when the caller opts in; an omitted snapshot means no
+	// data snapshot (§6.5, server default "none").
+	if opts.Snapshot != nil {
+		data := opts.Snapshot.Data
+		if data == "" {
+			data = SnapshotNone
+		}
+		payload["snapshot"] = map[string]any{"data": string(data)}
+	}
 	return payload
 }
 
@@ -91,30 +141,7 @@ func (s *sessionManager) join(ctx context.Context, session string, opts *JoinOpt
 		return nil, err
 	}
 
-	result := &JoinResult{}
-	if v, ok := reply.Payload["clientId"].(string); ok {
-		result.ClientID = v
-	}
-	if clientsRaw, ok := reply.Payload["clients"].([]any); ok {
-		for _, c := range clientsRaw {
-			if cm, ok := c.(map[string]any); ok {
-				info := ClientInfo{}
-				if v, ok := cm["id"].(string); ok {
-					info.ID = v
-				}
-				if v, ok := cm["name"].(string); ok {
-					info.Name = v
-				}
-				if v, ok := cm["role"].(string); ok {
-					info.Role = v
-				}
-				if v, ok := cm["meta"].(map[string]any); ok {
-					info.Meta = v
-				}
-				result.Clients = append(result.Clients, info)
-			}
-		}
-	}
+	result := parseJoinResult(reply.Payload)
 
 	s.mu.Lock()
 	s.session = session
@@ -122,6 +149,74 @@ func (s *sessionManager) join(ctx context.Context, session string, opts *JoinOpt
 	s.mu.Unlock()
 
 	return result, nil
+}
+
+// parseClientInfo builds a ClientInfo from a client entry in a session payload,
+// including the peer's current presence when present (§6.5).
+func parseClientInfo(cm map[string]any) ClientInfo {
+	info := ClientInfo{}
+	if v, ok := cm["id"].(string); ok {
+		info.ID = v
+	}
+	if v, ok := cm["name"].(string); ok {
+		info.Name = v
+	}
+	if v, ok := cm["role"].(string); ok {
+		info.Role = v
+	}
+	if v, ok := cm["meta"].(map[string]any); ok {
+		info.Meta = v
+	}
+	if v, ok := cm["presence"].(map[string]any); ok {
+		info.Presence = v
+	}
+	return info
+}
+
+// parseJoinResult extracts the client list (with presence), the assigned client
+// ID, and the optional data snapshot from a session/join response payload (§6.5).
+func parseJoinResult(payload map[string]any) *JoinResult {
+	result := &JoinResult{}
+	if v, ok := payload["clientId"].(string); ok {
+		result.ClientID = v
+	}
+	if clientsRaw, ok := payload["clients"].([]any); ok {
+		for _, c := range clientsRaw {
+			if cm, ok := c.(map[string]any); ok {
+				result.Clients = append(result.Clients, parseClientInfo(cm))
+			}
+		}
+	}
+	result.Snapshot = parseJoinSnapshot(payload)
+	return result
+}
+
+// parseJoinSnapshot extracts the shared-data snapshot from a join response, or
+// returns nil when the response carries none (§6.5).
+func parseJoinSnapshot(payload map[string]any) *JoinSnapshot {
+	snapRaw, ok := payload["snapshot"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	snapshot := &JoinSnapshot{}
+	if entries, ok := snapRaw["data"].([]any); ok {
+		for _, e := range entries {
+			em, ok := e.(map[string]any)
+			if !ok {
+				continue
+			}
+			entry := JoinSnapshotEntry{}
+			if v, ok := em["key"].(string); ok {
+				entry.Key = v
+			}
+			if v, ok := em["version"].(float64); ok {
+				entry.Version = int(v)
+			}
+			entry.Data = em["data"]
+			snapshot.Data = append(snapshot.Data, entry)
+		}
+	}
+	return snapshot
 }
 
 // leave sends a session.leave request.
@@ -166,19 +261,7 @@ func (s *sessionManager) handleFrame(f *Frame) {
 	switch f.Header.Method {
 	case "connected":
 		if clientRaw, ok := f.Payload["client"].(map[string]any); ok {
-			info := ClientInfo{}
-			if v, ok := clientRaw["id"].(string); ok {
-				info.ID = v
-			}
-			if v, ok := clientRaw["name"].(string); ok {
-				info.Name = v
-			}
-			if v, ok := clientRaw["role"].(string); ok {
-				info.Role = v
-			}
-			if v, ok := clientRaw["meta"].(map[string]any); ok {
-				info.Meta = v
-			}
+			info := parseClientInfo(clientRaw)
 			s.mu.Lock()
 			s.clients = append(s.clients, info)
 			s.mu.Unlock()

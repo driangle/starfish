@@ -92,6 +92,25 @@ type PublishOptions struct {
 	// TTL discards the message if it is not delivered within this duration. The
 	// zero value means no TTL. Sub-millisecond precision is not preserved.
 	TTL time.Duration
+	// Retain caches this message as the topic's last value and replays it to
+	// every future subscriber on subscribe (§8.4). Publish with Retain and a nil
+	// payload to clear the retained value. A retained publish always rides WS so
+	// the server can cache it, regardless of Delivery.PreferTransport.
+	Retain bool
+}
+
+// publishTransport picks the transport for a publish. A retained publish always
+// rides WS so the server can cache the value (§8.4), independent of
+// preferTransport; otherwise the standard routing rules apply.
+func publishTransport(frame *Frame, opts *PublishOptions, state rtcState) (transportDecision, error) {
+	if opts != nil && opts.Retain {
+		return transportDecision{transport: TransportWS}, nil
+	}
+	var delivery *DeliveryOptions
+	if opts != nil {
+		delivery = opts.Delivery
+	}
+	return selectTransport(frame, delivery, state)
 }
 
 // publish sends a topic.publish message over the selected transport.
@@ -120,11 +139,12 @@ func (t *topicManager) publish(ctx context.Context, topic string, payload map[st
 		frame.Header.Delivery = opts.Delivery
 		frame.Header.Priority = opts.Priority
 		frame.Header.TTL = ttlMillis(opts.TTL)
+		frame.Header.Retain = opts.Retain
 		delivery = opts.Delivery
 	}
 
 	state := newRTCState(t.rtc, t.getTopicPeers)
-	decision, err := selectTransport(frame, delivery, state)
+	decision, err := publishTransport(frame, opts, state)
 	if err != nil {
 		return err
 	}

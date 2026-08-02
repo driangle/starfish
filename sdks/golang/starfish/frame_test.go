@@ -294,3 +294,41 @@ func TestUnmarshalFrame_WireFormat(t *testing.T) {
 		t.Errorf("Payload[score] = %v, want 100", f.Payload["score"])
 	}
 }
+
+func TestMarshalHeader_RetainSetsWireField(t *testing.T) {
+	// A retained publish sets header.retain: true (§8.4).
+	f := &Frame{Header: Header{ID: "msg_1", Resource: "topic", Method: "publish", Retain: true}}
+	data, err := marshalFrame(f)
+	if err != nil {
+		t.Fatalf("marshalFrame: %v", err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatalf("Unmarshal raw: %v", err)
+	}
+	if raw["header"].(map[string]any)["retain"] != true {
+		t.Errorf("header.retain = %v, want true", raw["header"].(map[string]any)["retain"])
+	}
+}
+
+func TestMarshalHeader_OmitsRetainWhenUnset(t *testing.T) {
+	f := &Frame{Header: Header{ID: "msg_1", Resource: "topic", Method: "publish"}}
+	data, _ := marshalFrame(f)
+	var raw map[string]any
+	_ = json.Unmarshal(data, &raw)
+	if _, ok := raw["header"].(map[string]any)["retain"]; ok {
+		t.Error("header.retain should be omitted when unset")
+	}
+}
+
+func TestUnmarshalHeader_RetainedFlag(t *testing.T) {
+	// A replayed retained message carries header.retained: true (§8.4).
+	data := []byte(`{"header":{"id":"m","resource":"topic","method":"message","kind":"event","topic":"lights","retained":true},"payload":{"cue":"blackout"}}`)
+	f, err := unmarshalFrame(data)
+	if err != nil {
+		t.Fatalf("unmarshalFrame: %v", err)
+	}
+	if !f.Header.Retained {
+		t.Error("Header.Retained = false, want true for a replayed retained message")
+	}
+}

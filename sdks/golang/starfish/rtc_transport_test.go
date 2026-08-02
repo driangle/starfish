@@ -129,3 +129,36 @@ func TestResolveAvailablePeersTopicIntersection(t *testing.T) {
 		t.Fatalf("only connected subscribers should be returned, got %v", peers)
 	}
 }
+
+func TestPublishTransport_RetainForcesWS(t *testing.T) {
+	// A retained publish must reach the server to be cached (§8.4): it rides WS
+	// even when a connected RTC topic peer exists and preferTransport is rtc.
+	state := stubRTCState{
+		topicPeers: map[string][]string{"lights": {"peer-a"}},
+		connected:  map[string]bool{"peer-a": true},
+	}
+	opts := &PublishOptions{Retain: true, Delivery: &DeliveryOptions{PreferTransport: "rtc"}}
+	d, err := publishTransport(publishFrame("lights"), opts, state)
+	if err != nil {
+		t.Fatalf("publishTransport: %v", err)
+	}
+	if d.transport != TransportWS {
+		t.Fatalf("retained publish must select WS, got %+v", d)
+	}
+}
+
+func TestPublishTransport_NonRetainedUsesRouting(t *testing.T) {
+	// Without retain, an unreliable publish to a connected peer still prefers RTC.
+	state := stubRTCState{
+		topicPeers: map[string][]string{"pose": {"peer-a"}},
+		connected:  map[string]bool{"peer-a": true},
+	}
+	opts := &PublishOptions{Delivery: &DeliveryOptions{Reliability: "unreliable"}}
+	d, err := publishTransport(publishFrame("pose"), opts, state)
+	if err != nil {
+		t.Fatalf("publishTransport: %v", err)
+	}
+	if d.transport != TransportRTC {
+		t.Fatalf("unreliable publish to connected peer should select RTC, got %+v", d)
+	}
+}

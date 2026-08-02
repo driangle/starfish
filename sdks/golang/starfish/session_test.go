@@ -114,3 +114,86 @@ func TestSessionManager_IgnoresNonSessionFrames(t *testing.T) {
 		t.Fatalf("expected 1 client unchanged, got %d", len(clients))
 	}
 }
+
+func TestJoinPayload_IncludesSnapshot(t *testing.T) {
+	payload := joinPayload(&JoinOptions{Snapshot: &SnapshotOptions{Data: SnapshotValues}})
+
+	snap, ok := payload["snapshot"].(map[string]any)
+	if !ok {
+		t.Fatalf("snapshot missing or wrong type: %v", payload["snapshot"])
+	}
+	if snap["data"] != "values" {
+		t.Errorf("snapshot.data = %v, want values", snap["data"])
+	}
+}
+
+func TestJoinPayload_SnapshotDefaultsToNone(t *testing.T) {
+	payload := joinPayload(&JoinOptions{Snapshot: &SnapshotOptions{}})
+
+	snap := payload["snapshot"].(map[string]any)
+	if snap["data"] != "none" {
+		t.Errorf("snapshot.data = %v, want none", snap["data"])
+	}
+}
+
+func TestJoinPayload_OmitsSnapshotWhenUnset(t *testing.T) {
+	payload := joinPayload(&JoinOptions{Name: "alice"})
+
+	if _, ok := payload["snapshot"]; ok {
+		t.Errorf("snapshot should be omitted when unset, got %v", payload["snapshot"])
+	}
+}
+
+func TestParseJoinResult_PresenceOnClientList(t *testing.T) {
+	result := parseJoinResult(map[string]any{
+		"clientId": "client_a7f3",
+		"clients": []any{
+			map[string]any{"id": "me", "name": "me", "role": "default"},
+			map[string]any{"id": "camera", "role": "sensor", "presence": map[string]any{"x": 0.4, "y": 0.8}},
+		},
+	})
+
+	if result.ClientID != "client_a7f3" {
+		t.Errorf("ClientID = %q, want client_a7f3", result.ClientID)
+	}
+	if len(result.Clients) != 2 {
+		t.Fatalf("expected 2 clients, got %d", len(result.Clients))
+	}
+	cam := result.Clients[1]
+	if cam.ID != "camera" || cam.Presence["x"] != 0.4 || cam.Presence["y"] != 0.8 {
+		t.Errorf("camera presence = %v, want {x:0.4 y:0.8}", cam.Presence)
+	}
+	if result.Snapshot != nil {
+		t.Errorf("Snapshot should be nil when absent, got %v", result.Snapshot)
+	}
+}
+
+func TestParseJoinResult_DataSnapshot(t *testing.T) {
+	result := parseJoinResult(map[string]any{
+		"clients": []any{},
+		"snapshot": map[string]any{
+			"data": []any{
+				map[string]any{"key": "score", "version": float64(3), "data": map[string]any{"home": float64(1)}},
+				map[string]any{"key": "scene", "version": float64(1)},
+			},
+		},
+	})
+
+	if result.Snapshot == nil {
+		t.Fatal("Snapshot should be present when the response carries one")
+	}
+	if len(result.Snapshot.Data) != 2 {
+		t.Fatalf("expected 2 snapshot entries, got %d", len(result.Snapshot.Data))
+	}
+	score := result.Snapshot.Data[0]
+	if score.Key != "score" || score.Version != 3 {
+		t.Errorf("entry[0] = %+v, want key=score version=3", score)
+	}
+	if m, ok := score.Data.(map[string]any); !ok || m["home"] != float64(1) {
+		t.Errorf("entry[0].Data = %v, want {home:1}", score.Data)
+	}
+	// A manifest-style entry (no data) leaves Data nil for explicit fetch.
+	if result.Snapshot.Data[1].Data != nil {
+		t.Errorf("entry[1].Data = %v, want nil", result.Snapshot.Data[1].Data)
+	}
+}

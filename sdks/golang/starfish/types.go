@@ -45,6 +45,14 @@ type Header struct {
 	// TTL discards the message if older than this many milliseconds.
 	TTL *int64 `json:"ttl,omitempty"`
 
+	// Retain, on an outbound topic/publish, asks the server to cache the message
+	// as the topic's last value and replay it to future subscribers (§8.4).
+	Retain bool `json:"retain,omitempty"`
+	// Retained is set by the server on a delivered topic/message to mark it as a
+	// replayed cached value rather than a live publish (§8.4). Live messages
+	// never carry it.
+	Retained bool `json:"retained,omitempty"`
+
 	// Transport records how a frame was delivered (TransportRTC for
 	// data-channel frames). It is in-memory only and never serialized onto the
 	// wire.
@@ -166,6 +174,10 @@ type ClientInfo struct {
 	Name string         `json:"name,omitempty"`
 	Role string         `json:"role,omitempty"`
 	Meta map[string]any `json:"meta,omitempty"`
+	// Presence is the peer's current presence (§11), when it has set any.
+	// Populated from the join response for presence sync-on-join (§6.5). Nil for
+	// a peer that has not set presence.
+	Presence map[string]any `json:"presence,omitempty"`
 }
 
 // EventFilter selects which frames to receive.
