@@ -1,11 +1,35 @@
 ---
 id: "76502"
 title: "Canonical machine-readable protocol schema: cross-SDK conformance vectors + codegen"
-status: pending
+status: completed
 dependencies: ["76501", "76505", "76523", "76524", "76525"]
 tags: ["enhancement"]
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
+
+## Decision (2026-08-02)
+
+Evaluated the two options in the request — (A) a canonical machine-readable schema,
+(B) a canonical set of integration tests. **Chosen: the conformance-vector slice of
+Option A, with codegen deferred**, complemented by the existing behavioral matrix.
+Rationale: conformance vectors catch the *structural* drift class (extra/missing
+fields, casing, envelope shape — e.g. 76501) that live-server behavioral tests
+structurally cannot, at far lower cost than 5-language codegen; the *behavioral*
+class (76524, 76525) is already largely covered by the existing 5×3 matrix.
+
+Full write-up: [`docs/internal/decisions/2026-08-02-canonical-schema-vs-conformance-tests.md`](../docs/internal/decisions/2026-08-02-canonical-schema-vs-conformance-tests.md).
+
+Split into implementation subtasks:
+- `01kz0gdtb` — Author normative JSON Schema (A1; closes 76505 by pinning `v:1`).
+- `01kz0gdyd` — Language-neutral conformance-vector corpus (A2).
+- `01kz0ge2y` — Per-SDK round-trip tests + wire into `make check`/CI (A3-lite).
+- `01kz0genj` — Close the Swift SDK integration-test gap in CI (behavioral matrix).
+
+Codegen (original suggested-approach step 4) is explicitly **out of scope** for now —
+revisit only when the type layer grows or a fourth implementation makes hand-mirroring
+painful. This task is completed as the evaluation deliverable; the work continues in
+the subtasks above.
 
 ## Summary
 
