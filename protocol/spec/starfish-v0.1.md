@@ -608,6 +608,7 @@ IDs are used for:
 | `delivery` | Delivery options (see Section 5).                              |
 | `priority` | Message priority: `"low"`, `"normal"`, `"high"`, `"critical"`. |
 | `ttl`      | Discard if older than this many milliseconds.                  |
+| `execAt`   | Server-time (ms since epoch) at which the receiver should surface this message. Enables synchronized timed cues (§22). |
 | `meta`     | Open `Record<string, unknown>` for extensible metadata.        |
 
 ### 4.7 Header Meta
@@ -634,7 +635,7 @@ Applications MUST place custom data inside `payload`, not in `header`.
 
 The following header field names are reserved and MUST NOT be used for
 application data: `v`, `id`, `resource`, `method`, `kind`, `ts`, `session`,
-`from`, `to`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `meta`.
+`from`, `to`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `execAt`, `meta`.
 
 ---
 
@@ -1555,6 +1556,27 @@ Delivered to subscribers as:
 The publisher does not receive its own message unless it is also subscribed to
 the topic.
 
+**Scheduled cue.** Set `header.execAt` to a synced server time and every
+subscriber surfaces the message at the same instant (§22). The server forwards
+immediately and preserves `execAt` on the delivered `topic/message`:
+
+```json
+{
+  "header": {
+    "id": "msg_024",
+    "resource": "topic",
+    "method": "publish",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "lights",
+    "execAt": 1783440002000
+  },
+  "payload": {
+    "cue": "blackout"
+  }
+}
+```
+
 ---
 
 ## 9. Direct Messaging
@@ -1595,6 +1617,9 @@ Delivered as:
   }
 }
 ```
+
+A direct message may also carry `header.execAt` for a scheduled cue; the server
+preserves it on the delivered `message/message` (§22).
 
 ---
 
@@ -1640,7 +1665,8 @@ to `topic/message` and `message/message` on delivery — broadcast is **not**
 rewritten: the delivered event keeps `resource: "session"` / `method: "broadcast"`,
 and only `kind` changes from `"request"` to `"event"`. The server sets `from` to
 the sender's authenticated `clientId` (§25 rule 3), echoes `session`, and preserves
-the request `id`; `payload` passes through unchanged. Because the delivered frame is
+the request `id` (and `execAt`, when present, for a scheduled cue — §22);
+`payload` passes through unchanged. Because the delivered frame is
 `session/broadcast` and not `message/message`, SDKs surface it through the general
 event stream (`events$`, §23), not the direct-message stream (`messages$`, §24).
 
@@ -2858,7 +2884,10 @@ RTC peers MAY send heartbeats over the control channel using the same format.
 
 ## 22. Clock Sync
 
-Server time sync is part of the WebSocket control plane.
+Server time sync is part of the WebSocket control plane. A synced clock is the
+foundation for synchronized scheduled delivery (§22.3): `clock.now()` must be
+tight enough that a cue timed to a server instant fires simultaneously across
+clients.
 
 Request:
 
@@ -2892,16 +2921,78 @@ Response:
 }
 ```
 
-Clients estimate offset using round-trip time. Implementations SHOULD take
-multiple samples (minimum 3) and use the median offset.
+The server MAY additionally include `serverRecvTime` and `serverSendTime` in the
+payload — the server clock when it received the request and when it sent the
+response — enabling a full four-timestamp (NTP-style) calculation that removes
+server-side processing delay. When only `serverTime` is present, clients treat it
+as the server clock at the response midpoint.
+
+### 22.1 Filtered Offset Estimation
+
+A single round trip is noisy: queuing and scheduling jitter inflate RTT
+asymmetrically and bias the offset. Implementations SHOULD estimate offset from
+multiple filtered samples rather than a single reading or a plain median:
+
+1. Take N samples (SHOULD be ≥ 5), each recording the client send time
+   `t_send`, the server time(s), and the client receive time `t_recv`.
+2. Per sample compute `rtt = t_recv - t_send` and
+   `offset = serverTime - (t_send + rtt / 2)` (or the four-timestamp form when
+   `serverRecvTime`/`serverSendTime` are present).
+3. **Reject outliers with the minimum-RTT filter** (as NTP does): keep the
+   sample(s) with the smallest RTT and use their offset. The lowest-RTT sample
+   traversed the least queuing delay, so its offset is the least biased — this is
+   strictly better than the median, which is still pulled by asymmetric jitter.
+
+### 22.2 Drift and Uncertainty
+
+Client and server clocks drift relative to each other (typically tens to
+hundreds of ppm). Implementations SHOULD:
+
+- **Re-sync periodically** (e.g. every ~30 s) and estimate the offset **drift
+  rate** (ppm) across sync rounds, extrapolating between syncs so `clock.now()`
+  stays accurate without a fresh round trip.
+- Expose an **uncertainty** bound — approximately `minRtt / 2` — so applications
+  can decide whether the clock is tight enough to schedule against. A cue whose
+  lead time is smaller than the uncertainty should not be trusted to fire
+  simultaneously.
+
+### 22.3 Scheduled Delivery (timed cues)
+
+`header.execAt` (§4.6) carries a server-time (ms) at which the receiver should
+surface a message. It applies to `topic/publish` (§8.3), `message/send` (§9.1),
+and `session/broadcast` (§10). This is the OSC bundle-timetag idea made
+first-class: because every receiver holds against the *same* synced instant,
+the cue fires simultaneously despite differing network latency.
+
+- The server **forwards the frame immediately** and preserves `execAt` on
+  delivery — it does **not** buffer until `execAt`. Server-side dispatch cannot
+  achieve simultaneity, because per-client network jitter would re-introduce the
+  skew `execAt` exists to remove.
+- Each receiver holds the payload locally and surfaces it when
+  `clock.now() >= execAt`. A receiver without a synced clock, or one that does
+  not understand `execAt`, surfaces on arrival (graceful degradation).
+- An `execAt` already in the past on arrival fires immediately (best-effort, as
+  OSC does with past timetags).
+- Senders SHOULD choose a lead time greater than expected propagation plus jitter
+  (and greater than the clock uncertainty, §22.2) so the frame arrives before
+  `execAt`.
+- Receivers SHOULD cap the schedule horizon (reject or clamp an `execAt` too far
+  in the future) to bound how long a payload is buffered. A malformed `execAt`
+  (non-numeric) is a `protocol.invalid_frame` (§20.2).
 
 **SDK mapping:**
 
 ```typescript
-await starfish.clock.sync()   // takes multiple samples
-starfish.clock.now()           // returns estimated server time
+await starfish.clock.sync()   // filtered, multi-sample; re-syncs periodically
+starfish.clock.now()           // estimated server time (drift-corrected)
 starfish.clock.offset          // current offset in ms
-starfish.at(time, callback)    // schedule at server time
+starfish.clock.error           // estimated uncertainty in ms
+starfish.at(time, callback)    // run callback at a server time
+
+// Scheduled cues — fire simultaneously across synced clients:
+starfish.publish("lights", { cue: "blackout" }, { execAt: t })
+starfish.broadcast({ cue: "start" }, { execAt: t })
+starfish.send("client_b912", { gesture: "freeze" }, { execAt: t })
 ```
 
 ---
@@ -3010,15 +3101,18 @@ starfish.pool.assign("lobby", [["client_a7f3", "client_b912"]])
 starfish.subscribe("lights", msg => { /* callback */ })
 starfish.unsubscribe("lights")
 starfish.publish("lights", { cue: "blackout" })
+starfish.publish("lights", { cue: "blackout" }, { execAt: t })  // scheduled cue (§22.3)
 starfish.topic$("lights")  // Observable stream
 
 // Direct messaging
 starfish.send("client_b912", { gesture: "freeze" })
+starfish.send("client_b912", { gesture: "freeze" }, { execAt: t })  // scheduled
 starfish.messages$                    // all incoming direct messages
 starfish.messagesFrom$("client_b912") // messages from a specific peer
 
 // Broadcast
 starfish.broadcast({ cue: "start" }, { includeSelf: false })
+starfish.broadcast({ cue: "start" }, { execAt: t })  // scheduled cue (§22.3)
 
 // Shared data
 await starfish.save({ key: "score", data: 12, op: "replace", scope: "session" })
@@ -3054,6 +3148,7 @@ starfish.events$(filter)     // filtered event stream
 // Clock
 await starfish.clock.sync()
 starfish.clock.now()
+starfish.clock.error          // estimated clock uncertainty in ms (§22.2)
 starfish.at(serverTime, callback)
 ```
 

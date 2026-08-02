@@ -1,12 +1,13 @@
 ---
 id: "76507"
 title: "Promote clock sync into synchronized scheduled delivery (timed cues)"
-status: pending
+status: completed
 dependencies: []
 tags: []
 sync_source: github
 external_id: "19"
 phase: critical-feedback
+completed_at: 2026-08-02
 ---
 
 ## Problem
@@ -30,6 +31,35 @@ For a protocol whose headline use case is networked performance and synchronized
 ## Industry reference
 
 OSC bundle timetags, NTP/PTP offset filtering, Croquet/Multisynq synchronized time.
+
+## Resolution
+
+Landed protocol-first (mirrors task 76504). Scheduling uses **receiver-side
+hold** (OSC timetag semantics): the server forwards a scheduled frame
+immediately and each receiver holds it locally until `clock.now() >= execAt`.
+Server-side dispatch was rejected — per-client network jitter would re-introduce
+the skew `execAt` exists to remove.
+
+Delivered `protocol/spec/starfish-v0.1.md` changes:
+
+- New optional header field `execAt` (§4.6) + added to reserved fields (§4.9).
+- `execAt` preservation noted for `topic/publish` (§8.3, with a scheduled-cue
+  example), `message/send` (§9.1), and `session/broadcast` (§10).
+- §22 Clock Sync rewritten: §22.1 filtered minimum-RTT offset estimation
+  (replacing plain median), §22.2 drift-rate estimation + uncertainty bound,
+  §22.3 Scheduled Delivery (`execAt`) semantics. Optional four-timestamp
+  `serverRecvTime`/`serverSendTime` in the `clock/sync` response.
+- §24 SDK reference: `execAt` option on `publish`/`send`/`broadcast`, plus
+  `clock.error`.
+
+Follow-up implementation tasks created (all depend on this task, phase `mvp`):
+
+- Servers (preserve `execAt` on delivery): `01kz1qqa4` (TS), `01kz1qqa8`
+  (Python), `01kz1qqab` (Go)
+- SDKs (receiver-side scheduler + hardened clock sync): `01kz1qqae` (TS),
+  `01kz1qqah` (Go), `01kz1qqam` (Python), `01kz1qqap` (Swift), `01kz1qqas`
+  (JVM/Kotlin)
+- Tests: `01kz1qqaw` (synchronized scheduled delivery, integration)
 
 ---
 Source: https://github.com/driangle/starfish/issues/19

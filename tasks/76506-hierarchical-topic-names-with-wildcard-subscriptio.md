@@ -6,7 +6,7 @@ dependencies: []
 tags: []
 sync_source: github
 external_id: "20"
-phase: critical-feedback
+phase: mvp-follow-up
 ---
 
 ## Problem
