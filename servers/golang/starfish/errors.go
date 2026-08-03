@@ -18,6 +18,7 @@ const (
 	ErrRTCFailed              = "rtc.failed"
 	ErrDataInvalidOp          = "data.invalid_op"
 	ErrDataConflict           = "data.conflict"
+	ErrDataInvalidSub         = "data.invalid_subscription"
 	ErrPayloadTooLarge        = "payload.too_large"
 	ErrProtocolInvalidFrame   = "protocol.invalid_frame"
 	ErrProtocolUnsupportedVer = "protocol.unsupported_version"
@@ -57,6 +58,7 @@ var errorRegistry = map[string]errorInfo{
 	ErrRTCFailed:              {"RTC connection failed.", "rtc", true},
 	ErrDataInvalidOp:          {"Invalid data operation.", "data", false},
 	ErrDataConflict:           {"Version mismatch.", "data", true},
+	ErrDataInvalidSub:         {"Subscribe request names neither keys nor prefixes, or an invalid key/prefix.", "data", false},
 	ErrPayloadTooLarge:        {"Payload exceeds size limit.", "", false},
 	ErrProtocolInvalidFrame:   {"Malformed frame.", "", false},
 	ErrProtocolUnsupportedVer: {"Unsupported protocol version.", "client", false},

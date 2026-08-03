@@ -16,7 +16,8 @@ type Session struct {
 	publishers map[string]map[string]*Client // topicName -> clientId -> *Client (registered publishers)
 	data       *DataStore
 	presence   *PresenceThrottle
-	retained   map[string]*RetainedMessage // topicName -> cached last value (§8.4)
+	retained   map[string]*RetainedMessage  // topicName -> cached last value (§8.4)
+	dataSubs   map[string]*dataSubscription // clientId -> per-key data subscription (§12.4)
 }
 
 // RetainedMessage is a cached last-value topic message (§8.4): the payload plus
@@ -37,6 +38,7 @@ func NewSession(project, name, instance string, hub *Server) *Session {
 		publishers: make(map[string]map[string]*Client),
 		data:       NewDataStore(),
 		retained:   make(map[string]*RetainedMessage),
+		dataSubs:   make(map[string]*dataSubscription),
 	}
 	s.presence = NewPresenceThrottle(s, hub)
 	return s
@@ -62,6 +64,9 @@ func (s *Session) RemoveClient(clientID string) bool {
 	defer s.mu.Unlock()
 
 	delete(s.clients, clientID)
+
+	// Clear the connection's per-key data subscription (per-connection lifetime, §12.4)
+	delete(s.dataSubs, clientID)
 
 	// Remove from all topic subscriptions
 	for topic, subs := range s.topics {

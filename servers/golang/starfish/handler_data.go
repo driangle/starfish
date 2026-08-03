@@ -84,9 +84,11 @@ func (h *Handler) handleDataSave(c *Client, f *Frame) {
 		},
 	})
 
-	// Broadcast data changed event for session-scoped data
+	// Broadcast data changed event for session-scoped data. self-scoped values are
+	// private to the client and are never fanned out (§12.4). Delivery is filtered
+	// by each connection's per-key subscription set (§12.5).
 	if payload.Scope == "session" {
-		sess.Broadcast(&Frame{
+		sess.BroadcastDataChanged(&Frame{
 			Header: Header{
 				ID:       h.hub.idGen.MessageID(),
 				Resource: "data",
@@ -102,7 +104,7 @@ func (h *Handler) handleDataSave(c *Client, f *Frame) {
 				"version":   entry.Version,
 				"updatedBy": c.id,
 			},
-		}, "")
+		}, payload.Key, "")
 	}
 }
 

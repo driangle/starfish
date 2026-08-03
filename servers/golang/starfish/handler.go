@@ -42,6 +42,8 @@ func NewHandler(hub *Server) *Handler {
 	// Data
 	h.handlers["data.save"] = h.requireAuth(h.handleDataSave)
 	h.handlers["data.get"] = h.requireAuth(h.handleDataGet)
+	h.handlers["data.subscribe"] = h.requireAuth(h.handleDataSubscribe)
+	h.handlers["data.unsubscribe"] = h.requireAuth(h.handleDataUnsubscribe)
 
 	// System
 	h.handlers["heartbeat.ping"] = h.handlePing
