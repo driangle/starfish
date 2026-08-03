@@ -25,6 +25,7 @@ export function handleClientSend(hub: StarfishServer, client: Client, frame: Sta
         session: frame.header.session,
         from: client.id,
         to: targetId,
+        ...(frame.header.execAt !== undefined ? { execAt: frame.header.execAt } : {}),
       },
       payload: frame.payload,
     });
@@ -44,6 +45,7 @@ export function handleSessionBroadcast(hub: StarfishServer, client: Client, fram
         kind: "event",
         session: frame.header.session,
         from: client.id,
+        ...(frame.header.execAt !== undefined ? { execAt: frame.header.execAt } : {}),
       },
       payload: frame.payload,
     },

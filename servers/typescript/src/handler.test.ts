@@ -108,6 +108,42 @@ describe("validateFrame", () => {
       expect(result.frame.header.kind).toBe("request");
     }
   });
+
+  it("accepts a numeric execAt", () => {
+    const result = validateFrame(
+      JSON.stringify({
+        header: {
+          id: "m1",
+          resource: "heartbeat",
+          method: "ping",
+          kind: "request",
+          execAt: 1783440002000,
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
+  it("rejects a non-numeric execAt", () => {
+    const result = validateFrame(
+      JSON.stringify({
+        header: {
+          id: "m1",
+          resource: "heartbeat",
+          method: "ping",
+          kind: "request",
+          execAt: "1783440002000",
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errorCode).toBe("protocol.invalid_frame");
+      expect(result.replyTo).toBe("m1");
+    }
+  });
 });
 
 // --- Handler dispatch tests ---

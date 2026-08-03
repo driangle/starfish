@@ -22,6 +22,7 @@ export type StarfishHeader = {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;
+  execAt?: number;
   meta?: Record<string, unknown>;
   // Retained (last-value) topic messages (§8.4). `retain` on an inbound
   // topic/publish asks the server to cache the message; `retained` is set by the

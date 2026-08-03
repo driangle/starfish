@@ -256,6 +256,24 @@ describe("topic.publish", () => {
     expect(c2.sent[0].header.method).toBe("message");
   });
 
+  it("preserves execAt on the delivered topic message", () => {
+    hub.handler.dispatch(c1, {
+      header: {
+        id: "p1",
+        resource: "topic",
+        method: "publish",
+        kind: "request",
+        session: "room1",
+        topic: "chat",
+        execAt: 1783440002000,
+      },
+      payload: { cue: "blackout" },
+    });
+
+    expect(c1.sent[0].header.execAt).toBe(1783440002000);
+    expect(c2.sent[0].header.execAt).toBe(1783440002000);
+  });
+
   it("rejects publish with invalid topic", () => {
     hub.handler.dispatch(c1, {
       header: { id: "p1", resource: "topic", method: "publish", kind: "request", session: "room1", topic: "a".repeat(129) },

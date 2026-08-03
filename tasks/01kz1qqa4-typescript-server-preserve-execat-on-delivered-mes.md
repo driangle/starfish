@@ -1,13 +1,14 @@
 ---
 id: "01kz1qqa4"
 title: "TypeScript server: preserve execAt on delivered messages"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76507"]
 tags: ["server", "scheduling"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # TypeScript server: preserve execAt on delivered messages
@@ -27,15 +28,15 @@ the topic publish handler (→ `topic/message`). Carry `execAt` through each.
 
 ## Tasks
 
-- [ ] Add `execAt?: number` to the frame header type in
+- [x] Add `execAt?: number` to the frame header type in
       `servers/typescript/src/types.ts`
-- [ ] Preserve `execAt` on delivered `message/message` (`handleClientSend`)
-- [ ] Preserve `execAt` on delivered `session/broadcast` (`handleSessionBroadcast`)
-- [ ] Preserve `execAt` on delivered `topic/message` (topic publish handler)
-- [ ] Reject a non-numeric `execAt` with `protocol.invalid_frame`
+- [x] Preserve `execAt` on delivered `message/message` (`handleClientSend`)
+- [x] Preserve `execAt` on delivered `session/broadcast` (`handleSessionBroadcast`)
+- [x] Preserve `execAt` on delivered `topic/message` (topic publish handler)
+- [x] Reject a non-numeric `execAt` with `protocol.invalid_frame`
 - [ ] (Optional) Include `serverRecvTime`/`serverSendTime` in the `clock/sync`
       response for four-timestamp offset estimation (§22)
-- [ ] Unit tests: `execAt` round-trips through publish, send, and broadcast
+- [x] Unit tests: `execAt` round-trips through publish, send, and broadcast
 
 ## Acceptance Criteria
 

@@ -45,7 +45,8 @@ export function validateFrame(raw: string): FrameValidation {
     !id ||
     typeof header.resource !== "string" || header.resource === "" ||
     typeof header.method !== "string" || header.method === "" ||
-    typeof header.kind !== "string" || header.kind === ""
+    typeof header.kind !== "string" || header.kind === "" ||
+    (header.execAt !== undefined && typeof header.execAt !== "number")
   ) {
     return { ok: false, errorCode: ERR_PROTOCOL_INVALID_FRAME, replyTo: id };
   }

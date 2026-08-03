@@ -155,6 +155,7 @@ export function handleTopicPublish(hub: StarfishServer, client: Client, frame: S
         session: frame.header.session,
         topic,
         from: client.id,
+        ...(frame.header.execAt !== undefined ? { execAt: frame.header.execAt } : {}),
       },
       payload: frame.payload,
     });

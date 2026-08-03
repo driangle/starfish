@@ -68,6 +68,23 @@ describe("client.send", () => {
     expect(c3.sent[0].header.method).toBe("message");
   });
 
+  it("preserves execAt on the delivered message", () => {
+    hub.handler.dispatch(c1, {
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "room1",
+        to: c2.id,
+        execAt: 1783440002000,
+      },
+      payload: { cue: "freeze" },
+    });
+
+    expect(c2.sent[0].header.execAt).toBe(1783440002000);
+  });
+
   it("returns error for nonexistent target", () => {
     hub.handler.dispatch(c1, {
       header: { id: "m1", resource: "message", method: "send", kind: "request", session: "room1", to: "nonexistent" },
@@ -155,6 +172,23 @@ describe("session.broadcast", () => {
     expect(c1.sent[0].header.method).toBe("broadcast");
     expect(c2.sent).toHaveLength(1);
     expect(c3.sent).toHaveLength(1);
+  });
+
+  it("preserves execAt on the delivered broadcast", () => {
+    hub.handler.dispatch(c1, {
+      header: {
+        id: "b1",
+        resource: "session",
+        method: "broadcast",
+        kind: "request",
+        session: "room1",
+        execAt: 1783440002000,
+      },
+      payload: { cue: "start" },
+    });
+
+    expect(c2.sent[0].header.execAt).toBe(1783440002000);
+    expect(c3.sent[0].header.execAt).toBe(1783440002000);
   });
 
   it("requires session membership", () => {
