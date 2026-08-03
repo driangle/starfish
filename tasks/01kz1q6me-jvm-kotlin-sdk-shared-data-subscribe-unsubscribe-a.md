@@ -1,13 +1,14 @@
 ---
 id: "01kz1q6me"
 title: "JVM/Kotlin SDK: shared-data subscribe/unsubscribe API"
-status: pending
+status: completed
 priority: medium
 effort: small
 phase: mvp
 dependencies: ["76504"]
 tags: ["sdk", "data", "subscription"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # JVM/Kotlin SDK: shared-data subscribe/unsubscribe API
@@ -21,11 +22,11 @@ according to their subscriptions.
 
 ## Tasks
 
-- [ ] Public API to subscribe to data keys and/or prefixes (`session` scope)
-- [ ] Public API to unsubscribe specific keys/prefixes, and to clear all
-- [ ] Route incoming `data/changed` events to registered handlers
-- [ ] Re-subscribe on reconnect/resume (subscriptions are per-connection)
-- [ ] Tests covering exact-key, prefix, and unsubscribe
+- [x] Public API to subscribe to data keys and/or prefixes (`session` scope)
+- [x] Public API to unsubscribe specific keys/prefixes, and to clear all
+- [x] Route incoming `data/changed` events to registered handlers
+- [x] Re-subscribe on reconnect/resume (subscriptions are per-connection)
+- [x] Tests covering exact-key, prefix, and unsubscribe
 
 ## Acceptance Criteria
 

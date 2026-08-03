@@ -121,7 +121,11 @@ class Connection(
             scope.launch {
                 try {
                     while (isActive) {
-                        val frame = runCatching { decodeFrame(t.receive()) }.getOrNull() ?: continue
+                        // A transport receive failure means the socket closed and
+                        // must reach the reconnect handler. Only malformed frames
+                        // are safe to ignore and continue past.
+                        val text = t.receive()
+                        val frame = runCatching { decodeFrame(text) }.getOrNull() ?: continue
                         if (!pending.resolve(frame)) frames.emit(frame)
                     }
                 } catch (e: CancellationException) {

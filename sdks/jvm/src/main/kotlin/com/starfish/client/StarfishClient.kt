@@ -29,7 +29,7 @@ class StarfishClient(
     private val topics = Topics(connection, session, scope)
     private val messaging = Messaging(connection, session)
     private val presenceModule = Presence(connection, session)
-    private val data = DataModule(connection, session)
+    private val data = DataModule(connection, session, scope)
     private val heartbeat = Heartbeat(connection, scope)
     private val eventsModule = Events(scope)
 
@@ -40,7 +40,10 @@ class StarfishClient(
         scope.launch {
             connection.state.flow.collect { state ->
                 when (state) {
-                    ConnectionState.CONNECTED -> heartbeat.start()
+                    ConnectionState.CONNECTED -> {
+                        heartbeat.start()
+                        data.resubscribe()
+                    }
                     ConnectionState.DISCONNECTED -> {
                         heartbeat.stop()
                         session.clear()
@@ -139,6 +142,10 @@ class StarfishClient(
     val dataChanges: SharedFlow<DataResult> get() = data.changes.flow
 
     fun key(key: String): SharedFlow<DataResult> = data.flow(key)
+
+    suspend fun dataSubscribe(options: DataSubscribeOptions) = data.subscribe(options)
+
+    fun dataUnsubscribe(options: DataSubscribeOptions = DataSubscribeOptions()) = data.unsubscribe(options)
 
     // --- Events & clock -------------------------------------------------------
 
