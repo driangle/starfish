@@ -151,6 +151,7 @@ func (h *Handler) handleTopicPublish(c *Client, f *Frame) {
 				Session:  f.Header.Session,
 				From:     c.id,
 				Topic:    f.Header.Topic,
+				ExecAt:   f.Header.ExecAt,
 			},
 			Payload: f.Payload,
 		})

@@ -38,6 +38,7 @@ func (h *Handler) handleClientSend(c *Client, f *Frame) {
 				Session:  f.Header.Session,
 				From:     c.id,
 				To:       f.Header.To,
+				ExecAt:   f.Header.ExecAt,
 			},
 			Payload: f.Payload,
 		})
@@ -73,6 +74,7 @@ func (h *Handler) handleSessionBroadcast(c *Client, f *Frame) {
 			Kind:     "event",
 			Session:  f.Header.Session,
 			From:     c.id,
+			ExecAt:   f.Header.ExecAt,
 		},
 		Payload: f.Payload,
 	}, excludeID)

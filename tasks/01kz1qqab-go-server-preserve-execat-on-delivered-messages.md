@@ -1,13 +1,14 @@
 ---
 id: "01kz1qqab"
 title: "Go server: preserve execAt on delivered messages"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76507"]
 tags: ["server", "scheduling"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Go server: preserve execAt on delivered messages
@@ -25,14 +26,14 @@ delivered `topic/message`, `message/message`, and `session/broadcast` frames in
 
 ## Tasks
 
-- [ ] Add `ExecAt` (`*int64`/`omitempty`) to the frame header struct
-- [ ] Preserve `execAt` on delivered `message/message`
-- [ ] Preserve `execAt` on delivered `session/broadcast`
-- [ ] Preserve `execAt` on delivered `topic/message`
-- [ ] Reject a non-numeric `execAt` with `protocol.invalid_frame`
+- [x] Add `ExecAt` (`*int64`/`omitempty`) to the frame header struct
+- [x] Preserve `execAt` on delivered `message/message`
+- [x] Preserve `execAt` on delivered `session/broadcast`
+- [x] Preserve `execAt` on delivered `topic/message`
+- [x] Reject a non-numeric `execAt` with `protocol.invalid_frame`
 - [ ] (Optional) Include `serverRecvTime`/`serverSendTime` in the `clock/sync`
       response for four-timestamp offset estimation (§22)
-- [ ] Tests: `execAt` round-trips through publish, send, and broadcast
+- [x] Tests: `execAt` round-trips through publish, send, and broadcast
 
 ## Acceptance Criteria
 

@@ -1,12 +1,14 @@
 package starfish_test
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/driangle/starfish/servers/golang/starfish"
+	"nhooyr.io/websocket"
 )
 
 func TestHandshake(t *testing.T) {
@@ -136,7 +138,8 @@ func TestTopicPubSub(t *testing.T) {
 		t.Fatalf("expected topic/peers/event, got %s/%s/%s", peers.Header.Resource, peers.Header.Method, peers.Header.Kind)
 	}
 
-	// Publish from conn1
+	// Publish from conn1 with a synchronized delivery cue.
+	execAt := int64(1783440002000)
 	sendFrame(t, conn1, &starfish.Frame{
 		Header: starfish.Header{
 			ID:       "pub_1",
@@ -145,6 +148,7 @@ func TestTopicPubSub(t *testing.T) {
 			Kind:     "request",
 			Session:  "s1",
 			Topic:    "lights",
+			ExecAt:   &execAt,
 		},
 		Payload: map[string]any{"cue": "blackout"},
 	})
@@ -156,6 +160,9 @@ func TestTopicPubSub(t *testing.T) {
 	}
 	if msg.Header.Topic != "lights" {
 		t.Fatalf("expected topic lights, got %s", msg.Header.Topic)
+	}
+	if msg.Header.ExecAt == nil || *msg.Header.ExecAt != execAt {
+		t.Fatalf("expected execAt %d, got %v", execAt, msg.Header.ExecAt)
 	}
 }
 
@@ -172,7 +179,8 @@ func TestDirectMessage(t *testing.T) {
 	joinSession(t, conn2, "s1")
 	_ = readFrame(t, conn1) // session/connected
 
-	// Send direct message
+	// Send direct message with a synchronized delivery cue.
+	execAt := int64(1783440002000)
 	to, _ := json.Marshal(client2ID)
 	sendFrame(t, conn1, &starfish.Frame{
 		Header: starfish.Header{
@@ -182,6 +190,7 @@ func TestDirectMessage(t *testing.T) {
 			Kind:     "request",
 			Session:  "s1",
 			To:       to,
+			ExecAt:   &execAt,
 		},
 		Payload: map[string]any{"gesture": "freeze"},
 	})
@@ -190,6 +199,9 @@ func TestDirectMessage(t *testing.T) {
 	msg := readFrame(t, conn2)
 	if msg.Header.Resource != "message" || msg.Header.Method != "message" || msg.Header.Kind != "event" {
 		t.Fatalf("expected message/message/event, got %s/%s/%s", msg.Header.Resource, msg.Header.Method, msg.Header.Kind)
+	}
+	if msg.Header.ExecAt == nil || *msg.Header.ExecAt != execAt {
+		t.Fatalf("expected execAt %d, got %v", execAt, msg.Header.ExecAt)
 	}
 }
 
@@ -205,7 +217,8 @@ func TestBroadcast(t *testing.T) {
 	joinSession(t, conn2, "s1")
 	_ = readFrame(t, conn1) // session/connected
 
-	// Broadcast
+	// Broadcast with a synchronized delivery cue.
+	execAt := int64(1783440002000)
 	sendFrame(t, conn1, &starfish.Frame{
 		Header: starfish.Header{
 			ID:       "bc_1",
@@ -213,6 +226,7 @@ func TestBroadcast(t *testing.T) {
 			Method:   "broadcast",
 			Kind:     "request",
 			Session:  "s1",
+			ExecAt:   &execAt,
 		},
 		Payload: map[string]any{"cue": "start"},
 	})
@@ -220,6 +234,30 @@ func TestBroadcast(t *testing.T) {
 	msg := readFrame(t, conn2)
 	if msg.Header.Resource != "session" || msg.Header.Method != "broadcast" || msg.Header.Kind != "event" {
 		t.Fatalf("expected session/broadcast/event, got %s/%s/%s", msg.Header.Resource, msg.Header.Method, msg.Header.Kind)
+	}
+	if msg.Header.ExecAt == nil || *msg.Header.ExecAt != execAt {
+		t.Fatalf("expected execAt %d, got %v", execAt, msg.Header.ExecAt)
+	}
+}
+
+func TestRejectsNonNumericExecAt(t *testing.T) {
+	env := newTestEnv(t)
+	conn := env.connect(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	data := []byte(`{"header":{"id":"bad_exec_at","resource":"heartbeat","method":"ping","kind":"request","execAt":"1783440002000"}}`)
+	if err := conn.Write(ctx, websocket.MessageText, data); err != nil {
+		t.Fatalf("failed to write malformed frame: %v", err)
+	}
+
+	response := readFrame(t, conn)
+	if response.Header.Kind != "response" {
+		t.Fatalf("expected error response, got kind %s", response.Header.Kind)
+	}
+	errObj, _ := response.Payload["error"].(map[string]any)
+	if code, _ := errObj["code"].(string); code != "protocol.invalid_frame" {
+		t.Fatalf("expected protocol.invalid_frame, got %q", code)
 	}
 }
 

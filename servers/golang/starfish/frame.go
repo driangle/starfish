@@ -17,6 +17,7 @@ type Header struct {
 
 	V       int             `json:"v,omitempty"`
 	Ts      *int64          `json:"ts,omitempty"`
+	ExecAt  *int64          `json:"execAt,omitempty"`
 	Session string          `json:"session,omitempty"`
 	From    string          `json:"from,omitempty"`
 	To      json.RawMessage `json:"to,omitempty"`
