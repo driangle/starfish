@@ -84,6 +84,7 @@ class Topics:
             header.delivery = options.delivery
             header.priority = options.priority
             header.ttl = options.ttl
+            header.exec_at = options.exec_at
             header.meta = options.meta
         if retain:
             header.retain = True

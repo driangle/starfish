@@ -129,6 +129,15 @@ class TestTopics:
         assert sent_frame.header.retain is True
 
     @pytest.mark.asyncio
+    async def test_publish_sets_exec_at(self):
+        conn = make_connection()
+        topics = Topics(conn, make_session(conn))
+
+        await topics.publish("lights", {"cue": "blackout"}, PublishOptions(exec_at=1234))
+
+        assert conn.send.call_args[0][0].header.exec_at == 1234
+
+    @pytest.mark.asyncio
     async def test_publish_omits_retain_by_default(self):
         conn = make_connection()
         session = make_session(conn)

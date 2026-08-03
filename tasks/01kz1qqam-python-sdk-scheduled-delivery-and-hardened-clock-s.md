@@ -1,13 +1,14 @@
 ---
 id: "01kz1qqam"
 title: "Python SDK: scheduled delivery and hardened clock sync"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76507"]
 tags: ["sdk", "scheduling", "clock"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Python SDK: scheduled delivery and hardened clock sync
@@ -28,14 +29,14 @@ per §22 (§22.1–§22.3) of `protocol/spec/starfish-v0.1.md` in the Python SDK
 
 ## Tasks
 
-- [ ] `exec_at` option on `publish`, `send`, `broadcast` (sets `header.execAt`)
-- [ ] Receiver-side scheduler: hold frames with `execAt` until the synced time,
+- [x] `exec_at` option on `publish`, `send`, `broadcast` (sets `header.execAt`)
+- [x] Receiver-side scheduler: hold frames with `execAt` until the synced time,
       then surface through the normal stream; cap the schedule horizon
-- [ ] Fire-on-arrival fallback when the clock is unsynced or `execAt` is past
-- [ ] Filtered offset estimation: N≥5 samples, keep minimum-RTT sample(s)
-- [ ] Periodic re-sync + drift-rate extrapolation in `clock.now()`
-- [ ] Expose `clock.error` (estimated uncertainty in ms)
-- [ ] Tests: scheduled surface timing, min-RTT filtering, drift, fire-on-arrival
+- [x] Fire-on-arrival fallback when the clock is unsynced or `execAt` is past
+- [x] Filtered offset estimation: N≥5 samples, keep minimum-RTT sample(s)
+- [x] Periodic re-sync + drift-rate extrapolation in `clock.now()`
+- [x] Expose `clock.error` (estimated uncertainty in ms)
+- [x] Tests: scheduled surface timing, min-RTT filtering, drift, fire-on-arrival
 
 ## Acceptance Criteria
 

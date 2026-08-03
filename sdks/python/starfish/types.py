@@ -86,6 +86,7 @@ class HeaderOptions:
     delivery: DeliveryOptions | None = None
     priority: Literal["low", "normal", "high", "critical"] | None = None
     ttl: int | None = None
+    exec_at: int | float | None = None
     meta: dict[str, Any] | None = None
 
 
@@ -124,6 +125,7 @@ class StarfishHeader:
     delivery: DeliveryOptions | None = None
     priority: Literal["low", "normal", "high", "critical"] | None = None
     ttl: int | None = None
+    exec_at: int | float | None = None
     meta: dict[str, Any] | None = None
     # Retained (last-value) topic messages (§8.4). ``retain`` on an outbound
     # topic/publish asks the server to cache the message; ``retained`` is set by
@@ -233,6 +235,8 @@ def _header_to_dict(h: StarfishHeader) -> dict[str, Any]:
         d["priority"] = h.priority
     if h.ttl is not None:
         d["ttl"] = h.ttl
+    if h.exec_at is not None:
+        d["execAt"] = h.exec_at
     if h.meta is not None:
         d["meta"] = h.meta
     if h.retain is not None:
@@ -278,6 +282,7 @@ def _header_from_dict(d: dict[str, Any]) -> StarfishHeader:
         delivery=_delivery_from_dict(delivery_d) if delivery_d else None,
         priority=d.get("priority"),
         ttl=d.get("ttl"),
+        exec_at=d.get("execAt"),
         meta=d.get("meta"),
         retain=d.get("retain"),
         retained=d.get("retained"),

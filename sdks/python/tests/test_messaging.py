@@ -7,7 +7,7 @@ import pytest
 from starfish.connection import Connection
 from starfish.messaging import Messaging
 from starfish.session import Session
-from starfish.types import StarfishClientOptions
+from starfish.types import HeaderOptions, StarfishClientOptions
 
 
 def make_connection() -> Connection:
@@ -54,6 +54,15 @@ class TestMessaging:
         assert sent_frame.header.to == ["peer-1", "peer-2"]
 
     @pytest.mark.asyncio
+    async def test_send_sets_exec_at(self):
+        conn = make_connection()
+        messaging = Messaging(conn, make_session(conn))
+
+        await messaging.send("peer-1", {"cue": "freeze"}, HeaderOptions(exec_at=0))
+
+        assert conn.send.call_args[0][0].header.exec_at == 0
+
+    @pytest.mark.asyncio
     async def test_broadcast_sends_correct_frame(self):
         conn = make_connection()
         session = make_session(conn)
@@ -79,6 +88,15 @@ class TestMessaging:
         sent_frame = conn.send.call_args[0][0]
         assert sent_frame.header.delivery is not None
         assert sent_frame.header.delivery.include_self is True
+
+    @pytest.mark.asyncio
+    async def test_broadcast_sets_exec_at(self):
+        conn = make_connection()
+        messaging = Messaging(conn, make_session(conn))
+
+        await messaging.broadcast({"cue": "start"}, options=HeaderOptions(exec_at=1234))
+
+        assert conn.send.call_args[0][0].header.exec_at == 1234
 
     @pytest.mark.asyncio
     async def test_broadcast_without_include_self(self):

@@ -23,6 +23,7 @@ from .pool import (
 from .presence import Presence
 from .rtc import RTC
 from .rtc_types import RTCPeerInfo
+from .scheduled_delivery import ScheduledDelivery
 from .session import ClientInfo, JoinOptions, Session
 from .topics import Topics
 from .types import (
@@ -51,25 +52,28 @@ class StarfishClient:
         self._presence = Presence(self._connection, self._session)
         self._data = Data(self._connection, self._session)
         self._pool = Pool(self._connection)
+        self._scheduled_delivery = ScheduledDelivery(self.clock, self._dispatch_frame)
 
         self._connection.frames.subscribe(self._handle_frame)
         self._connection.state.subscribe(self._on_state_change)
 
         if self._rtc:
             # Frames arriving over RTC data channels re-enter the normal dispatch path.
-            self._rtc.frames.subscribe(self._dispatch_frame)
+            self._rtc.frames.subscribe(self._scheduled_delivery.handle)
 
     def _on_state_change(self, state: ConnectionState) -> None:
         if state == ConnectionState.CONNECTED:
             self._heartbeat.start()
+            self.clock.resume()
         else:
             self._heartbeat.stop()
+            self.clock.pause()
 
     def _handle_frame(self, frame: StarfishFrame) -> None:
         if frame.header.resource == "rtc" and self._rtc:
             self._rtc.handle_frame(frame)
         else:
-            self._dispatch_frame(frame)
+            self._scheduled_delivery.handle(frame)
 
     def _dispatch_frame(self, frame: StarfishFrame) -> None:
         self._session.handle_frame(frame)
@@ -125,6 +129,8 @@ class StarfishClient:
 
     async def disconnect(self) -> None:
         self._heartbeat.stop()
+        self._scheduled_delivery.clear()
+        self.clock.pause()
         if self._rtc:
             self._rtc.close_all()
         await self._connection.disconnect()

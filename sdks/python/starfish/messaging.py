@@ -34,6 +34,7 @@ class Messaging:
             header.delivery = options.delivery
             header.priority = options.priority
             header.ttl = options.ttl
+            header.exec_at = options.exec_at
             header.meta = options.meta
 
         frame = StarfishFrame(header=header, payload=payload)
@@ -64,6 +65,7 @@ class Messaging:
             header.delivery = options.delivery
             header.priority = options.priority
             header.ttl = options.ttl
+            header.exec_at = options.exec_at
             header.meta = options.meta
 
         if include_self:
