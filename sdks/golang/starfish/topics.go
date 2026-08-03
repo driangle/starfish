@@ -89,6 +89,9 @@ func (t *topicManager) unsubscribe(ctx context.Context, topic string) error {
 type PublishOptions struct {
 	Delivery *DeliveryOptions
 	Priority Priority
+	// ExecAt is the synchronized server-clock time at which receivers should
+	// surface the message (§22.3). Nil omits scheduled delivery.
+	ExecAt *int64
 	// TTL discards the message if it is not delivered within this duration. The
 	// zero value means no TTL. Sub-millisecond precision is not preserved.
 	TTL time.Duration
@@ -136,10 +139,7 @@ func (t *topicManager) publish(ctx context.Context, topic string, payload map[st
 
 	var delivery *DeliveryOptions
 	if opts != nil {
-		frame.Header.Delivery = opts.Delivery
-		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = ttlMillis(opts.TTL)
-		frame.Header.Retain = opts.Retain
+		applyPublishOptions(&frame.Header, opts)
 		delivery = opts.Delivery
 	}
 
@@ -159,6 +159,17 @@ func (t *topicManager) publish(ctx context.Context, topic string, payload map[st
 		return firstErr
 	}
 	return t.conn.send(ctx, frame)
+}
+
+func applyPublishOptions(header *Header, opts *PublishOptions) {
+	if opts == nil {
+		return
+	}
+	header.Delivery = opts.Delivery
+	header.Priority = opts.Priority
+	header.TTL = ttlMillis(opts.TTL)
+	header.ExecAt = opts.ExecAt
+	header.Retain = opts.Retain
 }
 
 // handleFrame records the subscription map pushed by the server (topic/peers).

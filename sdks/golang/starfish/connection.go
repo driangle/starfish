@@ -27,16 +27,21 @@ type connection struct {
 	idg  *idGenerator
 	pend *pendingRequests
 	bus  *eventBus
+	// onFrame is the event ingress hook. Request responses are resolved before
+	// this hook; clients use it to schedule synchronized cue events.
+	onFrame func(*Frame)
 
 	cancel context.CancelFunc // cancels the read loop
 }
 
 func newConnection(idg *idGenerator, bus *eventBus) *connection {
-	return &connection{
+	c := &connection{
 		idg:  idg,
 		pend: newPendingRequests(),
 		bus:  bus,
 	}
+	c.onFrame = bus.dispatch
+	return c
 }
 
 // dial opens a WebSocket connection to the server.
@@ -83,7 +88,7 @@ func (c *connection) readLoop(ctx context.Context) {
 		}
 
 		// Dispatch to event bus
-		c.bus.dispatch(frame)
+		c.onFrame(frame)
 	}
 }
 

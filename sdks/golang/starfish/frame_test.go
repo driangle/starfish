@@ -93,6 +93,7 @@ func TestMarshalFrame_OmitsEmptyFields(t *testing.T) {
 
 func TestRoundTrip(t *testing.T) {
 	ts := int64(1700000000000)
+	execAt := int64(1700000001000)
 	ttl := int64(5000)
 	fallback := true
 	original := &Frame{
@@ -103,6 +104,7 @@ func TestRoundTrip(t *testing.T) {
 			Method:   "send",
 			Kind:     "request",
 			Ts:       &ts,
+			ExecAt:   &execAt,
 			Session:  "game-1",
 			To:       SingleTarget("peer-1"),
 			ReplyTo:  "msg_40",
@@ -148,6 +150,9 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if got.Header.ReplyTo != "msg_40" {
 		t.Errorf("ReplyTo = %v, want msg_40", got.Header.ReplyTo)
+	}
+	if got.Header.ExecAt == nil || *got.Header.ExecAt != execAt {
+		t.Errorf("ExecAt = %v, want %d", got.Header.ExecAt, execAt)
 	}
 	if got.Header.To.Single != "peer-1" {
 		t.Errorf("To.Single = %v, want peer-1", got.Header.To.Single)

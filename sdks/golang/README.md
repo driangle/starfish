@@ -279,9 +279,19 @@ defer unsub()
 ## Clock sync
 
 ```go
-client.ClockSync(ctx)     // samples round-trip offset
-now := client.ClockNow()  // estimated server time (ms)
+client.ClockSync(ctx)       // filtered minimum-RTT samples; starts periodic re-sync
+now := client.ClockNow()    // drift-corrected estimated server time (ms)
 off := client.ClockOffset()
+uncertainty := client.ClockError() // approximately half the minimum RTT (ms)
+
+// Receivers with a synchronized clock hold these cues until execAt.
+execAt := client.ClockNow() + 500
+client.Publish(ctx, "lights", map[string]any{"cue": "blackout"},
+	&starfish.PublishOptions{ExecAt: &execAt})
+client.Send(ctx, "client_b912", map[string]any{"gesture": "freeze"},
+	&starfish.SendOptions{ExecAt: &execAt})
+client.Broadcast(ctx, map[string]any{"cue": "start"},
+	&starfish.SendOptions{ExecAt: &execAt})
 ```
 
 ## WebRTC (optional)

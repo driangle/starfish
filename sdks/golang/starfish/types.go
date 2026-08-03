@@ -31,8 +31,11 @@ type Header struct {
 	Method   string `json:"method"`
 	Kind     string `json:"kind"`
 
-	V       int            `json:"v,omitempty"`
-	Ts      *int64         `json:"ts,omitempty"`
+	V  int    `json:"v,omitempty"`
+	Ts *int64 `json:"ts,omitempty"`
+	// ExecAt is the synchronized server-clock time at which receivers surface
+	// this frame (§22.3).
+	ExecAt  *int64         `json:"execAt,omitempty"`
 	Session string         `json:"session,omitempty"`
 	From    string         `json:"from,omitempty"`
 	To      Target         `json:"to,omitempty"`

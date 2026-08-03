@@ -52,6 +52,7 @@ type headerJSON struct {
 
 	V       int            `json:"v,omitempty"`
 	Ts      *int64         `json:"ts,omitempty"`
+	ExecAt  *int64         `json:"execAt,omitempty"`
 	Session string         `json:"session,omitempty"`
 	From    string         `json:"from,omitempty"`
 	To      *Target        `json:"to,omitempty"`
@@ -70,7 +71,7 @@ type headerJSON struct {
 func (h Header) MarshalJSON() ([]byte, error) {
 	j := headerJSON{
 		ID: h.ID, Resource: h.Resource, Method: h.Method, Kind: h.Kind,
-		V: h.V, Ts: h.Ts, Session: h.Session, From: h.From,
+		V: h.V, Ts: h.Ts, ExecAt: h.ExecAt, Session: h.Session, From: h.From,
 		Topic: h.Topic, ReplyTo: h.ReplyTo, Meta: h.Meta,
 		Delivery: h.Delivery, Priority: h.Priority, TTL: h.TTL,
 		Retain: h.Retain, Retained: h.Retained,
@@ -93,6 +94,7 @@ func (h *Header) UnmarshalJSON(data []byte) error {
 	h.Kind = j.Kind
 	h.V = j.V
 	h.Ts = j.Ts
+	h.ExecAt = j.ExecAt
 	h.Session = j.Session
 	h.From = j.From
 	h.Topic = j.Topic

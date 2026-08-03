@@ -27,6 +27,7 @@ type Client struct {
 	presence  *presenceManager
 	data      *dataManager
 	clock     *clockManager
+	scheduled *scheduledDelivery
 	rtc       *rtcManager
 	pool      *Pool
 
@@ -65,6 +66,8 @@ func NewClient(opts ClientOptions) *Client {
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
 	c.data = newDataManager(conn, idg, c.session.currentSession)
 	c.clock = newClockManager(conn, idg)
+	c.scheduled = newScheduledDelivery(c.clock, bus.dispatch)
+	conn.onFrame = c.scheduled.handle
 	c.pool = newPool(conn, idg)
 
 	// Register internal frame handlers
@@ -96,7 +99,7 @@ func (c *Client) dispatchRTCFrame(f *Frame) {
 	if f.Header.Resource == "topic" && f.Header.Method == "message" && !c.topics.isSubscribed(f.Header.Topic) {
 		return // drop unauthorized RTC topic message
 	}
-	c.bus.dispatch(f)
+	c.scheduled.handle(f)
 }
 
 // Connect establishes a WebSocket connection and performs the handshake.
@@ -151,6 +154,7 @@ func (c *Client) Connect(ctx context.Context) error {
 
 	// Start heartbeat
 	c.hb.start(ctx, welcome.HeartbeatInterval)
+	c.clock.resume()
 
 	c.setState(Connected)
 
@@ -170,6 +174,8 @@ func (c *Client) Disconnect() {
 	c.mu.Unlock()
 
 	c.hb.stop()
+	c.clock.pause()
+	c.scheduled.clear()
 	if c.rtc != nil {
 		c.rtc.closeAll()
 	}
@@ -295,6 +301,12 @@ func (c *Client) ClockNow() int64 {
 // ClockOffset returns the estimated clock offset in milliseconds.
 func (c *Client) ClockOffset() int64 {
 	return c.clock.getOffset()
+}
+
+// ClockError returns the estimated clock uncertainty in milliseconds. It is
+// positive infinity until a full clock synchronization round succeeds.
+func (c *Client) ClockError() float64 {
+	return c.clock.getError()
 }
 
 // On registers an event handler with an optional filter. Returns an unsubscribe function.
@@ -495,6 +507,7 @@ func (c *Client) setupReconnection(parentCtx context.Context) {
 
 func (c *Client) reconnectLoop(opts ReconnectOptions) {
 	c.setState(Reconnecting)
+	c.clock.pause()
 
 	// RTC peer connections are always invalidated on disconnect and must be
 	// re-established after reconnection, even on successful resume (spec §3.3).
@@ -557,6 +570,7 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 		}
 
 		c.hb.start(ctx, welcome.HeartbeatInterval)
+		c.clock.resume()
 		c.setState(Connected)
 
 		// Data subscriptions are per-connection (§12.4) and must be re-established

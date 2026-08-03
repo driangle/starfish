@@ -9,6 +9,9 @@ import (
 type SendOptions struct {
 	Delivery *DeliveryOptions
 	Priority Priority
+	// ExecAt is the synchronized server-clock time at which receivers should
+	// surface the message (§22.3). Nil omits scheduled delivery.
+	ExecAt *int64
 	// TTL discards the message if it is not delivered within this duration. The
 	// zero value means no TTL. Sub-millisecond precision is not preserved.
 	TTL time.Duration
@@ -69,11 +72,7 @@ func (m *messagingManager) broadcast(ctx context.Context, payload map[string]any
 		},
 		Payload: payload,
 	}
-	if opts != nil {
-		frame.Header.Delivery = opts.Delivery
-		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = ttlMillis(opts.TTL)
-	}
+	applySendOptions(&frame.Header, opts)
 	return m.conn.send(ctx, frame)
 }
 
@@ -92,12 +91,18 @@ func (m *messagingManager) buildSend(to Target, payload map[string]any, opts *Se
 		},
 		Payload: payload,
 	}
-	if opts != nil {
-		frame.Header.Delivery = opts.Delivery
-		frame.Header.Priority = opts.Priority
-		frame.Header.TTL = ttlMillis(opts.TTL)
-	}
+	applySendOptions(&frame.Header, opts)
 	return frame
+}
+
+func applySendOptions(header *Header, opts *SendOptions) {
+	if opts == nil {
+		return
+	}
+	header.Delivery = opts.Delivery
+	header.Priority = opts.Priority
+	header.TTL = ttlMillis(opts.TTL)
+	header.ExecAt = opts.ExecAt
 }
 
 // route sends a frame over the transport chosen by selectTransport.
