@@ -119,7 +119,12 @@ export class StarfishTestClient {
 
   async join(
     session: string,
-    opts?: { create?: boolean; name?: string; role?: string },
+    opts?: {
+      create?: boolean;
+      name?: string;
+      role?: string;
+      snapshot?: { data: "none" | "manifest" | "values" };
+    },
   ): Promise<StarfishFrame> {
     const frame = joinFrame(session, { create: opts?.create ?? true, ...opts });
     await this.send(frame);

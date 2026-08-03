@@ -34,16 +34,24 @@ export function helloFrame(opts?: {
 
 export function joinFrame(
   session: string,
-  opts?: { create?: boolean; name?: string; role?: string; meta?: Record<string, any> },
+  opts?: {
+    create?: boolean;
+    name?: string;
+    role?: string;
+    meta?: Record<string, any>;
+    snapshot?: { data: "none" | "manifest" | "values" };
+  },
 ): StarfishFrame {
+  const payload: any = {
+    create: opts?.create ?? true,
+    name: opts?.name ?? "test-client",
+    role: opts?.role ?? "test",
+    meta: opts?.meta ?? {},
+  };
+  if (opts?.snapshot) payload.snapshot = opts.snapshot;
   return {
     header: request("join", "session", "join", { session }),
-    payload: {
-      create: opts?.create ?? true,
-      name: opts?.name ?? "test-client",
-      role: opts?.role ?? "test",
-      meta: opts?.meta ?? {},
-    },
+    payload,
   };
 }
 
@@ -67,6 +75,7 @@ export function publishFrame(
     delivery?: DeliveryOptions;
     priority?: "low" | "normal" | "high" | "critical";
     ttl?: number;
+    retain?: boolean;
   },
 ): StarfishFrame {
   return {
@@ -76,6 +85,7 @@ export function publishFrame(
       ...(opts?.delivery && { delivery: opts.delivery }),
       ...(opts?.priority && { priority: opts.priority }),
       ...(opts?.ttl && { ttl: opts.ttl }),
+      ...(opts?.retain && { retain: true }),
     }),
     payload,
   };

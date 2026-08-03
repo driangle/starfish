@@ -51,6 +51,25 @@ def handle_topic_subscribe(hub: StarfishServer, client: Client, frame: StarfishF
         "payload": {"status": "ok"},
     })
 
+    # If the topic has a retained value, deliver it immediately after the
+    # subscribe response as a topic/message with header.retained: true, preserving
+    # the original publisher's `from` (§8.4).
+    retained = session.get_retained(topic)
+    if retained is not None:
+        client.send_frame({
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "topic",
+                "method": "message",
+                "kind": "event",
+                "session": session_name,
+                "topic": topic,
+                "from": retained.from_,
+                "retained": True,
+            },
+            "payload": retained.payload,
+        })
+
     _send_topic_peers(hub, session, topic)
 
 
@@ -135,6 +154,15 @@ def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFra
     session_name = header["session"]
     session = hub.get_session_for(client, session_name)
     assert session is not None
+
+    # Retention (§8.4) is orthogonal to live delivery: cache (or clear, on a null
+    # payload) before fanning out, then deliver to current subscribers as usual.
+    if header.get("retain") is True:
+        payload = frame.get("payload")
+        if payload is None:
+            session.clear_retained(topic)
+        else:
+            session.set_retained(topic, payload, client.id)
 
     subscribers = session.get_subscribers(topic)
     for sub in subscribers:

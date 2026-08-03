@@ -55,6 +55,11 @@ class DataStore:
         store = self._store_for_scope(scope, client_id)
         return store.get(key, EMPTY_ENTRY)
 
+    def session_entries(self) -> list[tuple[str, DataEntry]]:
+        """All session-scoped (key, entry) pairs, for the join snapshot (§6.5).
+        self-scoped values are private (§12.1) and are never included."""
+        return list(self._session.items())
+
     def _store_for_scope(self, scope: str, client_id: str) -> dict[str, DataEntry]:
         if scope == "self":
             if client_id not in self._client:

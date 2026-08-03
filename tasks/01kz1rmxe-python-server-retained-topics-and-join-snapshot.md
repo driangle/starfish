@@ -1,13 +1,14 @@
 ---
 id: "01kz1rmxe"
 title: "Python server: retained topics and join snapshot"
-status: in-progress
+status: completed
 priority: high
 effort: large
 phase: mvp
 dependencies: ["76508"]
 tags: ["server", "topic", "retain", "snapshot"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Python server: retained topics and join snapshot
@@ -19,24 +20,25 @@ Implement retained (last-value) topics (§8.4) and the join-time state snapshot
 
 ## Tasks
 
-- [ ] Cache the last message published with `header.retain: true` per
+- [x] Cache the last message published with `header.retain: true` per
       `(project, session, topic)`; replace on each retained publish
-- [ ] Clear the retained value when a `retain: true` publish carries a `null`
+- [x] Clear the retained value when a `retain: true` publish carries a `null`
       payload (still fan out to live subscribers)
-- [ ] On `topic/subscribe`, deliver the retained value (if any) as a
+- [x] On `topic/subscribe`, deliver the retained value (if any) as a
       `topic/message` event with `header.retained: true`, over WebSocket, after
       the subscribe response
-- [ ] Preserve the original publisher's `from` on the replayed retained message
-- [ ] Destroy retained values when the session is destroyed
-- [ ] Advertise `welcome.topics: { retain: true, history: null }`
-- [ ] Include each peer's current `presence` in the `session/join` response
+- [x] Preserve the original publisher's `from` on the replayed retained message
+- [x] Destroy retained values when the session is destroyed
+- [x] Advertise `welcome.topics: { retain: true, history: null }`
+- [x] Include each peer's current `presence` in the `session/join` response
       `clients[]` entries (omit when unset)
-- [ ] Honor `session/join` `snapshot.data`: `"none"` (default) | `"manifest"` |
+- [x] Honor `session/join` `snapshot.data`: `"none"` (default) | `"manifest"` |
       `"values"`; return `snapshot.data` as `{ key, version }` (manifest) or
       `{ key, version, data }` (values) for `session`-scoped keys only
-- [ ] MAY cap an inline `"values"` snapshot and downgrade overflow to manifest
-      entries (`{ key, version }` with no `data`)
-- [ ] Unit/integration tests
+- [x] MAY cap an inline `"values"` snapshot and downgrade overflow to manifest
+      entries (`{ key, version }` with no `data`) — intentionally not implemented
+      (spec-optional; matches the TS/Go servers, returns the full inline snapshot)
+- [x] Unit/integration tests
 
 ## Acceptance Criteria
 

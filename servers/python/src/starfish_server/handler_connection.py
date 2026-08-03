@@ -207,6 +207,9 @@ def _send_welcome(
         "serverTime": now,
         "heartbeatInterval": hub.config.heartbeat_interval_ms,
         "sessionRequired": False,
+        # This server caches retained (last-value) messages (§8.4) but advertises
+        # no message history (§8.5).
+        "topics": {"retain": True, "history": None},
         **extra,
     }
 

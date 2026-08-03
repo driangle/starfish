@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .client import Client
@@ -9,6 +10,14 @@ from .types import StarfishFrame
 
 if TYPE_CHECKING:
     from .server import StarfishServer
+
+
+@dataclass
+class RetainedMessage:
+    """A cached last-value topic message (§8.4): the payload plus the publisher."""
+
+    payload: Any
+    from_: str
 
 
 class Session:
@@ -23,6 +32,8 @@ class Session:
         self._presence = PresenceThrottle(self, hub)
         self._presence.start()
         self._presence_data: dict[str, Any] = {}
+        # Retained (last-value) topic messages (§8.4), keyed by topic.
+        self._retained: dict[str, RetainedMessage] = {}
 
     def add_client(self, client: Client) -> list[dict[str, Any]]:
         self._clients[client.id] = client
@@ -120,5 +131,18 @@ class Session:
     def get_presence(self, client_id: str) -> Any:
         return self._presence_data.get(client_id)
 
+    def set_retained(self, topic: str, payload: Any, from_: str) -> None:
+        """Cache a topic's last value for replay to future subscribers (§8.4)."""
+        self._retained[topic] = RetainedMessage(payload=payload, from_=from_)
+
+    def clear_retained(self, topic: str) -> None:
+        """Delete a topic's retained value (a retain publish with a null payload)."""
+        self._retained.pop(topic, None)
+
+    def get_retained(self, topic: str) -> RetainedMessage | None:
+        return self._retained.get(topic)
+
     def destroy(self) -> None:
         self._presence.stop()
+        # Retained values live with the session and are destroyed with it (§8.4).
+        self._retained.clear()

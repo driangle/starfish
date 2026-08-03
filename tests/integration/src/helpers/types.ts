@@ -33,6 +33,10 @@ export interface StarfishHeader {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;
+  // Retained (last-value) topic messages (§8.4): `retain` on an outbound
+  // topic/publish, `retained` on a replayed topic/message from the server.
+  retain?: boolean;
+  retained?: boolean;
 }
 
 export interface StarfishFrame {

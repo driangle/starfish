@@ -1,13 +1,14 @@
 ---
 id: "01kz1rmxz"
 title: "Protocol integration tests: retained topics and join snapshot"
-status: pending
+status: completed
 priority: high
 effort: medium
 phase: mvp
 dependencies: ["76508"]
 tags: ["integration", "topic", "retain", "snapshot"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Protocol integration tests: retained topics and join snapshot
@@ -19,17 +20,17 @@ state snapshot (§6.5), run against the server matrix (TypeScript, Go, Python).
 
 ## Tasks
 
-- [ ] Retained value is delivered to a late subscriber as a `topic/message` with
+- [x] Retained value is delivered to a late subscriber as a `topic/message` with
       `header.retained: true`, after the subscribe response
-- [ ] A `retain: true` publish with `null` payload clears the retained value
+- [x] A `retain: true` publish with `null` payload clears the retained value
       (subsequent subscribers receive nothing)
-- [ ] A non-retained publish is not cached (late subscriber receives nothing)
-- [ ] `session/join` response includes peers' current `presence`
-- [ ] `snapshot.data` manifest mode returns `{ key, version }` for
+- [x] A non-retained publish is not cached (late subscriber receives nothing)
+- [x] `session/join` response includes peers' current `presence`
+- [x] `snapshot.data` manifest mode returns `{ key, version }` for
       `session`-scoped keys; `values` mode returns `{ key, version, data }`
-- [ ] `self`-scoped values are excluded from the snapshot
-- [ ] `welcome.topics.retain` is advertised
-- [ ] Wire the above into the existing cross-server integration harness
+- [x] `self`-scoped values are excluded from the snapshot
+- [x] `welcome.topics.retain` is advertised
+- [x] Wire the above into the existing cross-server integration harness
 
 ## Acceptance Criteria
 

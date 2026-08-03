@@ -31,6 +31,8 @@ class TestHandlerConnection:
         assert msg["payload"]["version"] == 1
         assert msg["payload"]["clientId"] == self.client.id
         assert "resumeToken" in msg["payload"]
+        # Advertises retained-topic support and no message history (§3.1, §8.4).
+        assert msg["payload"]["topics"] == {"retain": True, "history": None}
 
     def test_hello_with_client_info(self):
         frame = make_frame("client", "hello", payload={

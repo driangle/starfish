@@ -9,6 +9,7 @@ from .errors import (
     ERR_SESSION_NOT_FOUND,
     create_error_frame,
 )
+from .join_snapshot import build_join_snapshot
 from .types import StarfishFrame
 
 if TYPE_CHECKING:
@@ -51,6 +52,18 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
     if payload.get("meta") is not None:
         client.meta = payload["meta"]
 
+    # Presence sync-on-join (§6.5): attach each peer's current presence to its
+    # client-list entry, omitting it when the peer has none.
+    for info in clients:
+        presence = session.get_presence(info["id"])
+        if presence is not None:
+            info["presence"] = presence
+
+    response_payload = {"status": "ok", "clientId": client.id, "clients": clients}
+    snapshot = build_join_snapshot(session, (payload.get("snapshot") or {}).get("data"))
+    if snapshot is not None:
+        response_payload["snapshot"] = snapshot
+
     client.send_frame({
         "header": {
             "id": hub.id_gen.message_id(),
@@ -60,7 +73,7 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
             "session": session_name,
             "replyTo": header.get("id", ""),
         },
-        "payload": {"status": "ok", "clientId": client.id, "clients": clients},
+        "payload": response_payload,
     })
 
     session.broadcast(
