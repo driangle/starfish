@@ -102,10 +102,23 @@ public final class StarfishClient: @unchecked Sendable {
         _media?.handleFrame(frame)
     }
 
-    /// Feeds server-provided ICE servers from the welcome into the RTC manager.
+    /// Runs after every successful handshake (initial and reconnect): feeds
+    /// server-provided ICE servers into the RTC manager, and — on a successful
+    /// resume — re-establishes data subscriptions.
+    ///
+    /// A successful resume (`resumed: true`) restores session/pool/topic
+    /// memberships server-side, but per-key data subscriptions are per-connection
+    /// and are dropped even across a resume (§12.4), so they must be replayed.
+    /// On a fresh welcome or a failed/expired resume (`resumed` absent or false)
+    /// there is no prior session membership to subscribe against — the caller must
+    /// re-join and re-subscribe explicitly (§3.3) — so re-subscription is skipped.
     private func handleWelcome(_ welcome: StarfishFrame) {
-        guard let rtc = _rtc else { return }
-        rtc.setICEServers(parseICEServers(welcome.payloadValue("iceServers")))
+        if let rtc = _rtc {
+            rtc.setICEServers(parseICEServers(welcome.payloadValue("iceServers")))
+        }
+        if welcome.payloadBool("resumed") == true {
+            _data.resubscribe()
+        }
     }
 
     // MARK: - Connection

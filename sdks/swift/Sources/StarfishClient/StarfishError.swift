@@ -88,6 +88,7 @@ public enum ServerErrorCode: String, Sendable, CaseIterable {
     case transportUnavailable = "transport.unavailable"
     case rtcFailed = "rtc.failed"
     case dataInvalidOp = "data.invalid_op"
+    case dataInvalidSubscription = "data.invalid_subscription"
     case dataConflict = "data.conflict"
     case poolNotFound = "pool.not_found"
     case poolNotMember = "pool.not_member"

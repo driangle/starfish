@@ -554,6 +554,20 @@ public struct SaveOptions: Sendable {
     }
 }
 
+/// Selects the keys and/or prefixes for a per-key data subscription (§12.4).
+/// At least one key or prefix must be present when passed to
+/// ``DataModule/subscribe(_:)``; ``DataModule/unsubscribe(_:)`` with an empty
+/// value clears all subscriptions.
+public struct DataSubscribeOptions: Sendable {
+    public var keys: [String]
+    public var prefixes: [String]
+
+    public init(keys: [String] = [], prefixes: [String] = []) {
+        self.keys = keys
+        self.prefixes = prefixes
+    }
+}
+
 public struct DataResult: Sendable, Codable {
     public var key: String
     public var scope: DataScope
@@ -833,6 +847,11 @@ extension StarfishFrame {
     /// Access an int value from the payload dictionary.
     public func payloadInt(_ key: String) -> Int? {
         payload?[key]?.intValue
+    }
+
+    /// Access a bool value from the payload dictionary.
+    public func payloadBool(_ key: String) -> Bool? {
+        payload?[key]?.boolValue
     }
 
     /// Access a nested value from the payload dictionary.
