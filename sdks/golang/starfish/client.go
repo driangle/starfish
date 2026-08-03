@@ -72,6 +72,7 @@ func NewClient(opts ClientOptions) *Client {
 	bus.on(EventFilter{Resource: "presence"}, c.presence.handleFrame)
 	bus.on(EventFilter{Resource: "topic"}, c.topics.handleFrame)
 	bus.on(EventFilter{Resource: "pool"}, c.pool.handleFrame)
+	bus.on(EventFilter{Resource: "data", Method: "changed"}, c.data.handleChanged)
 
 	if c.rtc != nil {
 		c.rtc.onFrame = c.dispatchRTCFrame
@@ -263,6 +264,24 @@ func (c *Client) Get(ctx context.Context, opts *GetOptions) (*DataResult, error)
 	return c.data.get(ctx, opts)
 }
 
+// SubscribeData registers a per-key/prefix subscription for session-scoped data
+// changes (§12.4). It is additive: repeated calls union with the existing set. At
+// least one key or prefix must be present, else it returns ErrInvalidSubscription.
+// Once any subscription is active, OnDataChanged handlers fire only for matching
+// keys; with no subscription they receive every change (the firehose).
+// Subscriptions are per-connection and are re-established automatically on
+// reconnect.
+func (c *Client) SubscribeData(ctx context.Context, opts *DataSubscribeOptions) error {
+	return c.data.subscribe(ctx, opts)
+}
+
+// UnsubscribeData removes specific keys and/or prefixes from the data
+// subscription set (§12.4). Passing nil or an empty value clears all data
+// subscriptions for the connection. Idempotent.
+func (c *Client) UnsubscribeData(ctx context.Context, opts *DataSubscribeOptions) error {
+	return c.data.unsubscribe(ctx, opts)
+}
+
 // ClockSync synchronizes the clock with the server.
 func (c *Client) ClockSync(ctx context.Context) error {
 	return c.clock.sync(ctx, defaultClockSamples)
@@ -293,9 +312,12 @@ func (c *Client) OnPresence(handler Handler) Unsubscribe {
 	return c.bus.on(EventFilter{Resource: "presence", Method: "updated"}, handler)
 }
 
-// OnDataChanged registers a handler for data change notifications.
+// OnDataChanged registers a handler for data change notifications. Delivery
+// respects the active data subscription set (§12.4): with a subscription, the
+// handler fires only for matching keys/prefixes; with none, it receives every
+// session-scoped change.
 func (c *Client) OnDataChanged(handler Handler) Unsubscribe {
-	return c.bus.on(EventFilter{Resource: "data", Method: "changed"}, handler)
+	return c.data.onChanged(handler)
 }
 
 // OnConnectionChange registers a handler for connection state changes.
@@ -536,6 +558,11 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 
 		c.hb.start(ctx, welcome.HeartbeatInterval)
 		c.setState(Connected)
+
+		// Data subscriptions are per-connection (§12.4) and must be re-established
+		// after a reconnect/resume. Best-effort: a failure does not abort recovery.
+		c.data.resubscribe(ctx)
+
 		c.setupReconnection(ctx)
 		return
 	}
