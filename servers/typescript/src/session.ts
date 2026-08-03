@@ -10,6 +10,12 @@ export type SessionIdentity = {
   instance: string;
 };
 
+/** A cached last-value topic message (§8.4): the payload plus the publisher. */
+export type RetainedMessage = {
+  payload: Record<string, unknown> | undefined;
+  from: string;
+};
+
 export class Session {
   readonly project: string;
   readonly name: string;
@@ -20,6 +26,9 @@ export class Session {
   private publishers = new Map<string, Map<string, Client>>();
   private presence: PresenceThrottle;
   private presenceData = new Map<string, unknown>();
+  // Retained (last-value) topic messages (§8.4), keyed by topic. Each holds the
+  // last payload published with header.retain and the original publisher's id.
+  private retained = new Map<string, RetainedMessage>();
 
   constructor(identity: SessionIdentity, hub: StarfishServer) {
     this.project = identity.project;
@@ -148,7 +157,23 @@ export class Session {
     return this.presenceData.get(clientId);
   }
 
+  /** Cache a topic's last value for replay to future subscribers (§8.4). */
+  setRetained(topic: string, payload: Record<string, unknown> | undefined, from: string): void {
+    this.retained.set(topic, { payload, from });
+  }
+
+  /** Delete a topic's retained value (a retain publish with a null payload, §8.4). */
+  clearRetained(topic: string): void {
+    this.retained.delete(topic);
+  }
+
+  getRetained(topic: string): RetainedMessage | undefined {
+    return this.retained.get(topic);
+  }
+
   destroy(): void {
     this.presence.stop();
+    // Retained values live with the session and are destroyed with it (§8.4).
+    this.retained.clear();
   }
 }

@@ -16,6 +16,9 @@ export type WelcomePayload = {
   sessions?: string[];
   pools?: string[];
   rtc?: { iceServers: Array<{ urls: string }> };
+  // Topic capabilities (§3.1): this server caches retained (last-value)
+  // messages (§8.4) but advertises no message history (§8.5).
+  topics: { retain: boolean; history: null };
 };
 
 /** Build and send a `client/welcome` response. The effective Project (§3.5)
@@ -38,6 +41,7 @@ export function sendWelcome(
     serverTime: now,
     heartbeatInterval: hub.config.heartbeatIntervalMs,
     sessionRequired: false,
+    topics: { retain: true, history: null },
     ...extra,
   };
 

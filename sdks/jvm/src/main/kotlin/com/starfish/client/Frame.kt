@@ -90,6 +90,12 @@ data class StarfishHeader(
     val priority: Priority? = null,
     val ttl: Long? = null,
     val meta: JsonObject? = null,
+    // On an outbound topic/publish, asks the server to cache the message as the
+    // topic's last value and replay it to future subscribers (§8.4).
+    val retain: Boolean? = null,
+    // Set by the server on a delivered topic/message to mark it as a replayed
+    // cached value rather than a live publish (§8.4). Live messages never carry it.
+    val retained: Boolean? = null,
 )
 
 /** The universal envelope: a header plus an optional application payload (§4). */

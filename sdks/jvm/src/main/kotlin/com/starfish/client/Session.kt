@@ -27,6 +27,11 @@ class Session(
                 options?.role?.let { put("role", it) }
                 options?.instance?.let { put("instance", it) }
                 options?.meta?.let { put("meta", it) }
+                // Send snapshot only when the caller opts in; an omitted snapshot
+                // means no data snapshot (§6.5, server default "none").
+                options?.snapshot?.let { snap ->
+                    put("snapshot", buildJsonObject { put("data", snap.data.wire) })
+                }
             }
         val frame =
             StarfishFrame(

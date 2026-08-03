@@ -46,6 +46,26 @@ export function handleTopicSubscribe(hub: StarfishServer, client: Client, frame:
     payload: { status: "ok" },
   });
 
+  // If the topic has a retained value, deliver it immediately after the
+  // subscribe response as a topic/message with header.retained: true, preserving
+  // the original publisher's `from` (§8.4). Always over WebSocket.
+  const retained = session.getRetained(topic);
+  if (retained) {
+    client.sendFrame({
+      header: {
+        id: hub.idGen.messageId(),
+        resource: "topic",
+        method: "message",
+        kind: "event",
+        session: frame.header.session,
+        topic,
+        from: retained.from,
+        retained: true,
+      },
+      payload: retained.payload,
+    });
+  }
+
   sendTopicPeers(hub, session, topic);
 }
 
@@ -113,6 +133,16 @@ export function handleTopicPublish(hub: StarfishServer, client: Client, frame: S
   if (!topic) return;
 
   const session = hub.getSessionFor(client, frame.header.session!)!;
+
+  // Retention (§8.4) is orthogonal to live delivery: cache (or clear, on a null
+  // payload) before fanning out, then deliver to current subscribers as usual.
+  if (frame.header.retain === true) {
+    if (frame.payload == null) {
+      session.clearRetained(topic);
+    } else {
+      session.setRetained(topic, frame.payload, client.id);
+    }
+  }
 
   const subscribers = session.getSubscribers(topic);
   for (const sub of subscribers) {

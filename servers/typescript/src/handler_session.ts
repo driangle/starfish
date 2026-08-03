@@ -1,6 +1,7 @@
 import type { StarfishFrame } from "./types.js";
 import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
+import { buildJoinSnapshot } from "./join_snapshot.js";
 import {
   createErrorFrame,
   ERR_PROJECT_LOCKDOWN,
@@ -18,6 +19,7 @@ type JoinPayload = {
   name?: string;
   role?: string;
   meta?: unknown;
+  snapshot?: { data?: "none" | "manifest" | "values" };
 };
 
 export function requireSession(
@@ -83,6 +85,21 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
   if (payload.role) client.role = payload.role;
   if (payload.meta !== undefined) client.meta = payload.meta;
 
+  // Presence sync-on-join (§6.5): attach each peer's current presence to its
+  // client-list entry, omitting it when the peer has none.
+  for (const info of clients) {
+    const presence = session.getPresence(info.id);
+    if (presence !== undefined) info.presence = presence;
+  }
+
+  const responsePayload: Record<string, unknown> = {
+    status: "ok",
+    clientId: client.id,
+    clients,
+  };
+  const snapshot = buildJoinSnapshot(session, payload.snapshot?.data);
+  if (snapshot) responsePayload.snapshot = snapshot;
+
   client.sendFrame({
     header: {
       id: hub.idGen.messageId(),
@@ -92,7 +109,7 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
       session: frame.header.session,
       replyTo: frame.header.id,
     },
-    payload: { status: "ok", clientId: client.id, clients },
+    payload: responsePayload,
   });
 
   session.broadcast(

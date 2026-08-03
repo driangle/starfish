@@ -13,6 +13,7 @@ internal fun buildRequest(
     to: FrameTarget? = null,
     options: HeaderOptions? = null,
     payload: JsonObject? = null,
+    retain: Boolean = false,
 ): StarfishFrame =
     StarfishFrame(
         header =
@@ -28,6 +29,8 @@ internal fun buildRequest(
                 priority = options?.priority,
                 ttl = options?.ttl,
                 meta = options?.meta,
+                // Omit when false so an ordinary publish carries no retain key.
+                retain = if (retain) true else null,
             ),
         payload = payload,
     )

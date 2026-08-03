@@ -13,6 +13,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 class TopicsTest {
     private suspend fun joinedClient(mock: MockWebSocketTransport): StarfishClient {
@@ -79,6 +80,56 @@ class TopicsTest {
                     ?.jsonPrimitive
                     ?.content,
             )
+            client.disconnect()
+        }
+
+    @Test
+    fun `publish with retain sets header retain`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.publish("lights", buildJsonObject { put("cue", "blackout") }, retain = true)
+            val pub = mock.sentWith("topic", "publish")!!
+            assertEquals(true, pub.header.retain)
+            client.disconnect()
+        }
+
+    @Test
+    fun `publish omits retain by default`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.publish("lights", buildJsonObject { put("cue", "on") })
+            assertNull(mock.sentWith("topic", "publish")!!.header.retain)
+            client.disconnect()
+        }
+
+    @Test
+    fun `retained topic message is flagged to the app`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.subscribe("lights")
+
+            val first = collectFirst(client.topic("lights"))
+            mock.inject(
+                StarfishFrame(
+                    header =
+                        StarfishHeader(
+                            id = "m",
+                            resource = "topic",
+                            method = "message",
+                            kind = FrameKind.EVENT,
+                            from = "client_a",
+                            session = "room",
+                            topic = "lights",
+                            retained = true,
+                        ),
+                    payload = buildJsonObject { put("cue", "blackout") },
+                ),
+            )
+            val frame = first.await()
+            assertEquals(true, frame.header.retained)
             client.disconnect()
         }
 

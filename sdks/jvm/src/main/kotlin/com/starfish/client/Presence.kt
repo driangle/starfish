@@ -25,6 +25,24 @@ class Presence(
         connection.send(frame)
     }
 
+    /**
+     * Seeds peer presence from a join response's client list (§6.5), so the
+     * presence map reflects sync-on-join without waiting for the next
+     * `presence/updated` event. The local client's own entry is skipped —
+     * presence tracks peers; a peer without presence set is left absent.
+     */
+    fun seed(clients: List<ClientInfo>) {
+        val selfId = connection.clientId
+        var changed = false
+        for (client in clients) {
+            val peerPresence = client.presence ?: continue
+            if (client.id == selfId) continue
+            current[client.id] = peerPresence
+            changed = true
+        }
+        if (changed) presence.value = current.toMap()
+    }
+
     fun handleFrame(frame: StarfishFrame) {
         if (frame.header.resource != "presence" || frame.header.method != "updated") return
         val from = frame.header.from ?: return

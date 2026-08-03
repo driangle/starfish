@@ -233,4 +233,109 @@ final class SessionTests: XCTestCase {
 
         XCTAssertEqual(session.clients$.value.count, 1)
     }
+
+    func testJoinIncludesSnapshotWhenSet() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "show", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "show", options: JoinOptions(snapshot: SnapshotOptions(data: .values)))
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        let snapshot = joinFrame?.payloadValue("snapshot") as? [String: Any]
+        XCTAssertEqual(snapshot?["data"] as? String, "values")
+    }
+
+    func testJoinOmitsSnapshotWhenUnset() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "room-1", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "room-1")
+
+        let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
+        XCTAssertNil(joinFrame?.payloadValue("snapshot"))
+    }
+
+    func testJoinSurfacesPeerPresenceOnClientList() async throws {
+        let (_, mock, session) = try await makeConnectedSetup()
+
+        Task {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            let joinFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "join" }
+            if let id = joinFrame?.header.id {
+                mock.injectFrame(StarfishFrame(
+                    header: StarfishHeader(
+                        id: "resp", resource: "session", method: "joined", kind: .response,
+                        session: "room-1", replyTo: id
+                    ),
+                    payload: ["clients": AnyCodable([
+                        ["id": "test-client-id", "name": "me"],
+                        ["id": "camera", "role": "sensor", "presence": ["x": 0.4, "y": 0.8]],
+                    ] as [[String: Any]])]
+                ))
+            }
+        }
+
+        _ = try await session.join(session: "room-1")
+
+        let camera = session.clients$.value.first { $0.id == "camera" }
+        XCTAssertEqual(camera?.presence?.dictValue?["x"]?.doubleValue, 0.4)
+        XCTAssertEqual(camera?.presence?.dictValue?["y"]?.doubleValue, 0.8)
+    }
+
+    func testJoinSnapshotParsesDataEntries() {
+        // The joinSnapshot accessor parses the response's typed shared-data
+        // snapshot (§6.5).
+        let frame = StarfishFrame(
+            header: StarfishHeader(id: "r", resource: "session", method: "joined", kind: .response),
+            payload: ["snapshot": AnyCodable([
+                "data": [
+                    ["key": "score", "version": 3, "data": ["home": 1]],
+                    ["key": "scene", "version": 1],
+                ],
+            ] as [String: Any])]
+        )
+
+        let snapshot = frame.joinSnapshot
+        XCTAssertNotNil(snapshot)
+        XCTAssertEqual(snapshot?.data.count, 2)
+        XCTAssertEqual(snapshot?.data.first?.key, "score")
+        XCTAssertEqual(snapshot?.data.first?.version, 3)
+        XCTAssertEqual(snapshot?.data.first?.data?.dictValue?["home"]?.intValue, 1)
+        // A manifest-style entry (no data) leaves data nil for explicit fetch.
+        XCTAssertNil(snapshot?.data.last?.data)
+    }
+
+    func testJoinSnapshotNilWhenAbsent() {
+        let frame = StarfishFrame(
+            header: StarfishHeader(id: "r", resource: "session", method: "joined", kind: .response),
+            payload: ["clients": AnyCodable([] as [[String: Any]])]
+        )
+        XCTAssertNil(frame.joinSnapshot)
+    }
 }

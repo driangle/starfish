@@ -47,6 +47,8 @@ describe("client.hello meta size limit", () => {
     expect(client.sent[0].header.kind).toBe("response");
     expect(client.sent[0].payload?.status).toBe("ok");
     expect(client.sent[0].payload?.version).toBe(1);
+    // Advertises retained-topic support and no message history (§3.1, §8.4).
+    expect(client.sent[0].payload?.topics).toEqual({ retain: true, history: null });
     expect(client.authenticated).toBe(true);
   });
 });

@@ -325,6 +325,34 @@ public struct HeaderOptions: Sendable {
     }
 }
 
+/// Options for a topic publish, adding retained-message support (§8.4).
+public struct PublishOptions: Sendable {
+    /// Caches this message as the topic's last value and replays it to every
+    /// future subscriber the moment it subscribes (§8.4). Publish with
+    /// `retain: true` and a `null` payload to clear the retained value. A
+    /// retained publish is always sent over WebSocket so the server can cache it,
+    /// regardless of `delivery.preferTransport`.
+    public var retain: Bool
+    public var delivery: DeliveryOptions?
+    public var priority: Priority?
+    public var ttl: Int?
+    public var meta: [String: AnyCodable]?
+
+    public init(
+        retain: Bool = false,
+        delivery: DeliveryOptions? = nil,
+        priority: Priority? = nil,
+        ttl: Int? = nil,
+        meta: [String: AnyCodable]? = nil
+    ) {
+        self.retain = retain
+        self.delivery = delivery
+        self.priority = priority
+        self.ttl = ttl
+        self.meta = meta
+    }
+}
+
 public struct ClientIdentity: Sendable, Codable {
     public var name: String?
     public var role: String?
@@ -405,6 +433,51 @@ public struct StarfishClientOptions: Sendable {
 
 // MARK: - Session types
 
+/// Shared-data snapshot mode requested on join (§6.5). `.none` (default) omits
+/// the data snapshot; `.manifest` returns `{key, version}` per session-scoped
+/// key; `.values` returns the full current state inline.
+public enum SnapshotDataMode: String, Sendable, Codable {
+    case none
+    case manifest
+    case values
+}
+
+/// Requests an opt-in join-time state snapshot (§6.5).
+public struct SnapshotOptions: Sendable {
+    /// Selects the shared-data snapshot mode. Peer presence is always returned on
+    /// the client list regardless.
+    public var data: SnapshotDataMode
+
+    public init(data: SnapshotDataMode = .none) {
+        self.data = data
+    }
+}
+
+/// One session-scoped key in the join snapshot (§6.5).
+public struct JoinSnapshotEntry: Sendable, Equatable {
+    public var key: String
+    public var version: Int
+    /// The current value. Present only for a `.values` snapshot; `nil` for a
+    /// manifest entry, or for a `.values` entry the server capped down to a
+    /// manifest entry (§6.5), which the client must fetch explicitly via `get`.
+    public var data: AnyCodable?
+
+    public init(key: String, version: Int, data: AnyCodable? = nil) {
+        self.key = key
+        self.version = version
+        self.data = data
+    }
+}
+
+/// The join response's shared-data snapshot, present only when requested (§6.5).
+public struct JoinSnapshot: Sendable, Equatable {
+    public var data: [JoinSnapshotEntry]
+
+    public init(data: [JoinSnapshotEntry] = []) {
+        self.data = data
+    }
+}
+
 public struct JoinOptions: Sendable {
     public var name: String?
     public var role: String?
@@ -417,19 +490,24 @@ public struct JoinOptions: Sendable {
     /// stable session name be reused for distinct rooms over time. `nil` means
     /// the `"default"` instance.
     public var instance: String?
+    /// Opt-in join-time state snapshot (§6.5). `nil` omits it (no data snapshot);
+    /// peer presence comes back on the client list either way.
+    public var snapshot: SnapshotOptions?
 
     public init(
         name: String? = nil,
         role: String? = nil,
         meta: [String: AnyCodable]? = nil,
         create: Bool? = nil,
-        instance: String? = nil
+        instance: String? = nil,
+        snapshot: SnapshotOptions? = nil
     ) {
         self.name = name
         self.role = role
         self.meta = meta
         self.create = create
         self.instance = instance
+        self.snapshot = snapshot
     }
 }
 
@@ -438,12 +516,23 @@ public struct ClientInfo: Sendable, Codable, Identifiable, Equatable {
     public var name: String?
     public var role: String?
     public var meta: [String: AnyCodable]?
+    /// The peer's current presence (§11), when it has set any. Populated from the
+    /// join response for presence sync-on-join (§6.5). `nil` for a peer that has
+    /// not set presence.
+    public var presence: AnyCodable?
 
-    public init(id: String, name: String? = nil, role: String? = nil, meta: [String: AnyCodable]? = nil) {
+    public init(
+        id: String,
+        name: String? = nil,
+        role: String? = nil,
+        meta: [String: AnyCodable]? = nil,
+        presence: AnyCodable? = nil
+    ) {
         self.id = id
         self.name = name
         self.role = role
         self.meta = meta
+        self.presence = presence
     }
 }
 
@@ -659,6 +748,12 @@ public struct StarfishHeader: Sendable, Codable {
     public var priority: Priority?
     public var ttl: Int?
     public var meta: [String: AnyCodable]?
+    /// On an outbound topic/publish, asks the server to cache the message as the
+    /// topic's last value and replay it to future subscribers (§8.4).
+    public var retain: Bool?
+    /// Set by the server on a delivered topic/message to mark it as a replayed
+    /// cached value rather than a live publish (§8.4). Live messages never carry it.
+    public var retained: Bool?
 
     /// Maps the readable Swift property names to their compact wire keys.
     enum CodingKeys: String, CodingKey {
@@ -668,6 +763,7 @@ public struct StarfishHeader: Sendable, Codable {
         // `transport` is intentionally omitted: it is a local receive-time
         // annotation, never part of the wire envelope (spec §4.9).
         case session, from, to, topic, replyTo, delivery, priority, ttl, meta
+        case retain, retained
     }
 
     public init(
@@ -686,7 +782,9 @@ public struct StarfishHeader: Sendable, Codable {
         delivery: DeliveryOptions? = nil,
         priority: Priority? = nil,
         ttl: Int? = nil,
-        meta: [String: AnyCodable]? = nil
+        meta: [String: AnyCodable]? = nil,
+        retain: Bool? = nil,
+        retained: Bool? = nil
     ) {
         self.version = version
         self.id = id
@@ -704,6 +802,8 @@ public struct StarfishHeader: Sendable, Codable {
         self.priority = priority
         self.ttl = ttl
         self.meta = meta
+        self.retain = retain
+        self.retained = retained
     }
 }
 
@@ -738,5 +838,18 @@ extension StarfishFrame {
     /// Access a nested value from the payload dictionary.
     public func payloadValue(_ key: String) -> Any? {
         payload?[key]?.value
+    }
+
+    /// The join-response shared-data snapshot (§6.5), or `nil` when the response
+    /// carries none. Peer presence is surfaced separately on the client list.
+    public var joinSnapshot: JoinSnapshot? {
+        guard let snap = payloadValue("snapshot") as? [String: Any] else { return nil }
+        let entries = (snap["data"] as? [[String: Any]] ?? []).compactMap { entry -> JoinSnapshotEntry? in
+            guard let key = entry["key"] as? String, let version = entry["version"] as? Int else {
+                return nil
+            }
+            return JoinSnapshotEntry(key: key, version: version, data: entry["data"].map(AnyCodable.init))
+        }
+        return JoinSnapshot(data: entries)
     }
 }

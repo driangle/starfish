@@ -70,7 +70,14 @@ class StarfishClient(
     suspend fun join(
         session: String,
         options: JoinOptions? = null,
-    ): StarfishFrame = this.session.join(session, options)
+    ): StarfishFrame {
+        val response = this.session.join(session, options)
+        // Presence sync-on-join (§6.5): seed peer presence from the join response
+        // so the presence map reflects where everyone already is without waiting
+        // for the next presence/updated event.
+        presenceModule.seed(this.session.clients.value)
+        return response
+    }
 
     fun leave() = session.leave()
 
@@ -86,8 +93,9 @@ class StarfishClient(
     fun publish(
         topic: String,
         payload: JsonElement,
+        retain: Boolean = false,
         options: HeaderOptions? = null,
-    ) = topics.publish(topic, payload, options)
+    ) = topics.publish(topic, payload, retain, options)
 
     fun topic(topic: String): SharedFlow<StarfishFrame> = topics.flow(topic)
 

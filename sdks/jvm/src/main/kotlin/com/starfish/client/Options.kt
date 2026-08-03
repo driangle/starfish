@@ -154,6 +154,11 @@ data class JoinOptions(
     val meta: JsonObject? = null,
     val create: Boolean? = null,
     val instance: String? = null,
+    /**
+     * Opt-in join-time state snapshot (§6.5). Null omits it (no data snapshot);
+     * peer presence comes back on the client list either way.
+     */
+    val snapshot: SnapshotOptions? = null,
 )
 
 @Serializable
@@ -162,6 +167,11 @@ data class ClientInfo(
     val name: String? = null,
     val role: String? = null,
     val meta: JsonObject? = null,
+    /**
+     * The peer's current presence (§11), when set. Populated from the join
+     * response for presence sync-on-join (§6.5); null if the peer has none.
+     */
+    val presence: JsonObject? = null,
 )
 
 data class SaveOptions(

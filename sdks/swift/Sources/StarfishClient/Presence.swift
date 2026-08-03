@@ -40,6 +40,23 @@ public final class Presence: @unchecked Sendable {
         try connection.send(frame)
     }
 
+    /// Seeds peer presence from a join response's client list (§6.5), so the
+    /// presence map reflects sync-on-join without waiting for the next
+    /// `presence.updated` event. The local client's own entry is skipped —
+    /// presence tracks peers; a peer without presence set is left absent.
+    func seed(_ clients: [ClientInfo]) {
+        let selfId = session.clientId
+        var changed = false
+        for client in clients {
+            guard client.id != selfId, let presence = client.presence else { continue }
+            presenceMap[client.id] = presence
+            changed = true
+        }
+        if changed {
+            presence$.set(presenceMap)
+        }
+    }
+
     func handleFrame(_ frame: StarfishFrame) {
         guard frame.header.resource == "presence" && frame.header.method == "updated" else { return }
         guard let from = frame.header.from else { return }

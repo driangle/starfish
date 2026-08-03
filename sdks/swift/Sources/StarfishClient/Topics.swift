@@ -70,10 +70,11 @@ public final class Topics: @unchecked Sendable {
     }
 
     /// Publish a message to a topic.
-    public func publish(topic: String, payload: AnyCodable, options: HeaderOptions? = nil) throws {
+    public func publish(topic: String, payload: AnyCodable, options: PublishOptions? = nil) throws {
         try validateTopicName(topic)
         let sessionName = try session.require()
 
+        let retain = options?.retain ?? false
         let frame = StarfishFrame(
             header: StarfishHeader(
                 id: connection.idGen.nextId(prefix: "pub"),
@@ -85,12 +86,19 @@ public final class Topics: @unchecked Sendable {
                 delivery: options?.delivery,
                 priority: options?.priority,
                 ttl: options?.ttl,
-                meta: options?.meta
+                meta: options?.meta,
+                retain: retain ? true : nil
             ),
             payload: payloadObject(payload)
         )
 
-        try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: getTopicPeers)
+        // A retained publish must reach the server so it can cache the value
+        // (§8.4); it is always sent over WS regardless of preferTransport.
+        if retain {
+            try connection.send(frame)
+        } else {
+            try routeFrame(frame, delivery: options?.delivery, connection: connection, rtc: rtc, topicPeers: getTopicPeers)
+        }
     }
 
     func topic$(_ topic: String) -> EventStream<StarfishFrame> {

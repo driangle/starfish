@@ -13,6 +13,9 @@ export type ClientInfo = {
   name?: string;
   role?: string;
   meta?: unknown;
+  // The peer's current presence, attached on the join response for presence
+  // sync-on-join (§6.5). Omitted when the peer has not set presence.
+  presence?: unknown;
 };
 
 const MAX_SEND_QUEUE = 256;

@@ -39,9 +39,16 @@ class Topics(
         topicCallbacks.remove(topic)?.forEach { it() }
     }
 
+    /**
+     * Publish to a topic. Set [retain] to cache this message as the topic's last
+     * value and replay it to future subscribers on subscribe (§8.4); publish with
+     * `retain = true` and a null payload to clear it. Retained publishes ride the
+     * WebSocket so the server can cache them.
+     */
     fun publish(
         topic: String,
         payload: JsonElement,
+        retain: Boolean = false,
         options: HeaderOptions? = null,
     ) {
         validateTopicName(topic)
@@ -56,6 +63,7 @@ class Topics(
                 topic = topic,
                 options = options,
                 payload = payloadObject(payload),
+                retain = retain,
             )
         connection.send(frame)
     }

@@ -56,6 +56,16 @@ export class DataStore {
     return store.get(key) ?? EMPTY_ENTRY;
   }
 
+  /** All session-scoped entries, for the join snapshot (§6.5). self-scoped
+   * values are private (§12.1) and are never included. */
+  sessionEntries(): Array<{ key: string; version: number; data: unknown }> {
+    return [...this.session.entries()].map(([key, entry]) => ({
+      key,
+      version: entry.version,
+      data: entry.data,
+    }));
+  }
+
   private storeForScope(scope: string, clientId: string): Map<string, DataEntry> {
     if (scope === "self") {
       let clientStore = this.client.get(clientId);

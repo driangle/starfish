@@ -8,12 +8,14 @@ import com.starfish.client.testing.okResponse
 import com.starfish.client.testing.welcomeFor
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SessionTest {
@@ -90,6 +92,129 @@ class SessionTest {
             client.join("room", JoinOptions(create = true))
 
             assertTrue(mock.sentWith("session", "join")!!.payload!!.containsKey("create"))
+            client.disconnect()
+        }
+
+    @Test
+    fun `join includes the snapshot request when set`() =
+        runBlocking {
+            val mock = rosterMock()
+            val client = clientWith(mock)
+            client.connect()
+
+            client.join("room", JoinOptions(snapshot = SnapshotOptions(SnapshotDataMode.VALUES)))
+
+            val snapshot = mock.sentWith("session", "join")!!.payload!!["snapshot"] as JsonObject
+            assertEquals("values", (snapshot["data"] as JsonPrimitive).content)
+            client.disconnect()
+        }
+
+    @Test
+    fun `join omits snapshot when unset`() =
+        runBlocking {
+            val mock = rosterMock()
+            val client = clientWith(mock)
+            client.connect()
+
+            client.join("room")
+
+            assertFalse(mock.sentWith("session", "join")!!.payload!!.containsKey("snapshot"))
+            client.disconnect()
+        }
+
+    @Test
+    fun `join surfaces peer presence on the client list`() =
+        runBlocking {
+            val mock =
+                MockWebSocketTransport { req ->
+                    when {
+                        req.header.resource == "client" && req.header.method == "hello" ->
+                            listOf(welcomeFor(req, clientId = "client_self"))
+                        req.header.resource == "session" && req.header.method == "join" ->
+                            listOf(
+                                okResponse(
+                                    req,
+                                    buildJsonObject {
+                                        put(
+                                            "clients",
+                                            buildJsonArray {
+                                                add(clientObj("client_self", "Me"))
+                                                add(
+                                                    buildJsonObject {
+                                                        put("id", "camera")
+                                                        put("role", "sensor")
+                                                        put("presence", buildJsonObject { put("x", 0.4) })
+                                                    },
+                                                )
+                                            },
+                                        )
+                                    },
+                                ),
+                            )
+                        else -> listOf(okResponse(req))
+                    }
+                }
+            val client = clientWith(mock)
+            client.connect()
+            client.join("room")
+
+            val camera = client.clients.value.first { it.id == "camera" }
+            assertEquals(0.4, (camera.presence!!["x"] as JsonPrimitive).content.toDouble())
+            client.disconnect()
+        }
+
+    @Test
+    fun `join response exposes the typed data snapshot`() =
+        runBlocking {
+            val mock =
+                MockWebSocketTransport { req ->
+                    when {
+                        req.header.resource == "client" && req.header.method == "hello" ->
+                            listOf(welcomeFor(req, clientId = "client_self"))
+                        req.header.resource == "session" && req.header.method == "join" ->
+                            listOf(
+                                okResponse(
+                                    req,
+                                    buildJsonObject {
+                                        put("clients", buildJsonArray {})
+                                        put(
+                                            "snapshot",
+                                            buildJsonObject {
+                                                put(
+                                                    "data",
+                                                    buildJsonArray {
+                                                        add(
+                                                            buildJsonObject {
+                                                                put("key", "score")
+                                                                put("version", 3)
+                                                                put("data", buildJsonObject { put("home", 1) })
+                                                            },
+                                                        )
+                                                        add(
+                                                            buildJsonObject {
+                                                                put("key", "scene")
+                                                                put("version", 1)
+                                                            },
+                                                        )
+                                                    },
+                                                )
+                                            },
+                                        )
+                                    },
+                                ),
+                            )
+                        else -> listOf(okResponse(req))
+                    }
+                }
+            val client = clientWith(mock)
+            client.connect()
+
+            val snapshot = client.join("room").joinSnapshot!!
+            assertEquals(2, snapshot.data.size)
+            assertEquals("score", snapshot.data[0].key)
+            assertEquals(3, snapshot.data[0].version)
+            // A manifest-style entry (no data) leaves data null for explicit fetch.
+            assertNull(snapshot.data[1].data)
             client.disconnect()
         }
 

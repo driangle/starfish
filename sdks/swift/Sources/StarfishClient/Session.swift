@@ -40,6 +40,11 @@ final class Session: @unchecked Sendable {
         if let instance = options?.instance {
             payload["instance"] = AnyCodable(instance)
         }
+        // Send snapshot only when the caller opts in; an omitted snapshot means
+        // no data snapshot (§6.5, server default "none").
+        if let snapshot = options?.snapshot {
+            payload["snapshot"] = AnyCodable(["data": snapshot.data.rawValue])
+        }
         let frame = StarfishFrame(
             header: StarfishHeader(
                 id: connection.idGen.nextId(prefix: "join"),
@@ -57,19 +62,26 @@ final class Session: @unchecked Sendable {
         _clients.removeAll()
         if let clients = response.payloadValue("clients") as? [[String: Any]] {
             for c in clients {
-                if let id = c["id"] as? String {
-                    let info = ClientInfo(
-                        id: id,
-                        name: c["name"] as? String,
-                        role: c["role"] as? String
-                    )
-                    _clients[id] = info
+                if let info = Session.clientInfo(from: c) {
+                    _clients[info.id] = info
                 }
             }
         }
         updateObservables()
 
         return response
+    }
+
+    /// Builds a `ClientInfo` from a client entry in a session payload, including
+    /// the peer's current presence when present (§6.5).
+    static func clientInfo(from dict: [String: Any]) -> ClientInfo? {
+        guard let id = dict["id"] as? String else { return nil }
+        return ClientInfo(
+            id: id,
+            name: dict["name"] as? String,
+            role: dict["role"] as? String,
+            presence: dict["presence"].map(AnyCodable.init)
+        )
     }
 
     func leave() throws {
@@ -98,13 +110,8 @@ final class Session: @unchecked Sendable {
         switch frame.header.method {
         case "connected":
             if let clientDict = frame.payloadValue("client") as? [String: Any],
-               let id = clientDict["id"] as? String {
-                let info = ClientInfo(
-                    id: id,
-                    name: clientDict["name"] as? String,
-                    role: clientDict["role"] as? String
-                )
-                _clients[id] = info
+               let info = Session.clientInfo(from: clientDict) {
+                _clients[info.id] = info
                 updateObservables()
             }
         case "disconnected":

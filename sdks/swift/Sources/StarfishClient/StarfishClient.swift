@@ -174,7 +174,12 @@ public final class StarfishClient: @unchecked Sendable {
     /// Join a session.
     @discardableResult
     public func join(session: String, options: JoinOptions? = nil) async throws -> StarfishFrame {
-        try await _session.join(session: session, options: options)
+        let response = try await _session.join(session: session, options: options)
+        // Presence sync-on-join (§6.5): seed peer presence from the join response
+        // so the presence map reflects where everyone already is without waiting
+        // for the next presence.updated event.
+        _presence.seed(_session.clients$.value)
+        return response
     }
 
     /// Leave the current session.
