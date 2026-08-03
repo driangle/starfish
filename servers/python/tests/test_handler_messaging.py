@@ -46,6 +46,20 @@ class TestHandlerMessaging:
         assert msg["header"]["to"] == "client_2"
         assert msg["payload"]["text"] == "hi"
 
+    def test_direct_message_preserves_exec_at(self):
+        frame = make_frame(
+            "message",
+            "send",
+            session="room1",
+            to="client_2",
+            execAt=1783440002000,
+            payload={"text": "scheduled"},
+        )
+        self.hub.handler.dispatch(self.client1, frame)
+
+        msg = json.loads(self.client2._send_queue.get_nowait())
+        assert msg["header"]["execAt"] == 1783440002000
+
     def test_direct_message_nonexistent_target(self):
         frame = make_frame("message", "send", session="room1", to="nonexistent", payload={"text": "hi"})
         self.hub.handler.dispatch(self.client1, frame)
@@ -65,6 +79,19 @@ class TestHandlerMessaging:
 
         # client_1 should NOT receive (exclude sender)
         assert self.client1._send_queue.empty()
+
+    def test_broadcast_preserves_exec_at(self):
+        frame = make_frame(
+            "session",
+            "broadcast",
+            session="room1",
+            execAt=1783440002000,
+            payload={"text": "scheduled"},
+        )
+        self.hub.handler.dispatch(self.client1, frame)
+
+        msg = json.loads(self.client2._send_queue.get_nowait())
+        assert msg["header"]["execAt"] == 1783440002000
 
     def test_broadcast_include_self(self):
         frame = {

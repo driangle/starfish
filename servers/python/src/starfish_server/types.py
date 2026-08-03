@@ -1,10 +1,21 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal, NotRequired, TypedDict
 
-# A frame is a plain dict matching the wire format:
-# {"header": {"id": ..., "resource": ..., "method": ..., "kind": ..., ...}, "payload": {...}}
-StarfishFrame = dict[str, Any]
+
+class StarfishHeader(TypedDict, total=False):
+    id: str
+    resource: str
+    method: str
+    kind: Literal["request", "response", "event"]
+    execAt: int | float
+
+
+class StarfishFrame(TypedDict):
+    """A frame matching the Starfish wire format."""
+
+    header: StarfishHeader
+    payload: NotRequired[Any]
 
 
 def parse_to(to: str | list[str] | None) -> list[str]:

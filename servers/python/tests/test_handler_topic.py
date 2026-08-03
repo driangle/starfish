@@ -100,6 +100,24 @@ class TestHandlerTopic:
         assert msg2["header"]["method"] == "message"
         assert msg2["payload"]["text"] == "hello"
 
+    def test_publish_preserves_exec_at(self):
+        frame = make_frame("topic", "subscribe", session="room1", topic="chat")
+        self.hub.handler.dispatch(self.client, frame)
+        self._drain(self.client)
+
+        frame = make_frame(
+            "topic",
+            "publish",
+            session="room1",
+            topic="chat",
+            execAt=1783440002000,
+            payload={"text": "scheduled"},
+        )
+        self.hub.handler.dispatch(self.client, frame)
+
+        msg = json.loads(self.client._send_queue.get_nowait())
+        assert msg["header"]["execAt"] == 1783440002000
+
     def _add_client(self, client_id: str) -> Client:
         ws = MockWebSocket()
         client = Client(self.hub, ws)  # type: ignore

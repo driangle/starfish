@@ -175,6 +175,7 @@ def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFra
                 "session": session_name,
                 "topic": topic,
                 "from": client.id,
+                **({"execAt": header["execAt"]} if "execAt" in header else {}),
             },
             "payload": frame.get("payload"),
         })

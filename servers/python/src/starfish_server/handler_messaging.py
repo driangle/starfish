@@ -34,6 +34,7 @@ def handle_client_send(hub: StarfishServer, client: Client, frame: StarfishFrame
                 "session": session_name,
                 "from": client.id,
                 "to": target_id,
+                **({"execAt": header["execAt"]} if "execAt" in header else {}),
             },
             "payload": frame.get("payload"),
         })
@@ -56,6 +57,7 @@ def handle_session_broadcast(hub: StarfishServer, client: Client, frame: Starfis
                 "kind": "event",
                 "session": session_name,
                 "from": client.id,
+                **({"execAt": header["execAt"]} if "execAt" in header else {}),
             },
             "payload": frame.get("payload"),
         },

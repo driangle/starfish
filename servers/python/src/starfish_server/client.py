@@ -62,6 +62,13 @@ def validate_frame(raw: str) -> tuple[StarfishFrame | None, str, str]:
         or not header.get("method")
         or not isinstance(header.get("kind"), str)
         or not header.get("kind")
+        or (
+            "execAt" in header
+            and (
+                isinstance(header["execAt"], bool)
+                or not isinstance(header["execAt"], (int, float))
+            )
+        )
     ):
         return None, ERR_PROTOCOL_INVALID_FRAME, msg_id
 
