@@ -3,6 +3,7 @@ import type { StarfishFrame } from "./types.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { PresenceThrottle } from "./presence.js";
 import { DataStore } from "./data_store.js";
+import { DataSubscriptions } from "./data_subscriptions.js";
 
 export type SessionIdentity = {
   project: string;
@@ -26,6 +27,7 @@ export class Session {
   private publishers = new Map<string, Map<string, Client>>();
   private presence: PresenceThrottle;
   private presenceData = new Map<string, unknown>();
+  private dataSubs = new DataSubscriptions(); // per-connection data subs (§12.4)
   // Retained (last-value) topic messages (§8.4), keyed by topic. Each holds the
   // last payload published with header.retain and the original publisher's id.
   private retained = new Map<string, RetainedMessage>();
@@ -50,6 +52,7 @@ export class Session {
   removeClient(clientId: string): boolean {
     this.clients.delete(clientId);
     this.presenceData.delete(clientId);
+    this.dataSubs.clear(clientId);
 
     for (const [topic, subs] of this.topics) {
       subs.delete(clientId);
@@ -81,6 +84,24 @@ export class Session {
       if (id !== excludeId) {
         client.sendFrame(frame);
       }
+    }
+  }
+
+  // Per-key data subscription management (§12.4) delegates to DataSubscriptions.
+  subscribeData(clientId: string, keys: string[], prefixes: string[]): void {
+    this.dataSubs.add(clientId, keys, prefixes);
+  }
+
+  unsubscribeData(clientId: string, keys: string[], prefixes: string[]): void {
+    this.dataSubs.remove(clientId, keys, prefixes);
+  }
+
+  /** Fan out a `session`-scoped data/changed event honoring each client's subscription (§12.4/§12.5). */
+  broadcastDataChanged(frame: StarfishFrame, key: string, excludeId?: string): void {
+    for (const [id, client] of this.clients) {
+      if (id === excludeId) continue;
+      if (!this.dataSubs.delivers(id, key)) continue;
+      client.sendFrame(frame);
     }
   }
 

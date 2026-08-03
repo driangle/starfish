@@ -88,7 +88,9 @@ export function handleDataSave(hub: StarfishServer, client: Client, frame: Starf
   });
 
   if (payload.scope === "session") {
-    session.broadcast(
+    // self-scoped values are private and never fanned out (§12.4). Session-scoped
+    // delivery is filtered by each connection's per-key subscription set (§12.5).
+    session.broadcastDataChanged(
       {
         header: {
           id: hub.idGen.messageId(),
@@ -106,6 +108,7 @@ export function handleDataSave(hub: StarfishServer, client: Client, frame: Starf
           updatedBy: client.id,
         },
       },
+      payload.key,
       "",
     );
   }

@@ -15,6 +15,7 @@ export const ERR_TRANSPORT_UNAVAILABLE = "transport.unavailable";
 export const ERR_RTC_FAILED = "rtc.failed";
 export const ERR_DATA_INVALID_OP = "data.invalid_op";
 export const ERR_DATA_CONFLICT = "data.conflict";
+export const ERR_DATA_INVALID_SUBSCRIPTION = "data.invalid_subscription";
 export const ERR_PAYLOAD_TOO_LARGE = "payload.too_large";
 export const ERR_PROTOCOL_INVALID_FRAME = "protocol.invalid_frame";
 export const ERR_PROTOCOL_UNSUPPORTED_VERSION = "protocol.unsupported_version";
@@ -43,6 +44,7 @@ const errorMessages: Record<string, string> = {
   [ERR_RTC_FAILED]: "RTC connection failed.",
   [ERR_DATA_INVALID_OP]: "Invalid data operation.",
   [ERR_DATA_CONFLICT]: "Version mismatch.",
+  [ERR_DATA_INVALID_SUBSCRIPTION]: "Subscribe request names neither keys nor prefixes.",
   [ERR_PAYLOAD_TOO_LARGE]: "Payload exceeds size limit.",
   [ERR_PROTOCOL_INVALID_FRAME]: "Malformed frame.",
   [ERR_PROTOCOL_UNSUPPORTED_VERSION]: "None of the requested versions are supported.",
@@ -72,6 +74,7 @@ const errorResources: Record<string, string> = {
   [ERR_RTC_FAILED]: "rtc",
   [ERR_DATA_INVALID_OP]: "data",
   [ERR_DATA_CONFLICT]: "data",
+  [ERR_DATA_INVALID_SUBSCRIPTION]: "data",
   [ERR_PAYLOAD_TOO_LARGE]: "client",
   [ERR_PROTOCOL_INVALID_FRAME]: "client",
   [ERR_PROTOCOL_UNSUPPORTED_VERSION]: "client",

@@ -20,6 +20,7 @@ import {
 } from "./handler_messaging.js";
 import { handlePresenceSet } from "./handler_presence.js";
 import { handleDataSave, handleDataGet } from "./handler_data.js";
+import { handleDataSubscribe, handleDataUnsubscribe } from "./handler_data_subscription.js";
 import { handleClockSync, handleAck, handleNack } from "./handler_system.js";
 import { handleClientHello } from "./handler_connection.js";
 import {
@@ -74,6 +75,8 @@ export class Handler {
     this.registerSession("presence/set", (c, f) => handlePresenceSet(this.hub, c, f));
     this.registerSession("data/save", (c, f) => handleDataSave(this.hub, c, f));
     this.registerSession("data/get", (c, f) => handleDataGet(this.hub, c, f));
+    this.registerSession("data/subscribe", (c, f) => handleDataSubscribe(this.hub, c, f));
+    this.registerSession("data/unsubscribe", (c, f) => handleDataUnsubscribe(this.hub, c, f));
 
     // RTC signaling (auth + session, peer-routed)
     this.registerSession("rtc/connect", (c, f) => handleRTCConnect(this.hub, c, f));
