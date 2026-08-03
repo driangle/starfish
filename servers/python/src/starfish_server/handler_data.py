@@ -83,8 +83,11 @@ def handle_data_save(hub: StarfishServer, client: Client, frame: StarfishFrame) 
         },
     })
 
+    # self-scoped values are private to the client and are never fanned out (§12.4).
+    # Delivery of session-scoped changes is filtered by each connection's per-key
+    # subscription set (§12.5).
     if scope == "session":
-        session.broadcast(
+        session.broadcast_data_changed(
             {
                 "header": {
                     "id": hub.id_gen.message_id(),
@@ -102,6 +105,7 @@ def handle_data_save(hub: StarfishServer, client: Client, frame: StarfishFrame) 
                     "updatedBy": client.id,
                 },
             },
+            key,
             exclude_id="",
         )
 

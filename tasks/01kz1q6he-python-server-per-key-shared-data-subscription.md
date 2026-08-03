@@ -1,13 +1,14 @@
 ---
 id: "01kz1q6he"
 title: "Python server: per-key shared-data subscription"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76504"]
 tags: ["server", "data", "subscription"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Python server: per-key shared-data subscription
@@ -21,14 +22,14 @@ and filter `data/changed` fan-out by each connection's subscription set.
 
 ## Tasks
 
-- [ ] Handle `data/subscribe` (union of `keys`/`prefixes`); reject empty with
+- [x] Handle `data/subscribe` (union of `keys`/`prefixes`); reject empty with
       `data.invalid_subscription`
-- [ ] Handle `data/unsubscribe` (remove keys/prefixes; empty payload clears all;
+- [x] Handle `data/unsubscribe` (remove keys/prefixes; empty payload clears all;
       idempotent)
-- [ ] Track subscriptions per connection; clear on disconnect
-- [ ] Filter `session`-scoped `data/changed`: no subscriptions => firehose;
+- [x] Track subscriptions per connection; clear on disconnect
+- [x] Filter `session`-scoped `data/changed`: no subscriptions => firehose;
       otherwise deliver only exact-key or prefix matches
-- [ ] Unit/integration tests for firehose, exact-key, prefix, and unsubscribe-all
+- [x] Unit/integration tests for firehose, exact-key, prefix, and unsubscribe-all
 
 ## Acceptance Criteria
 

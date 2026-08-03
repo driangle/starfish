@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any
 
 from .client import Client
 from .data_store import DataStore
+from .data_subscriptions import DataSubscriptions
 from .presence import PresenceThrottle
 from .types import StarfishFrame
 
@@ -24,6 +25,8 @@ class Session:
     def __init__(self, name: str, hub: StarfishServer) -> None:
         self.name = name
         self.data = DataStore()
+        # Per-connection data/changed subscriptions (§12.4).
+        self._data_subs = DataSubscriptions()
         self._clients: dict[str, Client] = {}
         self._topics: dict[str, dict[str, Client]] = {}
         # Publisher-interest sets (§17.2), distinct from subscribers: registered
@@ -42,6 +45,8 @@ class Session:
     def remove_client(self, client_id: str) -> bool:
         self._clients.pop(client_id, None)
         self._presence_data.pop(client_id, None)
+        # Data subscriptions are per-connection and cleared on leave/disconnect (§12.4).
+        self._data_subs.clear(client_id)
 
         empty_topics: list[str] = []
         for topic, subs in self._topics.items():
@@ -71,6 +76,29 @@ class Session:
         for cid, client in self._clients.items():
             if cid != exclude_id:
                 client.send_frame(frame)
+
+    # Per-key data subscription management (§12.4) delegates to DataSubscriptions.
+
+    def subscribe_data(self, client_id: str, keys: list[str], prefixes: list[str]) -> None:
+        self._data_subs.add(client_id, keys, prefixes)
+
+    def unsubscribe_data(self, client_id: str, keys: list[str], prefixes: list[str]) -> None:
+        self._data_subs.remove(client_id, keys, prefixes)
+
+    def broadcast_data_changed(
+        self, frame: StarfishFrame, key: str, exclude_id: str | None = None
+    ) -> None:
+        """Fan out a ``session``-scoped ``data/changed`` event honoring each
+        client's subscription (§12.4/§12.5): a client with no subscription receives
+        every change (the firehose); a subscribed client receives only changes
+        whose key matches one of its keys or prefixes. The author is included
+        (subject to its own filter) unless named in ``exclude_id``."""
+        for cid, client in self._clients.items():
+            if cid == exclude_id:
+                continue
+            if not self._data_subs.delivers(cid, key):
+                continue
+            client.send_frame(frame)
 
     def subscribe(self, topic: str, client: Client) -> None:
         if topic not in self._topics:

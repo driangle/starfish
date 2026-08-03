@@ -38,6 +38,10 @@ class Handler:
     def _register_handlers(self) -> None:
         from .handler_connection import handle_client_hello
         from .handler_data import handle_data_get, handle_data_save
+        from .handler_data_subscription import (
+            handle_data_subscribe,
+            handle_data_unsubscribe,
+        )
         from .handler_messaging import handle_client_send, handle_session_broadcast
         from .handler_pool import handle_pool_enter, handle_pool_leave
         from .handler_pool_match import (
@@ -104,6 +108,12 @@ class Handler:
         )
         self._handlers["data/get"] = self._require_auth(
             self._require_session(lambda c, f: handle_data_get(hub, c, f))
+        )
+        self._handlers["data/subscribe"] = self._require_auth(
+            self._require_session(lambda c, f: handle_data_subscribe(hub, c, f))
+        )
+        self._handlers["data/unsubscribe"] = self._require_auth(
+            self._require_session(lambda c, f: handle_data_unsubscribe(hub, c, f))
         )
         self._handlers["rtc/connect"] = self._require_auth(
             self._require_session(lambda c, f: handle_rtc_connect(hub, c, f))
