@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { StarfishTestClient } from "./helpers/client.js";
 import { dataSaveFrame, dataGetFrame } from "./helpers/frames.js";
-import { uniqueSession, SHORT_TIMEOUT } from "./helpers/setup.js";
+import { uniqueSession } from "./helpers/setup.js";
 
 describe("shared data", () => {
   const clients: StarfishTestClient[] = [];

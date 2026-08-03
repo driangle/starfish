@@ -1,13 +1,14 @@
 ---
 id: "01kz1q694"
 title: "Integration tests: per-key shared-data subscription filtering"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76504"]
 tags: ["testing", "data", "subscription"]
 created_at: 2026-08-02
+completed_at: 2026-08-03
 ---
 
 # Integration tests: per-key shared-data subscription filtering
@@ -21,13 +22,13 @@ suites (e.g. `01kx8aw7w`, `01kx8byv2`) rather than adding a new harness.
 
 ## Tasks
 
-- [ ] No-subscription firehose: a client receives all `session`-scoped changes
-- [ ] Exact-key: a subscribed client receives only its subscribed key
-- [ ] Prefix: a client subscribed to `sketch/` receives `sketch/a` but not `score`
-- [ ] Unsubscribe specific key, and unsubscribe-all clears filtering back to
+- [x] No-subscription firehose: a client receives all `session`-scoped changes
+- [x] Exact-key: a subscribed client receives only its subscribed key
+- [x] Prefix: a client subscribed to `sketch/` receives `sketch/a` but not `score`
+- [x] Unsubscribe specific key, and unsubscribe-all clears filtering back to
       firehose
-- [ ] `data.invalid_subscription` returned for an empty subscribe
-- [ ] Re-subscribe required after reconnect (per-connection lifetime)
+- [x] `data.invalid_subscription` returned for an empty subscribe
+- [x] Re-subscribe required after reconnect (per-connection lifetime)
 
 ## Acceptance Criteria
 
