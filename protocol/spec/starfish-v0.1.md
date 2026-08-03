@@ -2224,15 +2224,24 @@ subscribed is a no-op that still responds `{ "status": "ok" }`.
   `k` starts with `p`. The protocol imposes no delimiter convention.
 - **Scope.** Subscriptions apply to `session` scope only. `self`-scoped values
   are private to the client and are never fanned out to other clients.
-- **Lifetime.** Subscriptions are per-connection and are cleared on disconnect. A
-  client must re-subscribe after reconnecting or resuming (§3.3).
+- **Lifetime.** Subscriptions are per-connection and are cleared on disconnect.
+  Unlike session, pool, and topic memberships (§3.3), they are **not** restored by
+  a successful resume, so a client MUST replay them. After a successful resume
+  (`resumed: true`) the client re-subscribes immediately; after a failed or
+  expired resume (`resumed: false`) it must first re-join the session, then
+  re-subscribe.
 
 ### 12.5 Data Change Event
 
-Delivered to session clients when a `session`-scoped value changes. A client with
-no data subscriptions receives every change; a client with an active subscription
-(§12.4) receives only changes whose key matches one of its subscribed keys or
-prefixes:
+Delivered to session clients when a `session`-scoped value changes, **including
+the client that made the change** (it receives its own `data/changed`, subject to
+its subscription filter). `self`-scoped writes never emit a `data/changed` event
+to anyone.
+
+A client with no data subscriptions receives every change; a client with an active
+subscription (§12.4) receives only changes whose key matches one of its subscribed
+keys or prefixes. This filter is **enforced by the server**; clients MAY filter
+again locally but are not required to for correctness:
 
 ```json
 {

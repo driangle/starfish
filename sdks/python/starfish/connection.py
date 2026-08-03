@@ -48,6 +48,10 @@ class Connection:
 
         self.state: Observable[ConnectionState] = Observable(ConnectionState.DISCONNECTED)
         self.frames: EventStream[StarfishFrame] = EventStream()
+        # Emits the welcome frame after every successful handshake (initial
+        # connect and each reconnect). Lets per-connection state (e.g. data
+        # subscriptions, §12.4) re-establish itself, keyed off `resumed`.
+        self.welcome: EventStream[StarfishFrame] = EventStream()
 
     def set_project(self, project: str) -> None:
         """Declare the Project to bind at the next handshake (fixed once
@@ -180,6 +184,7 @@ class Connection:
         self.ice_servers = (welcome_payload.get("rtc") or {}).get("iceServers")
         self._reconnect_attempt = 0
         self.state.set(ConnectionState.CONNECTED)
+        self.welcome.emit(welcome)
 
         return welcome
 

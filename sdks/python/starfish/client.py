@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from .clock import Clock
 from .connection import Connection
-from .data import Data, DataResult, SaveOptions
+from .data import Data, DataResult, DataSubscribeOptions, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .events import Events
 from .heartbeat import Heartbeat
@@ -232,6 +232,20 @@ class StarfishClient:
 
     async def get(self, key: str, scope: str = "session") -> DataResult:
         return await self._data.get(key, scope)  # type: ignore[arg-type]
+
+    async def subscribe_data(self, options: DataSubscribeOptions) -> None:
+        """Register a per-key/prefix subscription for session-scoped data (§12.4).
+
+        At least one key or prefix is required; repeated calls are additive. Once
+        any subscription is active, ``data_changed`` (and ``data_key_stream``)
+        fire only for keys matching a subscribed key or prefix. Subscriptions are
+        per-connection and are re-established automatically after a resume."""
+        await self._data.subscribe(options)
+
+    async def unsubscribe_data(self, options: DataSubscribeOptions | None = None) -> None:
+        """Remove keys/prefixes from the data subscription set (§12.4). Passing
+        ``None`` clears all data subscriptions, restoring the firehose."""
+        await self._data.unsubscribe(options)
 
     # --- Pool ---
 

@@ -1,6 +1,6 @@
 from .client import StarfishClient
 from .clock import Clock
-from .data import ConflictError, Data, DataOp, DataResult, SaveOptions
+from .data import ConflictError, Data, DataOp, DataResult, DataSubscribeOptions, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .media import Media
 from .media_publisher import Publication
@@ -56,6 +56,7 @@ __all__ = [
     "Data",
     "DataOp",
     "DataResult",
+    "DataSubscribeOptions",
     "DeliveryOptions",
     "EventFilter",
     "EventStream",

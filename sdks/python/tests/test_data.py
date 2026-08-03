@@ -1,13 +1,34 @@
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
 
 from starfish.connection import Connection
-from starfish.data import ConflictError, Data, DataResult, SaveOptions
+from starfish.data import (
+    ConflictError,
+    Data,
+    DataResult,
+    DataSubscribeOptions,
+    SaveOptions,
+)
 from starfish.session import Session
 from starfish.types import StarfishClientOptions, StarfishFrame, StarfishHeader
+
+
+def ok_response(method: str) -> StarfishFrame:
+    return StarfishFrame(
+        header=StarfishHeader(id="resp", resource="data", method=method, kind="response"),
+        payload={"status": "ok"},
+    )
+
+
+def changed_frame(key: str, scope: str = "session", version: int = 1) -> StarfishFrame:
+    return StarfishFrame(
+        header=StarfishHeader(id="evt", resource="data", method="changed", kind="event"),
+        payload={"key": key, "scope": scope, "data": {}, "version": version},
+    )
 
 
 def make_connection() -> Connection:
@@ -376,3 +397,224 @@ class TestDataChanged:
         )
 
         assert len(received) == 0
+
+
+class TestDataSubscribe:
+    @pytest.mark.asyncio
+    async def test_subscribe_sends_keys_and_prefixes(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+
+        await data.subscribe(DataSubscribeOptions(keys=["score"], prefixes=["sketch/"]))
+
+        frame = conn.send_and_wait.call_args[0][0]
+        assert frame.header.resource == "data"
+        assert frame.header.method == "subscribe"
+        assert frame.header.session == "room-1"
+        assert frame.payload == {"scope": "session", "keys": ["score"], "prefixes": ["sketch/"]}
+
+    @pytest.mark.asyncio
+    async def test_subscribe_requires_key_or_prefix(self):
+        conn = make_connection()
+        data = Data(conn, make_session(conn))
+
+        with pytest.raises(ValueError, match="at least one key or prefix"):
+            await data.subscribe(DataSubscribeOptions())
+
+        conn.send_and_wait.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_subscribe_requires_session(self):
+        conn = make_connection()
+        data = Data(conn, Session(conn))
+
+        with pytest.raises(RuntimeError, match="Not in a session"):
+            await data.subscribe(DataSubscribeOptions(keys=["score"]))
+
+    @pytest.mark.asyncio
+    async def test_subscribe_is_additive(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+
+        await data.subscribe(DataSubscribeOptions(keys=["a"]))
+        await data.subscribe(DataSubscribeOptions(keys=["b"], prefixes=["p/"]))
+
+        assert data._subscribed_keys == {"a", "b"}
+        assert data._subscribed_prefixes == {"p/"}
+
+
+class TestSubscriptionFilter:
+    @pytest.mark.asyncio
+    async def test_firehose_when_no_subscription(self):
+        conn = make_connection()
+        data = Data(conn, make_session(conn))
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(changed_frame("anything"))
+
+        assert [r.key for r in received] == ["anything"]
+
+    @pytest.mark.asyncio
+    async def test_exact_key_match_delivers_only_subscribed(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["score"]))
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(changed_frame("score"))
+        data.handle_frame(changed_frame("other"))
+
+        assert [r.key for r in received] == ["score"]
+
+    @pytest.mark.asyncio
+    async def test_prefix_match(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(prefixes=["sketch/"]))
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(changed_frame("sketch/1"))
+        data.handle_frame(changed_frame("sketch/2/layer"))
+        data.handle_frame(changed_frame("score"))
+
+        assert [r.key for r in received] == ["sketch/1", "sketch/2/layer"]
+
+    @pytest.mark.asyncio
+    async def test_self_scope_always_delivered(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["score"]))
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(changed_frame("cursor", scope="self"))
+
+        assert [r.key for r in received] == ["cursor"]
+
+
+class TestDataUnsubscribe:
+    @pytest.mark.asyncio
+    async def test_unsubscribe_removes_specific_keys(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["a", "b"], prefixes=["p/"]))
+
+        await data.unsubscribe(DataSubscribeOptions(keys=["a"]))
+
+        assert data._subscribed_keys == {"b"}
+        assert data._subscribed_prefixes == {"p/"}
+
+        frame = conn.send.call_args[0][0]
+        assert frame.header.method == "unsubscribe"
+        assert frame.payload == {"scope": "session", "keys": ["a"]}
+
+    @pytest.mark.asyncio
+    async def test_unsubscribe_all_clears_set(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["a"], prefixes=["p/"]))
+
+        await data.unsubscribe()
+
+        assert data._subscribed_keys == set()
+        assert data._subscribed_prefixes == set()
+
+        frame = conn.send.call_args[0][0]
+        assert frame.payload == {"scope": "session"}
+
+    @pytest.mark.asyncio
+    async def test_unsubscribe_all_restores_firehose(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["score"]))
+        await data.unsubscribe()
+
+        received: list[DataResult] = []
+        data.changed.subscribe(lambda r: received.append(r))
+
+        data.handle_frame(changed_frame("other"))
+
+        assert [r.key for r in received] == ["other"]
+
+    @pytest.mark.asyncio
+    async def test_unsubscribe_unknown_key_is_noop(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["a"]))
+
+        await data.unsubscribe(DataSubscribeOptions(keys=["never"]))
+
+        assert data._subscribed_keys == {"a"}
+
+
+class TestResubscribeOnResume:
+    @pytest.mark.asyncio
+    async def test_resubscribe_replays_set_on_resumed_welcome(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["score"], prefixes=["sketch/"]))
+        conn.send_and_wait.reset_mock()
+
+        conn.welcome.emit(
+            StarfishFrame(
+                header=StarfishHeader(id="w", resource="client", method="welcome", kind="response"),
+                payload={"resumed": True},
+            )
+        )
+        await asyncio.sleep(0)
+
+        frame = conn.send_and_wait.call_args[0][0]
+        assert frame.header.method == "subscribe"
+        assert set(frame.payload["keys"]) == {"score"}
+        assert set(frame.payload["prefixes"]) == {"sketch/"}
+
+    @pytest.mark.asyncio
+    async def test_no_resubscribe_on_fresh_welcome(self):
+        conn = make_connection()
+        conn.send_and_wait.return_value = ok_response("subscribe")
+        data = Data(conn, make_session(conn))
+        await data.subscribe(DataSubscribeOptions(keys=["score"]))
+        conn.send_and_wait.reset_mock()
+
+        conn.welcome.emit(
+            StarfishFrame(
+                header=StarfishHeader(id="w", resource="client", method="welcome", kind="response"),
+                payload={"resumed": False},
+            )
+        )
+        await asyncio.sleep(0)
+
+        conn.send_and_wait.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_resubscribe_noop_when_no_subscriptions(self):
+        conn = make_connection()
+        # The Data instance registers the welcome listener via its constructor.
+        Data(conn, make_session(conn))
+
+        conn.welcome.emit(
+            StarfishFrame(
+                header=StarfishHeader(id="w", resource="client", method="welcome", kind="response"),
+                payload={"resumed": True},
+            )
+        )
+        await asyncio.sleep(0)
+
+        conn.send_and_wait.assert_not_called()

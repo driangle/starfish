@@ -6,7 +6,14 @@ import asyncio
 
 import pytest
 
-from starfish import ConflictError, DataResult, JoinOptions, SaveOptions, StarfishClient
+from starfish import (
+    ConflictError,
+    DataResult,
+    DataSubscribeOptions,
+    JoinOptions,
+    SaveOptions,
+    StarfishClient,
+)
 from starfish.pending import StarfishRequestError
 
 from .conftest import create_client, unique_session
@@ -157,3 +164,54 @@ class TestData:
         assert color_changes[0].data == "red"
         assert len(score_changes) == 1
         assert score_changes[0].data == 100
+
+    async def test_subscribe_filters_by_key_and_prefix(self, clients: list[StarfishClient]):
+        session = unique_session()
+
+        writer = create_client("writer")
+        clients.append(writer)
+        await writer.connect()
+        await writer.join(session, JoinOptions(create=True))
+
+        observer = create_client("observer")
+        clients.append(observer)
+        await observer.connect()
+        await observer.join(session, JoinOptions(create=True))
+
+        await observer.subscribe_data(DataSubscribeOptions(keys=["score"], prefixes=["sketch/"]))
+
+        received: list[DataResult] = []
+        observer.data_changed.subscribe(lambda r: received.append(r))
+
+        await writer.save(SaveOptions(key="score", scope="session", op="replace", data=1))
+        await writer.save(SaveOptions(key="sketch/a", scope="session", op="replace", data="x"))
+        await writer.save(SaveOptions(key="ignored", scope="session", op="replace", data="y"))
+
+        await asyncio.sleep(0.5)
+
+        assert sorted(r.key for r in received) == ["score", "sketch/a"]
+
+    async def test_unsubscribe_restores_firehose(self, clients: list[StarfishClient]):
+        session = unique_session()
+
+        writer = create_client("writer")
+        clients.append(writer)
+        await writer.connect()
+        await writer.join(session, JoinOptions(create=True))
+
+        observer = create_client("observer")
+        clients.append(observer)
+        await observer.connect()
+        await observer.join(session, JoinOptions(create=True))
+
+        await observer.subscribe_data(DataSubscribeOptions(keys=["score"]))
+        await observer.unsubscribe_data()
+
+        received: list[DataResult] = []
+        observer.data_changed.subscribe(lambda r: received.append(r))
+
+        await writer.save(SaveOptions(key="anything", scope="session", op="replace", data=1))
+
+        await asyncio.sleep(0.5)
+
+        assert [r.key for r in received] == ["anything"]
