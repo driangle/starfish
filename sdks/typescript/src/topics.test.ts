@@ -205,6 +205,20 @@ describe("Topics", () => {
     );
   });
 
+  it("publish() sets header.execAt", () => {
+    const conn = mockConnection();
+    new Topics(conn, mockSession()).publish(
+      "lights",
+      { cue: "blackout" },
+      { execAt: 1_783_440_002_000 },
+    );
+    expect(conn.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: expect.objectContaining({ execAt: 1_783_440_002_000 }),
+      }),
+    );
+  });
+
   it("publish() throws when not in a session", () => {
     expect(() => new Topics(mockConnection(), mockSession(null)).publish("chat", {})).toThrow(
       "Not in a session",

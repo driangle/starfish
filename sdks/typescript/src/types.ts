@@ -78,6 +78,8 @@ export interface HeaderOptions {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;
+  /** Server-clock time at which receivers should surface the message (§22.3). */
+  execAt?: number;
   meta?: Record<string, unknown>;
 }
 
@@ -118,6 +120,7 @@ export interface StarfishHeader {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;
+  execAt?: number;
   meta?: Record<string, unknown>;
 }
 

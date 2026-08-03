@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { StarfishClient } from "./client.js";
 import type { WebSocketLike, StarfishFrame } from "./types.js";
 import { resetIdCounter } from "./id.js";
@@ -39,6 +39,17 @@ class FakeWS implements WebSocketLike {
           heartbeatInterval: 15_000,
           serverTime: 1_000,
         },
+      });
+    } else if (frame.header.resource === "clock" && method === "sync") {
+      this.push({
+        header: {
+          id: `clock_resp_${id}`,
+          resource: "clock",
+          method: "sync",
+          kind: "response",
+          replyTo: id,
+        },
+        payload: { status: "ok", serverTime: Date.now() },
       });
     } else if (method === "join") {
       this.push({
@@ -253,6 +264,114 @@ describe("StarfishClient frame dispatch ordering (M16)", () => {
     expect(seenByHandler).toHaveLength(1);
     expect(seenByHandler[0]).toContain("peer-1");
     expect(client.clients$.value.map((c) => c.id)).toEqual(["me", "peer-1"]);
+  });
+});
+
+describe("StarfishClient scheduled delivery (§22.3)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("holds topic, direct-message, and broadcast events until execAt", async () => {
+    const fake = new FakeWS();
+    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    await client.connect();
+    await client.join("room");
+    await client.clock.sync();
+
+    const topic = vi.fn();
+    const message = vi.fn();
+    const allEvents = vi.fn();
+    client.topic$("lights").subscribe(topic);
+    client.messages$.subscribe(message);
+    client.on(allEvents);
+
+    fake.push({
+      header: {
+        id: "topic_1",
+        resource: "topic",
+        method: "message",
+        kind: "event",
+        session: "room",
+        topic: "lights",
+        execAt: 1_500,
+      },
+      payload: { cue: "blackout" },
+    });
+    fake.push({
+      header: {
+        id: "message_1",
+        resource: "message",
+        method: "message",
+        kind: "event",
+        session: "room",
+        from: "peer-1",
+        execAt: 1_500,
+      },
+      payload: { cue: "freeze" },
+    });
+    fake.push({
+      header: {
+        id: "broadcast_1",
+        resource: "session",
+        method: "broadcast",
+        kind: "event",
+        session: "room",
+        from: "peer-1",
+        execAt: 1_500,
+      },
+      payload: { cue: "start" },
+    });
+    await vi.runAllTicks();
+
+    expect(topic).not.toHaveBeenCalled();
+    expect(message).not.toHaveBeenCalled();
+    expect(allEvents).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(499);
+    expect(allEvents).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(topic).toHaveBeenCalledTimes(1);
+    expect(message).toHaveBeenCalledTimes(1);
+    expect(allEvents).toHaveBeenCalledTimes(3);
+    await client.disconnect();
+  });
+
+  it("surfaces immediately when unsynced or execAt is already past", async () => {
+    const fake = new FakeWS();
+    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    await client.connect();
+    await client.join("room");
+
+    const received = vi.fn();
+    client.messages$.subscribe(received);
+    const message = (id: string, execAt: number): StarfishFrame => ({
+      header: {
+        id,
+        resource: "message",
+        method: "message",
+        kind: "event",
+        session: "room",
+        execAt,
+      },
+    });
+
+    fake.push(message("unsynced", 2_000));
+    await vi.runAllTicks();
+    expect(received).toHaveBeenCalledTimes(1);
+
+    await client.clock.sync();
+    fake.push(message("past", 999));
+    await vi.runAllTicks();
+    expect(received).toHaveBeenCalledTimes(2);
+    await client.disconnect();
   });
 });
 

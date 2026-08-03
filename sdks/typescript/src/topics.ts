@@ -98,6 +98,7 @@ export class Topics {
         ...(options?.delivery && { delivery: options.delivery }),
         ...(options?.priority && { priority: options.priority }),
         ...(options?.ttl && { ttl: options.ttl }),
+        ...(options?.execAt !== undefined && { execAt: options.execAt }),
         ...(options?.meta && { meta: options.meta }),
         ...(options?.retain && { retain: true }),
       },

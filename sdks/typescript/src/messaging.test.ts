@@ -81,6 +81,17 @@ describe("Messaging", () => {
     );
   });
 
+  it("send() sets header.execAt, including zero", () => {
+    const conn = mockConnection();
+    const messaging = new Messaging(conn, mockSession());
+
+    messaging.send("alice", { cue: "freeze" }, { execAt: 0 });
+
+    expect(conn.send).toHaveBeenCalledWith(
+      expect.objectContaining({ header: expect.objectContaining({ execAt: 0 }) }),
+    );
+  });
+
   it("send() throws when not in a session", () => {
     const conn = mockConnection();
     const messaging = new Messaging(conn, mockSession(null));
@@ -119,6 +130,19 @@ describe("Messaging", () => {
           method: "broadcast",
           delivery: { includeSelf: true },
         }),
+      }),
+    );
+  });
+
+  it("broadcast() sets header.execAt", () => {
+    const conn = mockConnection();
+    const messaging = new Messaging(conn, mockSession());
+
+    messaging.broadcast({ cue: "start" }, { execAt: 1_783_440_002_000 });
+
+    expect(conn.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        header: expect.objectContaining({ execAt: 1_783_440_002_000 }),
       }),
     );
   });

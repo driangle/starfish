@@ -28,6 +28,8 @@ import { Media } from "./media.js";
 import { Pool } from "./pool.js";
 import { joinProject, type JoinProjectOptions } from "./join-project.js";
 import { EventStream, type ReadonlyObservable, type Unsubscribe } from "./emitter.js";
+import { ScheduledDelivery } from "./scheduled-delivery.js";
+import { bindConnectionLifecycle } from "./connection-lifecycle.js";
 
 export class StarfishClient {
   private connection: Connection;
@@ -41,6 +43,7 @@ export class StarfishClient {
   private _rtc: RTC | null;
   private _media: Media | null;
   private _pool: Pool;
+  private scheduledDelivery: ScheduledDelivery;
 
   readonly clock: Clock;
 
@@ -69,13 +72,9 @@ export class StarfishClient {
       this._pool.handleFrame(frame);
       this._events.dispatch(frame);
     };
-    this.connection.frames$.subscribe((frame) =>
-      frame.header.resource === "rtc" && this._rtc ? this._rtc.handleFrame(frame) : dispatch(frame),
-    );
-    this._rtc?.frames$.subscribe(dispatch);
-    this.connection.state$.subscribe((state) =>
-      state === "connected" ? this.heartbeat.start() : this.heartbeat.stop(),
-    );
+    this.scheduledDelivery = new ScheduledDelivery(this.clock, dispatch);
+    this.scheduledDelivery.bind(this.connection, this._rtc);
+    bindConnectionLifecycle(this.connection, this.heartbeat, this.clock);
   }
   get connection$(): ReadonlyObservable<ConnectionState> {
     return this.connection.state$;
@@ -95,6 +94,7 @@ export class StarfishClient {
   }
   async disconnect(): Promise<void> {
     this.heartbeat.stop();
+    this.scheduledDelivery.clear();
     this._presence.clear();
     this._pool.clear();
     this._rtc?.closeAll();
