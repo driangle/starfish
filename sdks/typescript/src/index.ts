@@ -20,6 +20,7 @@ export type {
   SaveOptions,
   DataOp,
   DataResult,
+  DataSubscribeOptions,
   EventFilter,
   ConnectionState,
   WebSocketLike,

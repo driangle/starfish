@@ -38,6 +38,16 @@ export class Media {
     opts.rtc.rtcPeers$.subscribe((peers) => this.handlePeersChange(peers));
   }
 
+  /** Builds the media plane when RTC is enabled (§18); returns null otherwise. */
+  static create(
+    rtc: RTC | null,
+    session: Session,
+    connection: Connection,
+    topics: Topics,
+  ): Media | null {
+    return rtc ? new Media({ rtc, session, connection, topics }) : null;
+  }
+
   /** Reactive list of inbound remote streams. */
   get remote$(): ReadonlyObservable<RemoteStream[]> {
     return this.receiver.remote$;

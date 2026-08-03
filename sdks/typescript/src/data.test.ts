@@ -3,6 +3,7 @@ import { Data } from "./data.js";
 import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
 import type { StarfishFrame, DataResult } from "./types.js";
+import { EventStream } from "./emitter.js";
 import { resetIdCounter } from "./id.js";
 
 function mockConnection(): Connection {
@@ -10,6 +11,7 @@ function mockConnection(): Connection {
     clientId: "me",
     send: vi.fn(),
     sendAndWait: vi.fn(),
+    welcome$: new EventStream<StarfishFrame>(),
   } as unknown as Connection;
 }
 

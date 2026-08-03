@@ -13,6 +13,7 @@ import { computeReconnectDelay } from "./reconnect.js";
 import { establishConnection } from "./establish.js";
 import { parseInboundFrame } from "./inbound-frame.js";
 import { buildHelloFrame, parseWelcome } from "./hello-payload.js";
+import { createWebSocket } from "./websocket-factory.js";
 
 const DEFAULT_REQUEST_TIMEOUT = 10_000;
 /** How long a socket has to open and complete the handshake before we give up. */
@@ -34,6 +35,10 @@ export class Connection {
   serverTime: number | null = null;
   readonly state$ = new Observable<ConnectionState>("disconnected");
   readonly frames$ = new EventStream<StarfishFrame>();
+  // Emits the welcome frame after every successful handshake (initial connect
+  // and each reconnect). The welcome is consumed by sendAndWait and never
+  // reaches frames$, so this is the hook controllers use to react to a resume.
+  readonly welcome$ = new EventStream<StarfishFrame>();
 
   constructor(options: StarfishClientOptions) {
     // Fail fast at construction: an oversized client.meta can never be sent.
@@ -64,7 +69,7 @@ export class Connection {
 
     let ws: WebSocketLike;
     try {
-      ws = this.ws = this.createWebSocket();
+      ws = this.ws = createWebSocket(this.options);
     } catch (err) {
       this.ws = null;
       this.state$.set("disconnected");
@@ -129,20 +134,6 @@ export class Connection {
     return promise;
   }
 
-  private createWebSocket(): WebSocketLike {
-    if (this.options.ws) {
-      return this.options.ws(this.options.server);
-    }
-    const WS = typeof globalThis !== "undefined" ? (globalThis as any).WebSocket : undefined;
-    if (!WS) {
-      throw new StarfishError(
-        "NO_WEBSOCKET",
-        "No WebSocket implementation available. Provide one via options.ws.",
-      );
-    }
-    return new WS(this.options.server) as WebSocketLike;
-  }
-
   private async doHandshake(): Promise<StarfishFrame> {
     const welcome = await this.sendAndWait(
       buildHelloFrame({
@@ -162,6 +153,7 @@ export class Connection {
     this.serverTime = info.serverTime;
     this.reconnectAttempt = 0;
     this.state$.set("connected");
+    this.welcome$.emit(welcome);
     return welcome;
   }
 

@@ -21,6 +21,16 @@ export interface SaveOptions {
   expectedVersion?: number;
 }
 
+/**
+ * Selects the keys and/or prefixes for a per-key data subscription (§12.4). At
+ * least one key or prefix must be present when passed to {@link Data.subscribe};
+ * {@link Data.unsubscribe} with neither clears all subscriptions.
+ */
+export interface DataSubscribeOptions {
+  keys?: string[];
+  prefixes?: string[];
+}
+
 export interface DataResult {
   key: string;
   scope: "self" | "session";

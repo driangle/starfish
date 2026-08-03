@@ -5,6 +5,7 @@ import {
   type JoinOptions,
   type SaveOptions,
   type DataResult,
+  type DataSubscribeOptions,
   type EventFilter,
   type ClientInfo,
   type ConnectionState,
@@ -51,14 +52,7 @@ export class StarfishClient {
     this._session = new Session(this.connection);
     this._rtc = options.rtc ? new RTC(this.connection, this._session, options.rtc) : null;
     this._topics = new Topics(this.connection, this._session, this._rtc);
-    this._media = this._rtc
-      ? new Media({
-          rtc: this._rtc,
-          session: this._session,
-          connection: this.connection,
-          topics: this._topics,
-        })
-      : null;
+    this._media = Media.create(this._rtc, this._session, this.connection, this._topics);
     this._messaging = new Messaging(this.connection, this._session, this._rtc);
     this._presence = new Presence(this.connection, this._session);
     this._data = new Data(this.connection, this._session);
@@ -168,6 +162,12 @@ export class StarfishClient {
   }
   key$(key: string): EventStream<DataResult> {
     return this._data.key$(key);
+  }
+  async subscribeData(options: DataSubscribeOptions): Promise<void> {
+    return this._data.subscribe(options);
+  }
+  unsubscribeData(options?: DataSubscribeOptions): void {
+    this._data.unsubscribe(options);
   }
   private rtcOrThrow(): RTC {
     if (this._rtc) return this._rtc;

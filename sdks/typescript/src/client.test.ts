@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { StarfishClient } from "./client.js";
 import type { WebSocketLike, StarfishFrame } from "./types.js";
 import { resetIdCounter } from "./id.js";
@@ -81,6 +81,144 @@ class FakeWS implements WebSocketLike {
     this.readyState = 3;
   }
 }
+
+/**
+ * FakeWS that records every frame it is sent and acks hello/join/data.subscribe.
+ * A resume hello (payload carries `resumeToken`) is answered with `resumed:true`.
+ */
+class RecordingWS implements WebSocketLike {
+  readyState = 1;
+  onopen: ((ev: any) => void) | null = null;
+  onclose: ((ev: any) => void) | null = null;
+  onmessage: ((ev: any) => void) | null = null;
+  onerror: ((ev: any) => void) | null = null;
+  sent: StarfishFrame[] = [];
+
+  constructor() {
+    queueMicrotask(() => this.onopen?.({}));
+  }
+
+  send(data: string): void {
+    const frame: StarfishFrame = JSON.parse(data);
+    this.sent.push(frame);
+    const { id, method, session } = frame.header;
+    if (method === "hello") {
+      const resumed = (frame.payload as any)?.resumeToken !== undefined;
+      this.push({
+        header: {
+          id: "welcome",
+          resource: "client",
+          method: "welcome",
+          kind: "response",
+          replyTo: id,
+        },
+        payload: {
+          status: "ok",
+          version: 1,
+          clientId: "me",
+          resumeToken: "rt_1",
+          heartbeatInterval: 15_000,
+          serverTime: 1_000,
+          ...(resumed ? { resumed: true } : {}),
+        },
+      });
+    } else if (method === "join") {
+      this.push({
+        header: {
+          id: "join_resp",
+          resource: "session",
+          method: "join",
+          kind: "response",
+          replyTo: id,
+          session,
+        },
+        payload: { status: "ok", clients: [{ id: "me" }] },
+      });
+    } else if (frame.header.resource === "data" && method === "subscribe") {
+      this.push({
+        header: {
+          id: "sub_resp",
+          resource: "data",
+          method: "subscribe",
+          kind: "response",
+          replyTo: id,
+        },
+        payload: { status: "ok" },
+      });
+    }
+  }
+
+  push(frame: StarfishFrame): void {
+    queueMicrotask(() => this.onmessage?.({ data: JSON.stringify(frame) }));
+  }
+
+  close(): void {
+    this.readyState = 3;
+  }
+}
+
+describe("StarfishClient data subscription resume (§12.4)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("replays data subscriptions after a successful resume", async () => {
+    vi.useFakeTimers();
+    try {
+      const sockets: RecordingWS[] = [];
+      const client = new StarfishClient({
+        server: "ws://test",
+        ws: () => {
+          const ws = new RecordingWS();
+          sockets.push(ws);
+          return ws;
+        },
+      });
+
+      await client.connect();
+      await client.join("room");
+      await client.subscribeData({ keys: ["score"], prefixes: ["sketch/"] });
+      expect(sockets).toHaveLength(1);
+
+      // Drop the connection; the client schedules a reconnect that resumes.
+      sockets[0].onclose?.({});
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(sockets).toHaveLength(2);
+      const resub = sockets[1].sent.find(
+        (f) => f.header.resource === "data" && f.header.method === "subscribe",
+      );
+      expect(resub).toBeDefined();
+      expect(resub!.payload).toMatchObject({ scope: "session" });
+      expect(resub!.payload?.keys).toEqual(expect.arrayContaining(["score"]));
+      expect(resub!.payload?.prefixes).toEqual(expect.arrayContaining(["sketch/"]));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not replay subscriptions on the initial (non-resumed) welcome", async () => {
+    const sockets: RecordingWS[] = [];
+    const client = new StarfishClient({
+      server: "ws://test",
+      ws: () => {
+        const ws = new RecordingWS();
+        sockets.push(ws);
+        return ws;
+      },
+    });
+
+    await client.connect();
+    await client.join("room");
+    await client.subscribeData({ keys: ["score"] });
+
+    // Exactly one data/subscribe was sent — the explicit call, no auto-replay.
+    const subs = sockets[0].sent.filter(
+      (f) => f.header.resource === "data" && f.header.method === "subscribe",
+    );
+    expect(subs).toHaveLength(1);
+  });
+});
 
 describe("StarfishClient frame dispatch ordering (M16)", () => {
   beforeEach(() => {
