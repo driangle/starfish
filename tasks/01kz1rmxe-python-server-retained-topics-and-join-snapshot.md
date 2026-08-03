@@ -1,7 +1,7 @@
 ---
 id: "01kz1rmxe"
 title: "Python server: retained topics and join snapshot"
-status: pending
+status: in-progress
 priority: high
 effort: large
 phase: mvp

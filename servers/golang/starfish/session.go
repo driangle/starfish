@@ -16,6 +16,14 @@ type Session struct {
 	publishers map[string]map[string]*Client // topicName -> clientId -> *Client (registered publishers)
 	data       *DataStore
 	presence   *PresenceThrottle
+	retained   map[string]*RetainedMessage // topicName -> cached last value (§8.4)
+}
+
+// RetainedMessage is a cached last-value topic message (§8.4): the payload plus
+// the original publisher's id, replayed to future subscribers.
+type RetainedMessage struct {
+	Payload map[string]any
+	From    string
 }
 
 // NewSession creates a new session for the given (project, name, instance) identity.
@@ -28,6 +36,7 @@ func NewSession(project, name, instance string, hub *Server) *Session {
 		topics:     make(map[string]map[string]*Client),
 		publishers: make(map[string]map[string]*Client),
 		data:       NewDataStore(),
+		retained:   make(map[string]*RetainedMessage),
 	}
 	s.presence = NewPresenceThrottle(s, hub)
 	return s
@@ -99,7 +108,31 @@ func (s *Session) Broadcast(f *Frame, excludeID string) {
 	}
 }
 
+// SetRetained caches a topic's last value for replay to future subscribers (§8.4).
+func (s *Session) SetRetained(topicName string, payload map[string]any, from string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.retained[topicName] = &RetainedMessage{Payload: payload, From: from}
+}
+
+// ClearRetained deletes a topic's retained value (a retain publish with a null
+// payload, §8.4).
+func (s *Session) ClearRetained(topicName string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.retained, topicName)
+}
+
+// GetRetained returns a topic's retained value, or nil if none.
+func (s *Session) GetRetained(topicName string) *RetainedMessage {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.retained[topicName]
+}
+
 // Close cleans up session resources.
 func (s *Session) Close() {
 	s.presence.Stop()
+	// Retained values live with the session and are destroyed with it (§8.4).
+	s.retained = nil
 }

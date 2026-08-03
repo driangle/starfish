@@ -156,6 +156,16 @@ type ClientInfo struct {
 	Name string          `json:"name,omitempty"`
 	Role string          `json:"role,omitempty"`
 	Meta json.RawMessage `json:"meta,omitempty"`
+	// Presence is the peer's current presence, attached on the join response for
+	// presence sync-on-join (§6.5). Omitted when the peer has not set presence.
+	Presence json.RawMessage `json:"presence,omitempty"`
+}
+
+// PresenceFor returns the client's current presence in a session, or nil.
+func (c *Client) PresenceFor(session string) json.RawMessage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.presence[session]
 }
 
 // Info returns the public ClientInfo for this client.

@@ -43,6 +43,25 @@ func (h *Handler) handleTopicSubscribe(c *Client, f *Frame) {
 		},
 	})
 
+	// If the topic has a retained value, deliver it immediately after the
+	// subscribe response as a topic/message with header.retained: true,
+	// preserving the original publisher's From (§8.4).
+	if r := sess.GetRetained(f.Header.Topic); r != nil {
+		c.SendFrame(&Frame{
+			Header: Header{
+				ID:       h.hub.idGen.MessageID(),
+				Resource: "topic",
+				Method:   "message",
+				Kind:     "event",
+				Session:  f.Header.Session,
+				From:     r.From,
+				Topic:    f.Header.Topic,
+				Retained: true,
+			},
+			Payload: r.Payload,
+		})
+	}
+
 	// Send topic peers event to all subscribers
 	h.sendTopicPeers(sess, f.Header.Session, f.Header.Topic, subscribers)
 }
@@ -110,6 +129,16 @@ func (h *Handler) handleTopicPublish(c *Client, f *Frame) {
 	}
 
 	sess := h.hub.GetSessionFor(c, f.Header.Session)
+
+	// Retention (§8.4) is orthogonal to live delivery: cache (or clear, on a null
+	// payload) before fanning out, then deliver to current subscribers as usual.
+	if f.Header.Retain {
+		if f.Payload == nil {
+			sess.ClearRetained(f.Header.Topic)
+		} else {
+			sess.SetRetained(f.Header.Topic, f.Payload, c.id)
+		}
+	}
 
 	subscribers := sess.GetSubscribers(f.Header.Topic)
 	for _, sub := range subscribers {

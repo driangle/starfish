@@ -93,6 +93,25 @@ func (ds *DataStore) Get(key, scope, clientID string) DataEntry {
 	return *entry
 }
 
+// SessionEntry is one session-scoped key for the join snapshot (§6.5).
+type SessionEntry struct {
+	Key     string
+	Version int64
+	Data    json.RawMessage
+}
+
+// SessionEntries returns all session-scoped entries for the join snapshot (§6.5).
+// self-scoped values are private (§12.1) and are never included.
+func (ds *DataStore) SessionEntries() []SessionEntry {
+	ds.mu.Lock()
+	defer ds.mu.Unlock()
+	entries := make([]SessionEntry, 0, len(ds.session))
+	for key, entry := range ds.session {
+		entries = append(entries, SessionEntry{Key: key, Version: entry.Version, Data: entry.Data})
+	}
+	return entries
+}
+
 func (ds *DataStore) storeForScope(scope, clientID string) map[string]*DataEntry {
 	if scope == "self" {
 		if _, ok := ds.client[clientID]; !ok {

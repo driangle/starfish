@@ -27,6 +27,12 @@ type Header struct {
 	Delivery *DeliveryOptions `json:"delivery,omitempty"`
 	Priority string           `json:"priority,omitempty"`
 	TTL      *int64           `json:"ttl,omitempty"`
+
+	// Retain, on an inbound topic/publish, asks the server to cache the message
+	// as the topic's last value (§8.4). Retained is set by the server on a
+	// delivered topic/message to mark it as a replayed cached value.
+	Retain   bool `json:"retain,omitempty"`
+	Retained bool `json:"retained,omitempty"`
 }
 
 // DeliveryOptions controls how a message is delivered.

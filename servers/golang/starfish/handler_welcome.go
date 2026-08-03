@@ -10,6 +10,9 @@ func (h *Handler) sendWelcome(c *Client, replyTo string, ts int64, wp map[string
 			"iceServers": h.hub.config.ICEServers,
 		}
 	}
+	// This server caches retained (last-value) messages (§8.4) but advertises no
+	// message history (§8.5).
+	wp["topics"] = map[string]any{"retain": true, "history": nil}
 
 	c.SendFrame(&Frame{
 		Header: Header{

@@ -6,6 +6,7 @@ type joinPayload struct {
 	Name     string         `json:"name"`
 	Role     string         `json:"role"`
 	Meta     map[string]any `json:"meta"`
+	Snapshot snapshotOpt    `json:"snapshot"`
 }
 
 func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
@@ -57,6 +58,16 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 	// Add client to session
 	clients := sess.AddClient(c)
 
+	// Presence sync-on-join (§6.5): attach each peer's current presence to its
+	// client-list entry, omitting it when the peer has none.
+	for i := range clients {
+		if cl := sess.GetClient(clients[i].ID); cl != nil {
+			if p := cl.PresenceFor(name); len(p) > 0 {
+				clients[i].Presence = p
+			}
+		}
+	}
+
 	c.mu.Lock()
 	c.sessions[name] = instance
 	if payload.Name != "" {
@@ -70,7 +81,15 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 	}
 	c.mu.Unlock()
 
-	// Send session join response
+	// Send session join response, with the opt-in data snapshot when requested.
+	respPayload := map[string]any{
+		"status":   "ok",
+		"clientId": c.id,
+		"clients":  clients,
+	}
+	if snap := buildJoinSnapshot(sess, payload.Snapshot.Data); snap != nil {
+		respPayload["snapshot"] = snap
+	}
 	c.SendFrame(&Frame{
 		Header: Header{
 			ID:       h.hub.idGen.MessageID(),
@@ -80,11 +99,7 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 			Session:  f.Header.Session,
 			ReplyTo:  f.Header.ID,
 		},
-		Payload: map[string]any{
-			"status":   "ok",
-			"clientId": c.id,
-			"clients":  clients,
-		},
+		Payload: respPayload,
 	})
 
 	// Broadcast session connected event to other clients
