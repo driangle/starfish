@@ -2,11 +2,12 @@
 id: "01ky0fjt5"
 phase: mvp
 title: "Implement auth validation in the Python server"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "py-server"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Implement auth validation in the Python server
@@ -21,12 +22,12 @@ validator.
 
 ## Tasks
 
-- [ ] Add `auth_validator: Callable[[AuthContext], bool | Awaitable[bool]] | None` to `StarfishConfig` in `config.py`; default `None` (auth off). `AuthContext` carries the parsed hello `auth` + client identity.
-- [ ] In `handler_connection.py` validate in `_handle_fresh_hello` before `client.authenticated = True` (~line 108): no/`none` auth ⇒ `ERR_AUTH_REQUIRED`; validator false ⇒ `ERR_AUTH_FAILED`; both via `create_error_frame(..., "client", "welcome")`, client not registered.
-- [ ] Support an async validator: run the fresh-hello auth step as an `asyncio` task (dispatch stays sync; responses go via `client.send_frame`). Leave resume un-challenged.
-- [ ] Add `auth: { "required": <validator set> }` to the welcome payload.
-- [ ] Add exported `token_validator(expected: str)` using `hmac.compare_digest`.
-- [ ] Tests in `tests/test_handler_connection.py`: rejects missing creds, rejects wrong token, accepts correct token, no-validator backwards-compat; unit-test `token_validator`.
+- [x] ~~Add `auth_validator: Callable` to `StarfishConfig`~~ — superseded: dependency `01kxh8eby` already landed the richer `Authenticator`/`AuthRequest`/`AuthResult` seam (`auth.py`) and the `config.authenticator` field (default `AllowAllAuthenticator`, auth off). Reused it instead of adding a second, competing auth surface.
+- [x] In `handler_connection.py` validate in `_handle_fresh_hello` before `client.authenticated = True`: no/`none` auth ⇒ `ERR_AUTH_REQUIRED`; validator false ⇒ `ERR_AUTH_FAILED`; both via `create_error_frame(..., "client", "welcome")`, client not registered. (Sync validation was already present; split into `_complete_fresh_hello` for the async path.)
+- [x] Support an async validator: `authenticate` may return `AuthResult | Awaitable[AuthResult]`; awaitable results finish on an `asyncio.create_task` (dispatch stays sync; responses go via `client.send_frame`). Resume left un-challenged.
+- [x] Add `auth: { "required": <bool> }` to the welcome payload, sourced from `authenticator.required`.
+- [x] Ship a secure-by-default token validator: `TokenAuthenticator(expected)` in `auth.py` using `hmac.compare_digest` (named for consistency with `AllowAllAuthenticator`; delivers the `token_validator(expected)` intent).
+- [x] Tests in `tests/test_handler_connection.py`: rejects missing creds/`none`, rejects wrong token, accepts correct token, async-authenticator path, no-validator backwards-compat; unit-tests for `TokenAuthenticator`.
 
 ## Acceptance Criteria
 

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
+import inspect
 import json
 import time
 from typing import TYPE_CHECKING, Any
 
-from .auth import AuthRequest
+from .auth import AuthRequest, AuthResult
 from .client import Client
 from .errors import (
+    ERR_AUTH_FAILED,
     ERR_PAYLOAD_TOO_LARGE,
     ERR_PROJECT_FORBIDDEN,
     ERR_PROTOCOL_UNSUPPORTED_VERSION,
@@ -92,23 +95,67 @@ def _handle_fresh_hello(
     payload: dict[str, Any],
     version: int,
 ) -> None:
-    header = frame.get("header", {})
-
     # Resolve the effective Project and enforce auth policy (§3.4.6, §3.5). The
-    # authenticator may honor, override, or reject the declared Project.
+    # authenticator may honor, override, or reject the declared Project, and may
+    # be sync or async.
     declared_raw = payload.get("project")
     declared_explicit = isinstance(declared_raw, str) and declared_raw != ""
     declared_project = declared_raw if declared_explicit else DEFAULT_PROJECT
     auth = payload.get("auth")
 
-    auth_result = hub.config.authenticator.authenticate(
+    result = hub.config.authenticator.authenticate(
         AuthRequest(project=declared_project, auth=auth)
     )
+    if inspect.isawaitable(result):
+        # Async authenticator: finish the handshake on a task so dispatch stays
+        # synchronous. The welcome (or rejection) still goes out via send_frame.
+        asyncio.create_task(_await_auth_and_complete(hub, client, frame, payload, version, result))
+        return
+
+    _complete_fresh_hello(hub, client, frame, payload, version, result)
+
+
+async def _await_auth_and_complete(
+    hub: StarfishServer,
+    client: Client,
+    frame: StarfishFrame,
+    payload: dict[str, Any],
+    version: int,
+    awaitable: Any,
+) -> None:
+    header = frame.get("header", {})
+    try:
+        auth_result = await awaitable
+    except Exception:
+        # A raising authenticator is treated as a failed credential rather than
+        # tearing down the connection task.
+        client.send_frame(
+            create_error_frame(hub.id_gen, header.get("id", ""), ERR_AUTH_FAILED, "client", "welcome")
+        )
+        return
+    _complete_fresh_hello(hub, client, frame, payload, version, auth_result)
+
+
+def _complete_fresh_hello(
+    hub: StarfishServer,
+    client: Client,
+    frame: StarfishFrame,
+    payload: dict[str, Any],
+    version: int,
+    auth_result: AuthResult,
+) -> None:
+    header = frame.get("header", {})
+
     if not auth_result.ok:
         client.send_frame(
             create_error_frame(hub.id_gen, header.get("id", ""), auth_result.code, "client", "welcome")
         )
         return
+
+    declared_raw = payload.get("project")
+    declared_explicit = isinstance(declared_raw, str) and declared_raw != ""
+    declared_project = declared_raw if declared_explicit else DEFAULT_PROJECT
+    auth = payload.get("auth")
 
     # Credential → Project binding (§3.4.6, §26.3): a credential that maps to a
     # Project via its `keys` is authoritative and overrides the declared value; a
@@ -210,6 +257,8 @@ def _send_welcome(
         # This server caches retained (last-value) messages (§8.4) but advertises
         # no message history (§8.5).
         "topics": {"retain": True, "history": None},
+        # Advertise whether this server requires authentication (§3.4.2).
+        "auth": {"required": getattr(hub.config.authenticator, "required", False)},
         **extra,
     }
 
