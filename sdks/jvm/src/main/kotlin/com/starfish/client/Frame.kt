@@ -89,6 +89,10 @@ data class StarfishHeader(
     val delivery: DeliveryOptions? = null,
     val priority: Priority? = null,
     val ttl: Long? = null,
+    // Server time (ms since epoch) at which a receiver should surface this frame.
+    // Held locally against the synced clock until then; forwarded immediately by
+    // the server (§22.3).
+    val execAt: Long? = null,
     val meta: JsonObject? = null,
     // On an outbound topic/publish, asks the server to cache the message as the
     // topic's last value and replay it to future subscribers (§8.4).

@@ -35,17 +35,24 @@ class StarfishClient(
 
     val clock = Clock(connection, scope)
 
+    // Holds cues carrying execAt until their synced surface time before handing
+    // them to the normal dispatch path (§22.3).
+    private val scheduledDelivery = ScheduledDelivery(clock) { frame -> dispatchFrameNow(frame) }
+
     init {
-        scope.launch { connection.frames.flow.collect { dispatchFrame(it) } }
+        scope.launch { connection.frames.flow.collect { scheduledDelivery.handle(it) } }
         scope.launch {
             connection.state.flow.collect { state ->
                 when (state) {
                     ConnectionState.CONNECTED -> {
                         heartbeat.start()
+                        clock.resume()
                         data.resubscribe()
                     }
                     ConnectionState.DISCONNECTED -> {
                         heartbeat.stop()
+                        clock.pause()
+                        scheduledDelivery.clear()
                         session.clear()
                         presenceModule.clear()
                     }
@@ -158,7 +165,7 @@ class StarfishClient(
         callback: () -> Unit,
     ): Job = clock.at(serverTime, callback)
 
-    private fun dispatchFrame(frame: StarfishFrame) {
+    private fun dispatchFrameNow(frame: StarfishFrame) {
         eventsModule.dispatch(frame)
         session.handleFrame(frame)
         topics.handleFrame(frame)

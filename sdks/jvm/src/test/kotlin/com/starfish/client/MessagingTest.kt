@@ -40,6 +40,26 @@ class MessagingTest {
         }
 
     @Test
+    fun `send carries execAt from options onto the header`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.send("client_b", JsonPrimitive("cue"), HeaderOptions(execAt = 1_783_440_000_000L))
+            assertEquals(1_783_440_000_000L, mock.sentWith("message", "send")!!.header.execAt)
+            client.disconnect()
+        }
+
+    @Test
+    fun `broadcast carries execAt from options onto the header`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.broadcast(buildJsonObject { put("cue", "start") }, HeaderOptions(execAt = 1_783_440_000_000L))
+            assertEquals(1_783_440_000_000L, mock.sentWith("session", "broadcast")!!.header.execAt)
+            client.disconnect()
+        }
+
+    @Test
     fun `broadcast goes to the session`() =
         runBlocking {
             val mock = MockWebSocketTransport(defaultResponder())

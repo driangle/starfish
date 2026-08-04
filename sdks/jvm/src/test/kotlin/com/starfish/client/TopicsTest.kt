@@ -54,6 +54,16 @@ class TopicsTest {
         }
 
     @Test
+    fun `publish carries execAt from options onto the header`() =
+        runBlocking {
+            val mock = MockWebSocketTransport(defaultResponder())
+            val client = joinedClient(mock)
+            client.publish("lights", buildJsonObject { put("cue", "blackout") }, options = HeaderOptions(execAt = 1_783_440_000_000L))
+            assertEquals(1_783_440_000_000L, mock.sentWith("topic", "publish")!!.header.execAt)
+            client.disconnect()
+        }
+
+    @Test
     fun `incoming topic message routes to the topic flow`() =
         runBlocking {
             val mock = MockWebSocketTransport(defaultResponder())

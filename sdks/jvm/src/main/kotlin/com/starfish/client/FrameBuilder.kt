@@ -28,6 +28,7 @@ internal fun buildRequest(
                 delivery = options?.delivery,
                 priority = options?.priority,
                 ttl = options?.ttl,
+                execAt = options?.execAt,
                 meta = options?.meta,
                 // Omit when false so an ordinary publish carries no retain key.
                 retain = if (retain) true else null,
