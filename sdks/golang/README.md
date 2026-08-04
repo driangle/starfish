@@ -74,6 +74,13 @@ client := starfish.NewClient(starfish.ClientOptions{
 err := client.Connect(ctx)
 ```
 
+Authentication is optional. When a server requires it, `Connect` returns a
+`*starfish.Error` carrying `auth.required` (no credentials presented) or
+`auth.failed` (credentials rejected); match it with `errors.As`. The `Auth`
+envelope is extensible — use `Token` for the conventional `token` scheme, or
+`Fields` to carry credential fields for a custom scheme (e.g.
+`AuthOptions{Type: "shared-secret", Fields: map[string]any{"secret": "…"}}`).
+
 Observe connection state (`Disconnected`, `Connecting`, `Connected`,
 `Reconnecting`):
 

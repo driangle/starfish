@@ -52,10 +52,7 @@ func newHelloFrame(gen *idGenerator, opts *ClientOptions) *Frame {
 			"role": identity.Role,
 			"meta": identity.Meta,
 		},
-		"auth": map[string]any{
-			"type":  auth.Type,
-			"token": auth.Token,
-		},
+		"auth": buildAuthEnvelope(auth),
 	}
 	// Send the project only when set; the server defaults a missing project to
 	// the reserved "default" Project (§3.5).
@@ -74,6 +71,20 @@ func newHelloFrame(gen *idGenerator, opts *ClientOptions) *Frame {
 		},
 		Payload: payload,
 	}
+}
+
+// buildAuthEnvelope renders an AuthOptions into the opaque auth envelope sent in
+// client.hello (§3.4.1). The empty token is omitted, and any custom scheme
+// fields are merged alongside type.
+func buildAuthEnvelope(auth *AuthOptions) map[string]any {
+	envelope := map[string]any{"type": auth.Type}
+	if auth.Token != "" {
+		envelope["token"] = auth.Token
+	}
+	for k, v := range auth.Fields {
+		envelope[k] = v
+	}
+	return envelope
 }
 
 // newResumeFrame creates a hello frame for resuming a previous connection.

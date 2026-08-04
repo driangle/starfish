@@ -116,12 +116,23 @@ type ClientIdentity struct {
 	Meta map[string]any `json:"meta,omitempty"`
 }
 
-// AuthOptions configures authentication for the handshake.
+// AuthOptions configures authentication for the handshake. The auth envelope is
+// an opaque, extensible object keyed by Type (§3.4.1): a server owns all
+// validation and MAY define custom schemes, so callers can carry scheme-specific
+// credential fields beyond Token via Fields.
 type AuthOptions struct {
-	// Type names the authentication scheme (e.g. "token"). It is an open set
-	// defined by the server's authenticator, so it is left as a plain string.
-	Type  string `json:"type"`
+	// Type names the authentication scheme (e.g. "token", "shared-secret"). It
+	// is an open set defined by the server's authenticator, so it is left as a
+	// plain string. The reserved value "none" (or a nil AuthOptions) means no
+	// credentials are presented.
+	Type string `json:"type"`
+	// Token carries the credential for the conventional "token" scheme. It is
+	// omitted from the emitted envelope when empty.
 	Token string `json:"token,omitempty"`
+	// Fields carries additional scheme-specific credential fields for custom or
+	// non-token schemes (e.g. {"secret": "..."} for "shared-secret"). Each entry
+	// is merged into the auth envelope alongside type and token.
+	Fields map[string]any `json:"-"`
 }
 
 // ReconnectOptions configures automatic reconnection behavior. It is client-side

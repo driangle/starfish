@@ -38,6 +38,24 @@ func main() {
 }
 ```
 
+### Authentication
+
+Authentication is optional and off by default (`DefaultConfig` uses
+`AllowAllAuthenticator`: no credentials, declared project honored). Supply a
+`Config.Authenticator` to require credentials during the handshake — clients
+presenting none are rejected with `auth.required`, invalid credentials with
+`auth.failed`, and the welcome advertises `auth: { required: true }` (§3.4).
+
+A built-in constant-time bearer-token authenticator is provided:
+
+```go
+config := starfish.DefaultConfig()
+config.Authenticator = starfish.NewTokenAuthenticator("s3cret")
+```
+
+Implement the `Authenticator` interface for custom schemes; it also resolves the
+effective project from the credential (§3.4.6).
+
 ## Running the Binary
 
 ### Prerequisites

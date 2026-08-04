@@ -14,6 +14,10 @@ func (h *Handler) sendWelcome(c *Client, replyTo string, ts int64, wp map[string
 	// message history (§8.5).
 	wp["topics"] = map[string]any{"retain": true, "history": nil}
 
+	// Advertise whether authentication is required (§3.4.2). Clients treat a
+	// missing auth object as { required: false }.
+	wp["auth"] = map[string]any{"required": authRequired(h.hub.config.Authenticator)}
+
 	c.SendFrame(&Frame{
 		Header: Header{
 			ID:       h.hub.idGen.MessageID(),
