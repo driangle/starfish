@@ -37,6 +37,7 @@ export default defineConfig({
           items: [
             { text: "Core Concepts", link: "/guide/core-concepts" },
             { text: "Configuration", link: "/guide/configuration" },
+            { text: "Authentication", link: "/guide/authentication" },
             { text: "API Overview", link: "/guide/api-overview" },
           ],
         },

@@ -2,11 +2,12 @@
 id: "01ky0fjth"
 phase: mvp
 title: "Support auth credentials in the Swift SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "swift-sdk"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Support auth credentials in the Swift SDK
@@ -20,9 +21,9 @@ fix** — Swift currently detects errors differently from the other SDKs.
 
 ## Tasks
 
-- [ ] Confirm `auth` is sent in `buildHelloPayload` (`Connection.swift:165`) and that `AuthConfig` (`Types.swift:261`) allows the token.
-- [ ] Fix `PendingRequests.swift:48`: it only detects errors via `header.resource == "error"`, which does NOT match a welcome-error frame (`resource: "client"`, `payload.status: "error"`). Add detection of `payload.status == "error"` and surface `payload.error.code` so `auth.*` codes reach the caller. (This gap affects all payload-status errors, not just auth.)
-- [ ] Test: connect with a valid token to an auth-required server succeeds; connect without a token throws surfacing `auth.required`.
+- [x] Confirm `auth` is sent in `buildHelloPayload` (`Connection.swift:166`) and that `AuthOptions` (`Types.swift:376`) allows the token.
+- [x] Fix `PendingRequests.swift:48`: it only detects errors via `header.resource == "error"`, which does NOT match a welcome-error frame (`resource: "client"`, `payload.status: "error"`). Add detection of `payload.status == "error"` and surface `payload.error.code` so `auth.*` codes reach the caller. (This gap affects all payload-status errors, not just auth.)
+- [x] Test: connect with a valid token to an auth-required server succeeds; connect without a token throws surfacing `auth.required`.
 
 ## Acceptance Criteria
 

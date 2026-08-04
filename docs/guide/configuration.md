@@ -170,6 +170,54 @@ Enables WebRTC peer-to-peer connections. When provided, the client can establish
 WebRTC is optional. Without it, all communication goes through the WebSocket server. Enable it when you need lower latency for high-frequency updates like cursor positions or sensor data.
 :::
 
+## Server Options
+
+The server is configured through a config object. Only the authentication seam
+is documented here; see each server's README for the full config surface.
+
+### Server `authenticator`
+
+The validator that authenticates clients during the handshake. Defaults to an
+allow-all authenticator, so authentication is **off** until you set this.
+Supplying one makes the server require credentials, reject unauthenticated or
+invalid clients with `auth.required` / `auth.failed`, and advertise
+`auth: { required: true }` in the welcome.
+
+| | TypeScript | Go | Python |
+|-|-----------|----|--------|
+| **Field** | `StarfishConfig.authenticator` | `Config.Authenticator` | `StarfishConfig.authenticator` |
+| **Type** | `Authenticator` | `Authenticator` (interface) | `Authenticator` (protocol) |
+| **Default** | `new AllowAllAuthenticator()` | `AllowAllAuthenticator{}` | `AllowAllAuthenticator()` |
+
+::: code-group
+
+```ts [TypeScript]
+import { defaultConfig, TokenAuthenticator } from "@starfish/server";
+
+const config = defaultConfig();
+config.authenticator = new TokenAuthenticator("my-secret");
+```
+
+```go [Go]
+config := starfish.DefaultConfig()
+config.Authenticator = starfish.NewTokenAuthenticator("my-secret")
+```
+
+```python [Python]
+from starfish_server import default_config
+from starfish_server.auth import TokenAuthenticator
+
+config = default_config()
+config.authenticator = TokenAuthenticator("my-secret")
+```
+
+:::
+
+Use the built-in constant-time `TokenAuthenticator` for a single shared token,
+or implement the `Authenticator` seam for custom schemes (JWT, HMAC, database
+lookup). See the [Authentication guide](./authentication#configuring-a-server-validator)
+for the validator signature and worked examples.
+
 ## Join Options
 
 Options passed when joining a session:

@@ -2,11 +2,12 @@
 id: "01ky0fjtm"
 phase: mvp
 title: "Document the authentication flow and configuration"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "docs"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Document the authentication flow and configuration
@@ -19,9 +20,9 @@ implement it.
 
 ## Tasks
 
-- [ ] Add `docs/guide/authentication.md`: the handshake flow, the `auth` envelope and `auth.required`/`auth.failed` rejections, configuring a server validator, using the built-in constant-time token validator, writing a custom (JWT/HMAC/DB) validator, passing a token from each client SDK, and the `wss`/TLS requirement.
-- [ ] Update `docs/guide/configuration.md` with the new server validator option.
-- [ ] Add the new page to the VitePress nav/sidebar (`docs/.vitepress`).
+- [x] Add `docs/guide/authentication.md`: the handshake flow, the `auth` envelope and `auth.required`/`auth.failed` rejections, configuring a server validator, using the built-in constant-time token validator, writing a custom (JWT/HMAC/DB) validator, passing a token from each client SDK, and the `wss`/TLS requirement.
+- [x] Update `docs/guide/configuration.md` with the new server validator option.
+- [x] Add the new page to the VitePress nav/sidebar (`docs/.vitepress`).
 
 ## Acceptance Criteria
 
