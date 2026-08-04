@@ -2,11 +2,12 @@
 id: "01ky0fjt8"
 phase: mvp
 title: "Support auth credentials in the TypeScript SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "ts-sdk"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Support auth credentials in the TypeScript SDK
@@ -19,9 +20,9 @@ protocol spec `protocol/spec/starfish-v0.1.md` §3.4: send credentials in
 
 ## Tasks
 
-- [ ] Confirm `auth` is sent in `buildHelloPayload` (`connection.ts:150`) and broaden the `auth` option type (`types.ts:82`) to allow arbitrary scheme fields while keeping `token` for the common case.
-- [ ] Verify that a welcome-error frame (`payload.status === "error"`) rejects `connect()` — the pending resolver already maps it to a `StarfishError` with `code = "auth.failed"`/`"auth.required"`. Add a test asserting the surfaced code.
-- [ ] Test: connect with a valid token to an auth-required server succeeds; connect without a token throws `StarfishError` with `code === "auth.required"`.
+- [x] Confirmed `auth` is sent in `buildHelloPayload` (now in `hello-payload.ts`, defaults to `{ type: "none" }`); broadened the `auth` option type in `types.ts` to `{ type: string; token?: string } & Record<string, unknown>` so custom-scheme fields (e.g. `secret`) travel alongside `token`.
+- [x] Verified a welcome-error frame rejects `connect()`: `doHandshake` → `sendAndWait` (pending) maps `status === "error"` to `StarfishError(error.code)` (`pending.ts`). Tests assert the surfaced `auth.required`/`auth.failed` codes.
+- [x] Tests in `connection.test.ts`: valid token connects (and the auth envelope appears in the hello); no credentials → rejects `auth.required`; wrong token → rejects `auth.failed`; arbitrary scheme fields carried through.
 
 ## Acceptance Criteria
 

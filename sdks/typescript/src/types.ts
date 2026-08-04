@@ -169,7 +169,14 @@ export interface StarfishClientOptions {
    */
   project?: string;
   client?: ClientIdentity;
-  auth?: { type: string; token?: string };
+  /**
+   * Credentials presented during the handshake (§3.4). The `auth` envelope is
+   * opaque and extensible, keyed by `type`: the server owns all validation and
+   * MAY define custom schemes, so scheme-specific credential fields beyond
+   * `token` (e.g. `secret` for `shared-secret`) can be carried alongside it.
+   * The reserved `type: "none"` (or omitting `auth`) presents no credentials.
+   */
+  auth?: { type: string; token?: string } & Record<string, unknown>;
   reconnect?: ReconnectOptions;
   rtc?: RTCOptions;
 }

@@ -137,6 +137,95 @@ describe("Connection project handshake", () => {
   });
 });
 
+/**
+ * A welcome builder standing in for an auth-required server (§3.4.3): rejects a
+ * missing/`none` credential with `auth.required`, a non-matching token with
+ * `auth.failed`, and admits the expected token.
+ */
+function authWelcome(expected: string): WelcomeBuilder {
+  return (hello) => {
+    const auth = hello.auth as { type?: string; token?: string } | undefined;
+    if (!auth || auth.type === "none" || !auth.token) {
+      return {
+        status: "error",
+        error: {
+          code: "auth.required",
+          message: "Authentication required.",
+          resource: "client",
+          retry: false,
+        },
+      };
+    }
+    if (auth.token !== expected) {
+      return {
+        status: "error",
+        error: {
+          code: "auth.failed",
+          message: "Authentication failed.",
+          resource: "client",
+          retry: false,
+        },
+      };
+    }
+    return okWelcome()(hello);
+  };
+}
+
+describe("Connection auth handshake (§3.4)", () => {
+  beforeEach(() => {
+    resetIdCounter();
+  });
+
+  it("sends the auth envelope and connects with a valid token", async () => {
+    let fake!: FakeWS;
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => (fake = new FakeWS(authWelcome("s3cret"))),
+      auth: { type: "token", token: "s3cret" },
+    });
+
+    await conn.connect();
+
+    expect(helloPayloadOf(fake).auth).toEqual({ type: "token", token: "s3cret" });
+    expect(conn.state$.value).toBe("connected");
+    expect(conn.clientId).toBe("client_1");
+  });
+
+  it("rejects connect() with auth.required when no credentials are sent", async () => {
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => new FakeWS(authWelcome("s3cret")),
+    });
+
+    await expect(conn.connect()).rejects.toMatchObject({ code: "auth.required" });
+    expect(conn.state$.value).toBe("disconnected");
+  });
+
+  it("rejects connect() with auth.failed when the token is wrong", async () => {
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => new FakeWS(authWelcome("s3cret")),
+      auth: { type: "token", token: "wrong" },
+    });
+
+    await expect(conn.connect()).rejects.toMatchObject({ code: "auth.failed" });
+    expect(conn.state$.value).toBe("disconnected");
+  });
+
+  it("carries arbitrary scheme fields in the auth envelope", async () => {
+    let fake!: FakeWS;
+    const conn = new Connection({
+      server: "ws://test",
+      ws: () => (fake = new FakeWS(okWelcome())),
+      auth: { type: "shared-secret", secret: "hunter2" },
+    });
+
+    await conn.connect();
+
+    expect(helloPayloadOf(fake).auth).toEqual({ type: "shared-secret", secret: "hunter2" });
+  });
+});
+
 /** A socket that never fires any lifecycle event — simulates a hung connect. */
 class SilentWS implements WebSocketLike {
   readyState = 0;
