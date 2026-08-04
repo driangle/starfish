@@ -1,0 +1,28 @@
+{
+  "description": "Broadcast to all session members.",
+  "spec": "§10",
+  "decoded": {
+    "header": {
+      "id": "msg_040",
+      "resource": "session",
+      "method": "broadcast",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "cue": "start"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_040",
+      "resource": "session",
+      "method": "broadcast",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "cue": "start"
+    }
+  }
+}

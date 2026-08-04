@@ -1,0 +1,36 @@
+{
+  "description": "A peer joined the session; delivered to existing members.",
+  "spec": "§6.4",
+  "decoded": {
+    "header": {
+      "id": "evt_001",
+      "resource": "session",
+      "method": "connected",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "client": {
+        "id": "client_b912",
+        "name": "camera",
+        "role": "sensor"
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "evt_001",
+      "resource": "session",
+      "method": "connected",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "client": {
+        "id": "client_b912",
+        "name": "camera",
+        "role": "sensor"
+      }
+    }
+  }
+}

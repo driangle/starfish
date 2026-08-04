@@ -1,0 +1,40 @@
+{
+  "description": "Representative non-retryable error response.",
+  "spec": "§20.1, §20.2",
+  "decoded": {
+    "header": {
+      "id": "err_001",
+      "resource": "session",
+      "method": "join",
+      "kind": "response",
+      "replyTo": "msg_001"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "session.not_found",
+        "resource": "session",
+        "message": "Session does not exist.",
+        "retry": false
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "err_001",
+      "resource": "session",
+      "method": "join",
+      "kind": "response",
+      "replyTo": "msg_001"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "session.not_found",
+        "resource": "session",
+        "message": "Session does not exist.",
+        "retry": false
+      }
+    }
+  }
+}

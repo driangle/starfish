@@ -1,0 +1,36 @@
+{
+  "description": "Presence update broadcast to session; gains `from`.",
+  "spec": "§11.2",
+  "decoded": {
+    "header": {
+      "id": "evt_050",
+      "resource": "presence",
+      "method": "updated",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3"
+    },
+    "payload": {
+      "role": "dancer",
+      "color": "red",
+      "x": 0.4,
+      "y": 0.8
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "evt_050",
+      "resource": "presence",
+      "method": "updated",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3"
+    },
+    "payload": {
+      "role": "dancer",
+      "color": "red",
+      "x": 0.4,
+      "y": 0.8
+    }
+  }
+}

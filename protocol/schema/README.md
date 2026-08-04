@@ -17,6 +17,10 @@ envelope, delivery options, resource/method vocabulary, and error codes.
 `envelope.schema.json` is the entry point — validate whole frames against
 `https://starfish.dev/schema/envelope.schema.json`.
 
+[`vectors/`](vectors/) holds the language-neutral conformance-vector corpus — one
+canonical `{ decoded, encoded }` frame per message type, the golden reference the
+per-SDK round-trip tests check against. See [`vectors/README.md`](vectors/README.md).
+
 ## Design notes
 
 - **Version is pinned.** `header.v`, when present, MUST be `1`. It is required in
@@ -36,12 +40,24 @@ envelope, delivery options, resource/method vocabulary, and error codes.
 
 `samples/valid/` holds real frames (one per representative message type) that
 MUST validate; `samples/invalid/` holds frames that MUST be rejected. The harness
-checks both:
+checks both, plus the `decoded` and `encoded` form of every conformance vector in
+[`vectors/`](vectors/):
 
 ```bash
 npm install     # one-time, pulls ajv
 npm run validate
 ```
 
-It exits non-zero if any sample fails its expectation. Add a frame to the
-appropriate `samples/` subdirectory to extend coverage.
+It exits non-zero if any sample or vector fails its expectation. Add a frame to
+the appropriate `samples/` subdirectory, or a vector via `vectors/_build.mjs`, to
+extend coverage.
+
+## Error-code completeness
+
+`check-error-codes.mjs` (`npm run check:error-codes`, or `make check-error-codes`)
+asserts that every SDK maintaining an exhaustive `ServerErrorCode` enumeration
+(TypeScript, Python, Swift) enumerates exactly the canonical set in
+`error.schema.json` — no missing and no stray codes. Go's few convenience
+constants are checked as a subset only, and the JVM SDK (which models the server
+code as an open `String`) is exempt. This guards against an SDK's error enum
+drifting from the normative set.

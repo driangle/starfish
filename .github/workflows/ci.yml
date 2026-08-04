@@ -24,6 +24,7 @@ jobs:
       adapter-threejs: ${{ steps.filter.outputs.adapter-threejs }}
       integration: ${{ steps.filter.outputs.integration }}
       integration-run: ${{ steps.filter.outputs.integration-run }}
+      conformance: ${{ steps.filter.outputs.conformance }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +61,14 @@ jobs:
               - 'tests/integration/**'
               - 'scripts/run-integration-tests.sh'
               - 'scripts/run-sdk-integration-tests.sh'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+            # Conformance round-trip + error-code completeness: any SDK's
+            # serialization/error enum, the shared vectors, or the normative
+            # schema can affect the cross-SDK wire contract.
+            conformance:
+              - 'sdks/**'
+              - 'protocol/schema/**'
               - 'Makefile'
               - '.github/workflows/ci.yml'
 
@@ -217,6 +226,54 @@ jobs:
           cache-dependency-path: tests/integration/package-lock.json
 
       - run: make lint-integration check-integration
+
+  # Protocol conformance guards: (1) the JSON Schema validates its sample frames
+  # and the vector corpus; (2) every SDK encodes/decodes the shared vectors
+  # (protocol/schema/vectors/) and must reproduce the canonical wire form; (3)
+  # each SDK's ServerErrorCode enum matches the schema's canonical set. Linux SDKs
+  # here; Swift (Apple-only) runs in conformance-swift below.
+  conformance:
+    needs: changes
+    if: needs.changes.outputs.conformance == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sdks/typescript/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: sdks/golang/go.sum
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: sdks/python/pyproject.toml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - run: make check-protocol-schema check-conformance-typescript check-conformance-golang check-conformance-python check-conformance-jvm check-error-codes
+
+  # Swift conformance. Split out because the Swift SDK is Apple-only and must run
+  # on macOS, where Swift ships with Xcode — no toolchain-setup step is needed.
+  conformance-swift:
+    needs: changes
+    if: needs.changes.outputs.conformance == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: make check-conformance-swift
 
   # Full integration matrix: every test suite against every server implementation.
   # Each make target self-manages the server lifecycle (build, start, wait, teardown)

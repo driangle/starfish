@@ -1,0 +1,30 @@
+{
+  "description": "Clock-sync response carrying the server time.",
+  "spec": "§22",
+  "decoded": {
+    "header": {
+      "id": "clock_002",
+      "resource": "clock",
+      "method": "sync",
+      "kind": "response",
+      "replyTo": "clock_001"
+    },
+    "payload": {
+      "status": "ok",
+      "serverTime": 1783440000010
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "clock_002",
+      "resource": "clock",
+      "method": "sync",
+      "kind": "response",
+      "replyTo": "clock_001"
+    },
+    "payload": {
+      "status": "ok",
+      "serverTime": 1783440000010
+    }
+  }
+}

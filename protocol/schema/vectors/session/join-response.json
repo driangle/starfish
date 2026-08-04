@@ -1,0 +1,80 @@
+{
+  "description": "Join response with the client roster and the join snapshot manifest.",
+  "spec": "§6.2, §6.5",
+  "decoded": {
+    "header": {
+      "id": "msg_011",
+      "resource": "session",
+      "method": "join",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_010"
+    },
+    "payload": {
+      "status": "ok",
+      "clientId": "client_a7f3",
+      "clients": [
+        {
+          "id": "client_b912",
+          "name": "camera",
+          "role": "sensor"
+        },
+        {
+          "id": "client_a7f3",
+          "name": "dancer-1",
+          "role": "performer"
+        }
+      ],
+      "snapshot": {
+        "data": [
+          {
+            "key": "score",
+            "version": 3
+          },
+          {
+            "key": "scene",
+            "version": 1
+          }
+        ]
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_011",
+      "resource": "session",
+      "method": "join",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_010"
+    },
+    "payload": {
+      "status": "ok",
+      "clientId": "client_a7f3",
+      "clients": [
+        {
+          "id": "client_b912",
+          "name": "camera",
+          "role": "sensor"
+        },
+        {
+          "id": "client_a7f3",
+          "name": "dancer-1",
+          "role": "performer"
+        }
+      ],
+      "snapshot": {
+        "data": [
+          {
+            "key": "score",
+            "version": 3
+          },
+          {
+            "key": "scene",
+            "version": 1
+          }
+        ]
+      }
+    }
+  }
+}

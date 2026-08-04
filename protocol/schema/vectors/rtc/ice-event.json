@@ -1,0 +1,40 @@
+{
+  "description": "ICE candidate relayed to the peer.",
+  "spec": "§14.4",
+  "decoded": {
+    "header": {
+      "id": "rtc_004",
+      "resource": "rtc",
+      "method": "ice",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "to": "client_b912"
+    },
+    "payload": {
+      "candidate": {
+        "candidate": "candidate:...",
+        "sdpMid": "0",
+        "sdpMLineIndex": 0
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "rtc_004",
+      "resource": "rtc",
+      "method": "ice",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "to": "client_b912"
+    },
+    "payload": {
+      "candidate": {
+        "candidate": "candidate:...",
+        "sdpMid": "0",
+        "sdpMLineIndex": 0
+      }
+    }
+  }
+}

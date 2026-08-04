@@ -1,0 +1,54 @@
+{
+  "description": "Server welcome. Pins the negotiated version:1 and the core handshake fields a client must decode (guards 76505).",
+  "spec": "§3.1",
+  "decoded": {
+    "header": {
+      "v": 1,
+      "id": "msg_002",
+      "resource": "client",
+      "method": "welcome",
+      "kind": "response",
+      "replyTo": "msg_001",
+      "ts": 1783440000010
+    },
+    "payload": {
+      "status": "ok",
+      "version": 1,
+      "clientId": "client_a7f3",
+      "project": "studio-42",
+      "resumeToken": "rt_8f2a1b3c4d5e",
+      "resumeTimeout": 30000,
+      "serverTime": 1783440000010,
+      "heartbeatInterval": 15000,
+      "sessionRequired": true,
+      "auth": {
+        "required": false
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "v": 1,
+      "id": "msg_002",
+      "resource": "client",
+      "method": "welcome",
+      "kind": "response",
+      "replyTo": "msg_001",
+      "ts": 1783440000010
+    },
+    "payload": {
+      "status": "ok",
+      "version": 1,
+      "clientId": "client_a7f3",
+      "project": "studio-42",
+      "resumeToken": "rt_8f2a1b3c4d5e",
+      "resumeTimeout": 30000,
+      "serverTime": 1783440000010,
+      "heartbeatInterval": 15000,
+      "sessionRequired": true,
+      "auth": {
+        "required": false
+      }
+    }
+  }
+}

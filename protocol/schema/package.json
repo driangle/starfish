@@ -5,7 +5,8 @@
   "description": "Normative JSON Schema for the Starfish wire protocol, plus a sample-frame validation harness.",
   "type": "module",
   "scripts": {
-    "validate": "node validate.mjs"
+    "validate": "node validate.mjs",
+    "check:error-codes": "node check-error-codes.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1"

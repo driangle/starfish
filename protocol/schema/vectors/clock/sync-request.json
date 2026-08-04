@@ -1,0 +1,22 @@
+{
+  "description": "Clock-sync request stamped with the client send time.",
+  "spec": "§22",
+  "decoded": {
+    "header": {
+      "id": "clock_001",
+      "resource": "clock",
+      "method": "sync",
+      "kind": "request",
+      "ts": 1783440000000
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "clock_001",
+      "resource": "clock",
+      "method": "sync",
+      "kind": "request",
+      "ts": 1783440000000
+    }
+  }
+}

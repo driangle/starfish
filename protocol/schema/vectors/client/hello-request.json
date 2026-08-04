@@ -1,0 +1,56 @@
+{
+  "description": "Client hello. Carries v:1 and versions:[1] (guards 76505). The wire form MUST NOT contain a local-only `transport` field (guards 76501) — deep-equal fails if an SDK leaks one.",
+  "spec": "§3.1, §3.2",
+  "decoded": {
+    "header": {
+      "v": 1,
+      "id": "msg_001",
+      "resource": "client",
+      "method": "hello",
+      "kind": "request",
+      "ts": 1783440000000
+    },
+    "payload": {
+      "versions": [
+        1
+      ],
+      "client": {
+        "name": "dancer-1",
+        "role": "performer",
+        "meta": {}
+      },
+      "capabilities": {
+        "rtc": false
+      },
+      "auth": {
+        "type": "none"
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "v": 1,
+      "id": "msg_001",
+      "resource": "client",
+      "method": "hello",
+      "kind": "request",
+      "ts": 1783440000000
+    },
+    "payload": {
+      "versions": [
+        1
+      ],
+      "client": {
+        "name": "dancer-1",
+        "role": "performer",
+        "meta": {}
+      },
+      "capabilities": {
+        "rtc": false
+      },
+      "auth": {
+        "type": "none"
+      }
+    }
+  }
+}

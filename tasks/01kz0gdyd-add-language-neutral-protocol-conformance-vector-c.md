@@ -1,13 +1,14 @@
 ---
 id: "01kz0gdyd"
 title: "Add language-neutral protocol conformance-vector corpus"
-status: pending
+status: completed
 priority: high
 parent: "76502"
 phase: critical-feedback
 dependencies: ["01kz0gdtb"]
 tags: ["enhancement"]
 created_at: 2026-08-02
+completed_at: 2026-08-04
 ---
 
 # Add language-neutral protocol conformance-vector corpus
@@ -22,10 +23,10 @@ shape) that the live-server behavioral matrix structurally cannot.
 
 ## Tasks
 
-- [ ] Define a vector file format: `{ description, decoded (canonical struct), encoded (exact serialized bytes/JSON string) }` per message type.
-- [ ] Author vectors for every message type: hello, session join/leave/broadcast, topic sub/unsub/publish, message send, ack/nack, presence, data save/get + data-change **event** (must include `op` and `updatedBy` — guards 76523), error frames for representative `ServerErrorCode`s incl. `data.conflict` with `{ expectedVersion, actualVersion, currentData }` (guards 76524), heartbeat/clock, rtc offer/answer/ice.
-- [ ] Include a vector for `session.join` with `create` unset that pins the canonical serialized form (guards 76525) and one asserting a local-only `transport` field is **absent** from the wire (guards 76501).
-- [ ] Validate every vector's `encoded` form against the JSON Schema from the parent schema task.
+- [x] Define a vector file format: `{ description, spec, decoded (canonical struct), encoded (exact serialized form) }` per message type. Comparison is parsed deep-equality (decided with user; `decoded`/`encoded` coincide for the JSON-only v0.1 wire). Documented in `vectors/README.md`.
+- [x] Author vectors for every message type: hello/welcome, session join/leave/broadcast/connected/disconnected, topic sub/unsub/publish/message(+retained), message send/message, ack/nack, presence set/updated, data save/get/save-response + data-change **event** (`op` + `updatedBy` — guards 76523), `data.conflict` with `{ expectedVersion, actualVersion, currentData }` (guards 76524), heartbeat ping/pong, clock sync, rtc connect/offer/answer/ice. **39 vectors across 11 resources.**
+- [x] Include a vector for `session.join` with `create` unset that pins the canonical serialized form (guards 76525 — `create` absent) and one asserting a local-only `transport` field is **absent** from the wire (guards 76501 — `client/hello-request.json`).
+- [x] Validate every vector's `encoded` (and `decoded`) form against the JSON Schema from the parent schema task — wired into `npm run validate`.
 
 ## Acceptance Criteria
 

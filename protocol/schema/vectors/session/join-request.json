@@ -1,0 +1,40 @@
+{
+  "description": "Join an existing/new session with create:true explicitly set.",
+  "spec": "§6.2",
+  "decoded": {
+    "header": {
+      "id": "msg_010",
+      "resource": "session",
+      "method": "join",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "create": true,
+      "name": "dancer-1",
+      "role": "performer",
+      "meta": {},
+      "snapshot": {
+        "data": "manifest"
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_010",
+      "resource": "session",
+      "method": "join",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "create": true,
+      "name": "dancer-1",
+      "role": "performer",
+      "meta": {},
+      "snapshot": {
+        "data": "manifest"
+      }
+    }
+  }
+}

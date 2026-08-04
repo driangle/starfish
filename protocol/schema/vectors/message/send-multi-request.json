@@ -1,0 +1,36 @@
+{
+  "description": "Direct message addressed to multiple clients — exercises the `to: string[]` union branch (§4.6) and each SDK's custom target (de)serialization (Go Target, Swift FrameTarget, JVM FrameTargetSerializer).",
+  "spec": "§9.1, §4.6",
+  "decoded": {
+    "header": {
+      "id": "msg_031",
+      "resource": "message",
+      "method": "send",
+      "kind": "request",
+      "session": "show-abc",
+      "to": [
+        "client_b912",
+        "client_c3a1"
+      ]
+    },
+    "payload": {
+      "text": "places in 5"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_031",
+      "resource": "message",
+      "method": "send",
+      "kind": "request",
+      "session": "show-abc",
+      "to": [
+        "client_b912",
+        "client_c3a1"
+      ]
+    },
+    "payload": {
+      "text": "places in 5"
+    }
+  }
+}

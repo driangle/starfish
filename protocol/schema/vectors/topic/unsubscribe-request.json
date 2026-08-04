@@ -1,0 +1,24 @@
+{
+  "description": "Unsubscribe from a topic.",
+  "spec": "§8.2",
+  "decoded": {
+    "header": {
+      "id": "msg_024",
+      "resource": "topic",
+      "method": "unsubscribe",
+      "kind": "request",
+      "session": "show-abc",
+      "topic": "lights"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_024",
+      "resource": "topic",
+      "method": "unsubscribe",
+      "kind": "request",
+      "session": "show-abc",
+      "topic": "lights"
+    }
+  }
+}

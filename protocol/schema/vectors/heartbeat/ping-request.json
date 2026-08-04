@@ -1,0 +1,22 @@
+{
+  "description": "Application-level heartbeat ping. No payload.",
+  "spec": "§21",
+  "decoded": {
+    "header": {
+      "id": "ping_001",
+      "resource": "heartbeat",
+      "method": "ping",
+      "kind": "request",
+      "ts": 1783440000000
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "ping_001",
+      "resource": "heartbeat",
+      "method": "ping",
+      "kind": "request",
+      "ts": 1783440000000
+    }
+  }
+}

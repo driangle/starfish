@@ -1,0 +1,34 @@
+{
+  "description": "Delivered retained value on subscribe; marked retained:true so a receiver can distinguish current-state from a live publish.",
+  "spec": "§8.4",
+  "decoded": {
+    "header": {
+      "id": "msg_023",
+      "resource": "topic",
+      "method": "message",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "topic": "lights",
+      "retained": true
+    },
+    "payload": {
+      "cue": "blackout"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_023",
+      "resource": "topic",
+      "method": "message",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "topic": "lights",
+      "retained": true
+    },
+    "payload": {
+      "cue": "blackout"
+    }
+  }
+}

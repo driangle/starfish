@@ -1,0 +1,34 @@
+{
+  "description": "Full-replace presence set.",
+  "spec": "§11.1",
+  "decoded": {
+    "header": {
+      "id": "msg_050",
+      "resource": "presence",
+      "method": "set",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "role": "dancer",
+      "color": "red",
+      "x": 0.4,
+      "y": 0.8
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_050",
+      "resource": "presence",
+      "method": "set",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "role": "dancer",
+      "color": "red",
+      "x": 0.4,
+      "y": 0.8
+    }
+  }
+}

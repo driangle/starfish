@@ -1,0 +1,22 @@
+{
+  "description": "Leave a session. No payload.",
+  "spec": "§6.3",
+  "decoded": {
+    "header": {
+      "id": "msg_012",
+      "resource": "session",
+      "method": "leave",
+      "kind": "request",
+      "session": "show-abc"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_012",
+      "resource": "session",
+      "method": "leave",
+      "kind": "request",
+      "session": "show-abc"
+    }
+  }
+}

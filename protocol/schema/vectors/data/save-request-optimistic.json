@@ -1,0 +1,36 @@
+{
+  "description": "Optimistic-concurrency save with expectedVersion.",
+  "spec": "§12.2",
+  "decoded": {
+    "header": {
+      "id": "msg_061",
+      "resource": "data",
+      "method": "save",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "data": 12,
+      "expectedVersion": 2
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_061",
+      "resource": "data",
+      "method": "save",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "data": 12,
+      "expectedVersion": 2
+    }
+  }
+}

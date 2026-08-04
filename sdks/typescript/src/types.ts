@@ -33,6 +33,7 @@ export type ServerErrorCode =
   | "rtc.failed"
   | "data.invalid_op"
   | "data.conflict"
+  | "data.invalid_subscription"
   | "pool.not_found"
   | "pool.not_member"
   | "pool.target_not_found"

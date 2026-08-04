@@ -1,0 +1,30 @@
+{
+  "description": "Direct message to a single client (`to` as a string).",
+  "spec": "§9.1",
+  "decoded": {
+    "header": {
+      "id": "msg_030",
+      "resource": "message",
+      "method": "send",
+      "kind": "request",
+      "session": "show-abc",
+      "to": "client_b912"
+    },
+    "payload": {
+      "text": "places in 5"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_030",
+      "resource": "message",
+      "method": "send",
+      "kind": "request",
+      "session": "show-abc",
+      "to": "client_b912"
+    },
+    "payload": {
+      "text": "places in 5"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "description": "Delivered broadcast; keeps resource/method and gains `from`. Payload passes through unchanged.",
+  "spec": "§10",
+  "decoded": {
+    "header": {
+      "id": "msg_040",
+      "resource": "session",
+      "method": "broadcast",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3"
+    },
+    "payload": {
+      "cue": "start"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_040",
+      "resource": "session",
+      "method": "broadcast",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3"
+    },
+    "payload": {
+      "cue": "start"
+    }
+  }
+}

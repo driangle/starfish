@@ -1,0 +1,32 @@
+{
+  "description": "Delivered topic message (live publish); gains `from`.",
+  "spec": "§8.3",
+  "decoded": {
+    "header": {
+      "id": "msg_023",
+      "resource": "topic",
+      "method": "message",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "topic": "lights"
+    },
+    "payload": {
+      "cue": "blackout"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_023",
+      "resource": "topic",
+      "method": "message",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "topic": "lights"
+    },
+    "payload": {
+      "cue": "blackout"
+    }
+  }
+}

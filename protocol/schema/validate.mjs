@@ -59,6 +59,40 @@ for (const { name, frame } of listSamples("invalid")) {
   report(rejected, name, rejected ? "" : "unexpectedly validated");
 }
 
+// Conformance vectors: every vector's decoded struct AND encoded wire form must
+// validate against the envelope schema (task 01kz0gdyd acceptance criterion).
+const listVectors = () => {
+  const root = join(here, "vectors");
+  const out = [];
+  const walk = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        walk(join(dir, entry.name), `${prefix}${entry.name}/`);
+      } else if (entry.name.endsWith(".json")) {
+        out.push({ name: `${prefix}${entry.name}`, vector: readJson(join(dir, entry.name)) });
+      }
+    }
+  };
+  walk(root, "");
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+};
+
+console.log("conformance vectors (decoded + encoded must validate):");
+for (const { name, vector } of listVectors()) {
+  for (const form of ["decoded", "encoded"]) {
+    if (!(form in vector)) {
+      report(false, `${name} [${form}]`, "missing form");
+      continue;
+    }
+    const ok = validateFrame(vector[form]);
+    report(
+      ok,
+      `${name} [${form}]`,
+      ok ? "" : ajv.errorsText(validateFrame.errors, { separator: "; " }),
+    );
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} sample(s) did not match expectation.`);
   process.exit(1);

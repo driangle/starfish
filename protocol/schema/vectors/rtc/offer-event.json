@@ -1,0 +1,32 @@
+{
+  "description": "SDP offer relayed to the target peer.",
+  "spec": "§14.2",
+  "decoded": {
+    "header": {
+      "id": "rtc_002",
+      "resource": "rtc",
+      "method": "offer",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "to": "client_b912"
+    },
+    "payload": {
+      "sdp": "v=0..."
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "rtc_002",
+      "resource": "rtc",
+      "method": "offer",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_a7f3",
+      "to": "client_b912"
+    },
+    "payload": {
+      "sdp": "v=0..."
+    }
+  }
+}

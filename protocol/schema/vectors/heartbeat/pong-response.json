@@ -1,0 +1,30 @@
+{
+  "description": "Heartbeat pong.",
+  "spec": "§21",
+  "decoded": {
+    "header": {
+      "id": "pong_001",
+      "resource": "heartbeat",
+      "method": "pong",
+      "kind": "response",
+      "replyTo": "ping_001",
+      "ts": 1783440000010
+    },
+    "payload": {
+      "status": "ok"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "pong_001",
+      "resource": "heartbeat",
+      "method": "pong",
+      "kind": "response",
+      "replyTo": "ping_001",
+      "ts": 1783440000010
+    },
+    "payload": {
+      "status": "ok"
+    }
+  }
+}

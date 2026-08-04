@@ -1,0 +1,30 @@
+{
+  "description": "A peer left or disconnected from the session.",
+  "spec": "§6.4",
+  "decoded": {
+    "header": {
+      "id": "evt_002",
+      "resource": "session",
+      "method": "disconnected",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "clientId": "client_b912",
+      "reason": "left"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "evt_002",
+      "resource": "session",
+      "method": "disconnected",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "clientId": "client_b912",
+      "reason": "left"
+    }
+  }
+}

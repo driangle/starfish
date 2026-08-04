@@ -1,0 +1,34 @@
+{
+  "description": "Positive acknowledgement of a requireAck frame.",
+  "spec": "§19",
+  "decoded": {
+    "header": {
+      "id": "ack_090",
+      "resource": "ack",
+      "method": "ack",
+      "kind": "response",
+      "replyTo": "msg_090",
+      "session": "show-abc",
+      "from": "client_b912"
+    },
+    "payload": {
+      "status": "ok",
+      "received": true
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "ack_090",
+      "resource": "ack",
+      "method": "ack",
+      "kind": "response",
+      "replyTo": "msg_090",
+      "session": "show-abc",
+      "from": "client_b912"
+    },
+    "payload": {
+      "status": "ok",
+      "received": true
+    }
+  }
+}

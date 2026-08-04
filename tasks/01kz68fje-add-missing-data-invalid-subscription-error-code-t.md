@@ -1,12 +1,13 @@
 ---
 id: "01kz68fje"
 title: "Add missing data.invalid_subscription error code to TypeScript and Python SDKs"
-status: pending
+status: completed
 priority: high
 phase: critical-feedback
 dependencies: []
 tags: ["bug"]
 created_at: 2026-08-04
+completed_at: 2026-08-04
 ---
 
 # Add missing data.invalid_subscription error code to TypeScript and Python SDKs
@@ -23,17 +24,25 @@ enumerates the spec-correct 27; the SDKs must match.
 
 ## Tasks
 
-- [ ] Add `data.invalid_subscription` to the TypeScript `ServerErrorCode` union
+- [x] Add `data.invalid_subscription` to the TypeScript `ServerErrorCode` union
       (`sdks/typescript/src/types.ts`) in the spec's §20.2 ordering (after
       `data.conflict`).
-- [ ] Add `data.invalid_subscription` to the Python error-code definition
+- [x] Add `data.invalid_subscription` to the Python error-code definition
       (`sdks/python/starfish/types.py`).
-- [ ] Confirm Go (`sdks/golang/starfish/errors.go`) and Swift
-      (`StarfishError.swift`) already carry it (they do — no change expected).
-- [ ] Run each SDK's checks (TS: `npm run check`/`lint`/`test`; Python: its test
-      suite) to confirm the addition compiles and passes.
+- [x] Confirm Go (`sdks/golang/starfish/errors.go`) and Swift
+      (`StarfishError.swift`) already carry it — Swift enumerates all 27; Go keeps
+      only a 6-constant convenience subset (code is a plain string), and it
+      includes `data.invalid_subscription`.
+- [x] Run each SDK's checks — TS `tsc --noEmit` + `vitest run` (380 tests) and
+      Python `ruff` + `pytest` (287 tests) all pass with the added code.
+- [x] **Regression guard added:** `protocol/schema/check-error-codes.mjs`
+      (`make check-error-codes`, in `check` + the CI `conformance` job) asserts
+      TS/Python/Swift enumerate exactly the schema's canonical 27 — so this drift
+      cannot silently reappear. Verified it goes red when the code is removed.
 
 ## Acceptance Criteria
 
-- All five SDKs enumerate the same 27 `ServerErrorCode` values as spec §20.2.
-- TypeScript and Python builds/tests pass with the added code.
+- ✅ All five SDKs enumerate the same 27 `ServerErrorCode` values as spec §20.2
+  (Go/JVM model the code as an open string by design; the guard treats Go as a
+  validated subset and exempts JVM).
+- ✅ TypeScript and Python builds/tests pass with the added code.

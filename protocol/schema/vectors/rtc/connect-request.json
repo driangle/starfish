@@ -1,0 +1,38 @@
+{
+  "description": "Request a peer connection, naming the data channels.",
+  "spec": "§14.1",
+  "decoded": {
+    "header": {
+      "id": "rtc_001",
+      "resource": "rtc",
+      "method": "connect",
+      "kind": "request",
+      "session": "show-abc",
+      "to": "client_b912"
+    },
+    "payload": {
+      "channels": [
+        "control",
+        "stream",
+        "state"
+      ]
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "rtc_001",
+      "resource": "rtc",
+      "method": "connect",
+      "kind": "request",
+      "session": "show-abc",
+      "to": "client_b912"
+    },
+    "payload": {
+      "channels": [
+        "control",
+        "stream",
+        "state"
+      ]
+    }
+  }
+}

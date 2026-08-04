@@ -1,0 +1,32 @@
+{
+  "description": "SDP answer relayed back to the offerer.",
+  "spec": "§14.3",
+  "decoded": {
+    "header": {
+      "id": "rtc_003",
+      "resource": "rtc",
+      "method": "answer",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_b912",
+      "to": "client_a7f3"
+    },
+    "payload": {
+      "sdp": "v=0..."
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "rtc_003",
+      "resource": "rtc",
+      "method": "answer",
+      "kind": "event",
+      "session": "show-abc",
+      "from": "client_b912",
+      "to": "client_a7f3"
+    },
+    "payload": {
+      "sdp": "v=0..."
+    }
+  }
+}

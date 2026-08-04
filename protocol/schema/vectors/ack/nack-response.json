@@ -1,0 +1,40 @@
+{
+  "description": "Negative acknowledgement carrying a structured error.",
+  "spec": "§19",
+  "decoded": {
+    "header": {
+      "id": "ack_091",
+      "resource": "ack",
+      "method": "nack",
+      "kind": "response",
+      "replyTo": "msg_090"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "topic.not_subscribed",
+        "resource": "topic",
+        "message": "Receiver is not subscribed to topic.",
+        "retry": false
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "ack_091",
+      "resource": "ack",
+      "method": "nack",
+      "kind": "response",
+      "replyTo": "msg_090"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "topic.not_subscribed",
+        "resource": "topic",
+        "message": "Receiver is not subscribed to topic.",
+        "retry": false
+      }
+    }
+  }
+}
