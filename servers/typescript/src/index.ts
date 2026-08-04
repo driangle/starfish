@@ -38,7 +38,7 @@ export {
   poolKey,
 } from "./keys.js";
 
-export { AllowAllAuthenticator } from "./auth.js";
+export { AllowAllAuthenticator, TokenAuthenticator } from "./auth.js";
 export type {
   Authenticator,
   AuthRequest,

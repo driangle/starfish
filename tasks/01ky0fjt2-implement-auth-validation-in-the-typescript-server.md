@@ -2,11 +2,12 @@
 id: "01ky0fjt2"
 phase: mvp
 title: "Implement auth validation in the TypeScript server"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "ts-server"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Implement auth validation in the TypeScript server
@@ -19,14 +20,20 @@ Implement the optional authentication handshake defined in protocol spec
 no-validator servers backwards compatible, and ship a secure-by-default token
 validator.
 
-## Tasks
+> **Note:** The TS server had already grown a richer `Authenticator` seam (matching
+> the just-landed Go/Python servers) since this task was written, so the work
+> followed that architecture rather than the stale `authValidator?` sketch below.
+> `Authenticator` now carries a `required: boolean` flag and its `authenticate`
+> may return `AuthResult | Promise<AuthResult>`. `TokenAuthenticator` (class,
+> cross-SDK-consistent with Go/Python) replaces the proposed `tokenValidator`
+> function.
 
-- [ ] Add `authValidator?: (ctx: AuthContext) => boolean | Promise<boolean>` to `StarfishConfig` in `config.ts`; default unset in `defaultConfig`. `AuthContext = { auth, client: { name, role, meta } }`.
-- [ ] In `handler_connection.ts` make `handleFreshHello`/`handleClientHello` async and validate before `client.authenticated = true` (~line 123): no/`none` auth ⇒ `ERR_AUTH_REQUIRED`; validator false ⇒ `ERR_AUTH_FAILED`; both via `createErrorFrame(..., "client", "welcome")`, client not registered.
-- [ ] Dispatch the hello handler fire-and-forget from `handler.ts:41` (responses are sent via `sendFrame`, so `dispatch` needs no signature change). Leave resume un-challenged.
-- [ ] Add `auth: { required: <validator set> }` to the welcome payload.
-- [ ] Add exported `tokenValidator(expected: string)` using `crypto.timingSafeEqual` (length-guarded).
-- [ ] Tests in `handler_connection.test.ts` / `handler.test.ts`: rejects missing creds, rejects wrong token, accepts correct token, no-validator backwards-compat; unit-test `tokenValidator`.
+- [x] Extend the `Authenticator` seam in `auth.ts`: `required: boolean` (advertised as `auth.required`) and an optionally-async `authenticate(): AuthResult | Promise<AuthResult>`. `AllowAllAuthenticator.required = false`. (`StarfishConfig.authenticator` already existed.)
+- [x] In `handler_connection.ts` validate before `client.authenticated = true`: no/`none` auth ⇒ `ERR_AUTH_REQUIRED`; validator false ⇒ `ERR_AUTH_FAILED`; both via `createErrorFrame(..., "client", "welcome")`, client not registered.
+- [x] Support async authenticators without changing `dispatch`'s signature: the sync path stays synchronous; a returned Promise finishes the handshake fire-and-forget (welcome/rejection via `sendFrame`), a rejected Promise ⇒ `auth.failed`. Resume left un-challenged (extracted to `handler_resume.ts`).
+- [x] Add `auth: { required: <authenticator.required> }` to the welcome payload (`welcome.ts`).
+- [x] Add exported `TokenAuthenticator(expected)` using `crypto.timingSafeEqual` (length-guarded), constant-time (§3.4.5).
+- [x] Tests: `auth.test.ts` unit-tests `TokenAuthenticator`; `handler_connection.test.ts` covers rejects missing creds, rejects `none`, rejects wrong token, accepts correct token, welcome `auth.required` true/false, no-validator backwards-compat, and async-authenticator accept/reject/throw.
 
 ## Acceptance Criteria
 

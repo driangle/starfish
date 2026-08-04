@@ -1,6 +1,6 @@
 import { Handler } from "./handler.js";
 import { IDGenerator } from "./id.js";
-import { defaultConfig } from "./config.js";
+import { defaultConfig, type StarfishConfig } from "./config.js";
 import { Session } from "./session.js";
 import { Pool, type PoolMode } from "./pool.js";
 import { ResumeRegistry } from "./resume.js";
@@ -10,8 +10,8 @@ import type { Client, ClientInfo } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import type { ProjectConfig } from "./project_store.js";
 
-export function createTestHub(): StarfishServer {
-  const config = defaultConfig();
+export function createTestHub(overrides: Partial<StarfishConfig> = {}): StarfishServer {
+  const config = { ...defaultConfig(), ...overrides };
   const idGen = new IDGenerator();
   const clients = new Map<string, Client>();
   const sessions = new Map<string, Session>();

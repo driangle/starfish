@@ -19,6 +19,9 @@ export type WelcomePayload = {
   // Topic capabilities (§3.1): this server caches retained (last-value)
   // messages (§8.4) but advertises no message history (§8.5).
   topics: { retain: boolean; history: null };
+  // Whether this server requires authentication (§3.4.2). Clients treat a
+  // missing `auth` object as `{ required: false }`.
+  auth: { required: boolean };
 };
 
 /** Build and send a `client/welcome` response. The effective Project (§3.5)
@@ -42,6 +45,7 @@ export function sendWelcome(
     heartbeatInterval: hub.config.heartbeatIntervalMs,
     sessionRequired: false,
     topics: { retain: true, history: null },
+    auth: { required: hub.config.authenticator.required },
     ...extra,
   };
 
