@@ -1,13 +1,14 @@
 ---
 id: "01kz1qqaw"
 title: "Integration tests: synchronized scheduled delivery"
-status: pending
+status: completed
 priority: medium
 effort: medium
 phase: mvp
 dependencies: ["76507"]
 tags: ["test", "scheduling", "integration"]
 created_at: 2026-08-02
+completed_at: 2026-08-04
 ---
 
 # Integration tests: synchronized scheduled delivery
@@ -23,15 +24,15 @@ implementation tasks (`01kz1qqa4`/`01kz1qqa8`/`01kz1qqab`,
 
 ## Tasks
 
-- [ ] Two clients sync clocks against the test server, then one publishes a
+- [x] Two clients sync clocks against the test server, then one publishes a
       `topic/publish` (and separately a `broadcast`) with `execAt = now + lead`
-- [ ] Assert both receivers surface the cue at their local `clock.now() ≈ execAt`
+- [x] Assert both receivers surface the cue at their local `clock.now() ≈ execAt`
       and within a bounded skew of each other
-- [ ] Assert the server forwards immediately (delivery timestamp ≪ `execAt`),
+- [x] Assert the server forwards immediately (delivery timestamp ≪ `execAt`),
       confirming receiver-side scheduling — not server buffering
-- [ ] Assert `execAt` in the past surfaces immediately (fire-on-arrival)
-- [ ] Assert an unsynced client surfaces on arrival rather than buffering
-- [ ] Cover at least the reference server + SDK; note any cross-SDK coverage gaps
+- [x] Assert `execAt` in the past surfaces immediately (fire-on-arrival)
+- [x] Assert an unsynced client surfaces on arrival rather than buffering
+- [x] Cover at least the reference server + SDK; note any cross-SDK coverage gaps
 
 ## Acceptance Criteria
 

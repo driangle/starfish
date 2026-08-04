@@ -33,6 +33,9 @@ export interface StarfishHeader {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
   ttl?: number;
+  // Scheduled delivery (§22.3): a server-time (ms) at which the receiver should
+  // surface the frame. The server forwards immediately and preserves it.
+  execAt?: number;
   // Retained (last-value) topic messages (§8.4): `retain` on an outbound
   // topic/publish, `retained` on a replayed topic/message from the server.
   retain?: boolean;

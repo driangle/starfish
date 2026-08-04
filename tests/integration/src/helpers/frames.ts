@@ -76,6 +76,7 @@ export function publishFrame(
     priority?: "low" | "normal" | "high" | "critical";
     ttl?: number;
     retain?: boolean;
+    execAt?: number;
   },
 ): StarfishFrame {
   return {
@@ -86,6 +87,7 @@ export function publishFrame(
       ...(opts?.priority && { priority: opts.priority }),
       ...(opts?.ttl && { ttl: opts.ttl }),
       ...(opts?.retain && { retain: true }),
+      ...(opts?.execAt !== undefined && { execAt: opts.execAt }),
     }),
     payload,
   };
@@ -95,13 +97,14 @@ export function directSendFrame(
   session: string,
   to: string | string[],
   payload: any,
-  opts?: { delivery?: DeliveryOptions },
+  opts?: { delivery?: DeliveryOptions; execAt?: number },
 ): StarfishFrame {
   return {
     header: request("send", "message", "send", {
       session,
       to,
       ...(opts?.delivery && { delivery: opts.delivery }),
+      ...(opts?.execAt !== undefined && { execAt: opts.execAt }),
     }),
     payload,
   };
@@ -132,12 +135,13 @@ export function nackFrame(
 export function broadcastFrame(
   session: string,
   payload: any,
-  opts?: { includeSelf?: boolean },
+  opts?: { includeSelf?: boolean; execAt?: number },
 ): StarfishFrame {
   return {
     header: request("bcast", "session", "broadcast", {
       session,
       ...(opts?.includeSelf && { delivery: { includeSelf: true } }),
+      ...(opts?.execAt !== undefined && { execAt: opts.execAt }),
     }),
     payload,
   };
