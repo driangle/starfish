@@ -9,7 +9,7 @@ import pytest
 from starfish.connection import Connection
 from starfish.pending import StarfishRequestError
 from starfish.rtc_types import RTCOptions
-from starfish.types import StarfishClientOptions
+from starfish.types import AuthOptions, StarfishClientOptions
 
 
 class FakeWebSocket:
@@ -209,3 +209,129 @@ class TestHandshakeProject:
         with pytest.raises(StarfishRequestError) as exc_info:
             await conn.connect()
         assert exc_info.value.code == "project.forbidden"
+
+
+class AuthFakeWebSocket:
+    """Fake WebSocket mimicking an auth-required server (spec §3.4).
+
+    Rejects a hello whose ``auth`` is missing/``none`` with ``auth.required``
+    and a non-matching token with ``auth.failed``; otherwise welcomes.
+    """
+
+    def __init__(self, expected_token: str) -> None:
+        self.sent: list[dict[str, Any]] = []
+        self._queue: asyncio.Queue[str] = asyncio.Queue()
+        self._expected = expected_token
+        self.closed = False
+
+    async def send(self, data: str) -> None:
+        frame = json.loads(data)
+        self.sent.append(frame)
+        if frame["header"]["method"] != "hello":
+            return
+        reply_to = frame["header"]["id"]
+        auth = frame["payload"].get("auth") or {}
+        if auth.get("type") in (None, "none"):
+            await self._reject(reply_to, "auth.required")
+        elif auth.get("token") != self._expected:
+            await self._reject(reply_to, "auth.failed")
+        else:
+            await self._welcome(reply_to)
+
+    async def _reject(self, reply_to: str, code: str) -> None:
+        await self._emit(
+            reply_to,
+            {"status": "error", "error": {"code": code, "message": code}},
+        )
+
+    async def _welcome(self, reply_to: str) -> None:
+        await self._emit(
+            reply_to,
+            {
+                "status": "ok",
+                "clientId": "client_self",
+                "resumeToken": "rt_1",
+                "heartbeatInterval": 15000,
+                "serverTime": 123,
+                "auth": {"required": True},
+            },
+        )
+
+    async def _emit(self, reply_to: str, payload: dict[str, Any]) -> None:
+        frame = {
+            "header": {
+                "id": "welcome_1",
+                "resource": "client",
+                "method": "welcome",
+                "kind": "response",
+                "replyTo": reply_to,
+            },
+            "payload": payload,
+        }
+        await self._queue.put(json.dumps(frame))
+
+    def __aiter__(self) -> AuthFakeWebSocket:
+        return self
+
+    async def __anext__(self) -> str:
+        return await self._queue.get()
+
+    async def close(self, code: int = 1000, reason: str = "") -> None:
+        self.closed = True
+
+
+@pytest.mark.asyncio
+class TestHandshakeAuth:
+    def _connection(self, ws: AuthFakeWebSocket, auth: AuthOptions | None) -> Connection:
+        opts = StarfishClientOptions(
+            server="ws://localhost:9999",
+            ws_factory=lambda _server: ws,
+            auth=auth,
+        )
+        return Connection(opts)
+
+    async def test_hello_sends_auth_envelope_when_configured(self):
+        ws = AuthFakeWebSocket(expected_token="s3cret")
+        conn = self._connection(ws, AuthOptions(type="token", token="s3cret"))
+        try:
+            await conn.connect()
+            assert hello_payload(ws)["auth"] == {"type": "token", "token": "s3cret"}
+        finally:
+            await conn.disconnect()
+
+    async def test_hello_sends_none_when_unconfigured(self):
+        # Backwards compatibility: no credentials still advertises the scheme.
+        ws = FakeWebSocket()
+        conn = StarfishClientOptions(
+            server="ws://localhost:9999",
+            ws_factory=lambda _server: ws,
+        )
+        connection = Connection(conn)
+        try:
+            await connection.connect()
+            assert hello_payload(ws)["auth"] == {"type": "none"}
+        finally:
+            await connection.disconnect()
+
+    async def test_valid_token_connects(self):
+        ws = AuthFakeWebSocket(expected_token="s3cret")
+        conn = self._connection(ws, AuthOptions(type="token", token="s3cret"))
+        try:
+            await conn.connect()
+            assert conn.client_id == "client_self"
+        finally:
+            await conn.disconnect()
+
+    async def test_missing_token_raises_auth_required(self):
+        ws = AuthFakeWebSocket(expected_token="s3cret")
+        conn = self._connection(ws, None)
+        with pytest.raises(StarfishRequestError) as exc_info:
+            await conn.connect()
+        assert exc_info.value.code == "auth.required"
+
+    async def test_wrong_token_raises_auth_failed(self):
+        ws = AuthFakeWebSocket(expected_token="s3cret")
+        conn = self._connection(ws, AuthOptions(type="token", token="nope"))
+        with pytest.raises(StarfishRequestError) as exc_info:
+            await conn.connect()
+        assert exc_info.value.code == "auth.failed"

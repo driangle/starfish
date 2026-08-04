@@ -2,11 +2,12 @@
 id: "01ky0fjtb"
 phase: mvp
 title: "Support auth credentials in the Python SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "py-sdk"]
 created_at: 2026-07-20
+completed_at: 2026-08-04
 ---
 
 # Support auth credentials in the Python SDK
@@ -19,9 +20,9 @@ and surface `auth.required`/`auth.failed` rejections clearly.
 
 ## Tasks
 
-- [ ] Confirm `auth` is sent in `_do_handshake` (`connection.py:127`) and that `AuthOptions` (`types.py:82`) allows the token (broaden for custom scheme fields if needed).
-- [ ] Verify a welcome-error frame rejects the handshake — the pending resolver (`pending.py:59`) already raises `StarfishRequestError` with `code="auth.failed"`/`"auth.required"`. Add a test asserting the surfaced code.
-- [ ] Test: connect with a valid token to an auth-required server succeeds; connect without a token raises `StarfishRequestError` with `code == "auth.required"`.
+- [x] Confirmed `auth` is sent in `_do_handshake` (`{"type": auth.type, "token": auth.token}` when configured, else `{"type": "none"}`). `AuthOptions(type, token)` already matches the TS SDK's `{ type, token? }` shape — no broadening needed.
+- [x] Verified a welcome-error frame rejects the handshake via `pending.resolve` raising `StarfishRequestError`. Added tests asserting the surfaced `auth.required`/`auth.failed` codes.
+- [x] Tests added in `tests/test_connection_handshake.py` (`TestHandshakeAuth` + `AuthFakeWebSocket`): valid token connects; missing token ⇒ `auth.required`; wrong token ⇒ `auth.failed`; hello sends the auth envelope / `{"type": "none"}` when unconfigured.
 
 ## Acceptance Criteria
 
