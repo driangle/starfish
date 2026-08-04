@@ -18,6 +18,7 @@ public final class StarfishClient: @unchecked Sendable {
     private let _rtc: RTCManager?
     private let _rtcFacade: RTC?
     private let _media: Media?
+    private var scheduledDelivery: ScheduledDelivery!
 
     /// Server time synchronization.
     public let clock: Clock
@@ -70,25 +71,31 @@ public final class StarfishClient: @unchecked Sendable {
         // Public RTC facade; nil mirrors "RTC not enabled" like `media`.
         self._rtcFacade = _rtc.map { RTC(manager: $0) }
 
+        self.scheduledDelivery = ScheduledDelivery(clock: clock) { [weak self] frame in
+            self?.dispatchFrameNow(frame)
+        }
+
         // Route frames delivered over RTC data channels back through the normal
         // dispatch path, and feed server-provided ICE config from the welcome.
-        _rtc?.onFrame = { [weak self] frame in self?.dispatchFrame(frame) }
+        _rtc?.onFrame = { [weak self] frame in self?.scheduledDelivery.handle(frame) }
         connection.onWelcome = { [weak self] welcome in self?.handleWelcome(welcome) }
 
         connection.frames$.subscribe { [weak self] frame in
-            self?.dispatchFrame(frame)
+            self?.scheduledDelivery.handle(frame)
         }
 
         connection.state$.subscribe { [weak self] state in
             if state == .connected {
                 self?.heartbeat.start()
+                self?.clock.resume()
             } else {
                 self?.heartbeat.stop()
+                self?.clock.pause()
             }
         }
     }
 
-    private func dispatchFrame(_ frame: StarfishFrame) {
+    private func dispatchFrameNow(_ frame: StarfishFrame) {
         if frame.header.resource == "rtc" {
             _rtc?.handleSignal(frame)
             return
@@ -156,6 +163,7 @@ public final class StarfishClient: @unchecked Sendable {
     /// Disconnect from the server.
     public func disconnect() {
         heartbeat.stop()
+        scheduledDelivery.clear()
         _presence.clear()
         // RTC connections are always invalidated on WebSocket disconnect.
         _rtc?.closeAll()

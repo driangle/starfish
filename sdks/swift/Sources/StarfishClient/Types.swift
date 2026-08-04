@@ -310,17 +310,22 @@ public struct HeaderOptions: Sendable {
     public var delivery: DeliveryOptions?
     public var priority: Priority?
     public var ttl: Int?
+    /// Server time (milliseconds since epoch) at which receivers should surface
+    /// this message (§22.3).
+    public var execAt: Int?
     public var meta: [String: AnyCodable]?
 
     public init(
         delivery: DeliveryOptions? = nil,
         priority: Priority? = nil,
         ttl: Int? = nil,
+        execAt: Int? = nil,
         meta: [String: AnyCodable]? = nil
     ) {
         self.delivery = delivery
         self.priority = priority
         self.ttl = ttl
+        self.execAt = execAt
         self.meta = meta
     }
 }
@@ -336,6 +341,7 @@ public struct PublishOptions: Sendable {
     public var delivery: DeliveryOptions?
     public var priority: Priority?
     public var ttl: Int?
+    public var execAt: Int?
     public var meta: [String: AnyCodable]?
 
     public init(
@@ -343,12 +349,14 @@ public struct PublishOptions: Sendable {
         delivery: DeliveryOptions? = nil,
         priority: Priority? = nil,
         ttl: Int? = nil,
+        execAt: Int? = nil,
         meta: [String: AnyCodable]? = nil
     ) {
         self.retain = retain
         self.delivery = delivery
         self.priority = priority
         self.ttl = ttl
+        self.execAt = execAt
         self.meta = meta
     }
 }
@@ -761,6 +769,8 @@ public struct StarfishHeader: Sendable, Codable {
     public var delivery: DeliveryOptions?
     public var priority: Priority?
     public var ttl: Int?
+    /// Server time at which a receiver should surface this frame (§22.3).
+    public var execAt: Int?
     public var meta: [String: AnyCodable]?
     /// On an outbound topic/publish, asks the server to cache the message as the
     /// topic's last value and replay it to future subscribers (§8.4).
@@ -776,7 +786,7 @@ public struct StarfishHeader: Sendable, Codable {
         case timestamp = "ts"
         // `transport` is intentionally omitted: it is a local receive-time
         // annotation, never part of the wire envelope (spec §4.9).
-        case session, from, to, topic, replyTo, delivery, priority, ttl, meta
+        case session, from, to, topic, replyTo, delivery, priority, ttl, execAt, meta
         case retain, retained
     }
 
@@ -796,6 +806,7 @@ public struct StarfishHeader: Sendable, Codable {
         delivery: DeliveryOptions? = nil,
         priority: Priority? = nil,
         ttl: Int? = nil,
+        execAt: Int? = nil,
         meta: [String: AnyCodable]? = nil,
         retain: Bool? = nil,
         retained: Bool? = nil
@@ -815,6 +826,7 @@ public struct StarfishHeader: Sendable, Codable {
         self.delivery = delivery
         self.priority = priority
         self.ttl = ttl
+        self.execAt = execAt
         self.meta = meta
         self.retain = retain
         self.retained = retained

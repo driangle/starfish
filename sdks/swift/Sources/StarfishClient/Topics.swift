@@ -86,6 +86,7 @@ public final class Topics: @unchecked Sendable {
                 delivery: options?.delivery,
                 priority: options?.priority,
                 ttl: options?.ttl,
+                execAt: options?.execAt,
                 meta: options?.meta,
                 retain: retain ? true : nil
             ),

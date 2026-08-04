@@ -119,6 +119,19 @@ final class TopicsTests: XCTestCase {
         XCTAssertNil(pub?.header.retain)
     }
 
+    func testPublishSetsExecAt() async throws {
+        let (mock, topics) = try await makeJoinedTopics()
+
+        try topics.publish(
+            topic: "lights", payload: ["cue": "blackout"],
+            options: PublishOptions(execAt: 1_783_440_002_000)
+        )
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        let pub = mock.sentFrames.first { $0.header.resource == "topic" && $0.header.method == "publish" }
+        XCTAssertEqual(pub?.header.execAt, 1_783_440_002_000)
+    }
+
     func testHandleFramePreservesRetainedFlag() async throws {
         // A replayed retained message keeps header.retained so the app can tell it
         // apart from a live publish (§8.4).

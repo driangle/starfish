@@ -60,6 +60,7 @@ public struct StarfishError: Error, Sendable, CustomStringConvertible {
         case rtcNoPeer = "RTC_NO_PEER"
         case rtcChannelNotOpen = "RTC_CHANNEL_NOT_OPEN"
         case transportUnavailable = "TRANSPORT_UNAVAILABLE"
+        case clockSyncFailed = "CLOCK_SYNC_FAILED"
     }
 }
 

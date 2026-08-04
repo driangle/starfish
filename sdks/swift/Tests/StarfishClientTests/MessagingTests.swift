@@ -32,13 +32,17 @@ final class MessagingTests: XCTestCase {
         _ = try await session.join(session: "room")
         mock.reset()
 
-        try messaging.send(to: .single("peer-1"), payload: AnyCodable("hello"))
+        try messaging.send(
+            to: .single("peer-1"), payload: AnyCodable("hello"),
+            options: HeaderOptions(execAt: 1_783_440_002_000)
+        )
 
         try await Task.sleep(nanoseconds: 50_000_000)
 
         let sendFrame = mock.sentFrames.first { $0.header.resource == "message" && $0.header.method == "send" }
         XCTAssertNotNil(sendFrame)
         XCTAssertEqual(sendFrame?.header.to, .single("peer-1"))
+        XCTAssertEqual(sendFrame?.header.execAt, 1_783_440_002_000)
     }
 
     func testBroadcastCreatesCorrectFrame() async throws {
@@ -69,12 +73,15 @@ final class MessagingTests: XCTestCase {
         _ = try await session.join(session: "room")
         mock.reset()
 
-        try messaging.broadcast(payload: AnyCodable("hey everyone"))
+        try messaging.broadcast(
+            payload: AnyCodable("hey everyone"), options: HeaderOptions(execAt: 1234)
+        )
 
         try await Task.sleep(nanoseconds: 50_000_000)
 
         let bcastFrame = mock.sentFrames.first { $0.header.resource == "session" && $0.header.method == "broadcast" }
         XCTAssertNotNil(bcastFrame)
+        XCTAssertEqual(bcastFrame?.header.execAt, 1234)
     }
 
     func testSendThrowsWithoutSession() async throws {

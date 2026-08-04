@@ -33,6 +33,7 @@ public final class Messaging: @unchecked Sendable {
                 delivery: options?.delivery,
                 priority: options?.priority,
                 ttl: options?.ttl,
+                execAt: options?.execAt,
                 meta: options?.meta
             ),
             payload: payloadObject(payload)
@@ -55,6 +56,7 @@ public final class Messaging: @unchecked Sendable {
                 delivery: options?.delivery,
                 priority: options?.priority,
                 ttl: options?.ttl,
+                execAt: options?.execAt,
                 meta: options?.meta
             ),
             payload: payloadObject(payload)
