@@ -7,7 +7,7 @@ The Starfish protocol specification.
 | Path | Description |
 |------|-------------|
 | [spec/starfish-v0.1.md](spec/starfish-v0.1.md) | Full protocol specification (v0.1, current) |
-| [schema/](schema/) | Machine-readable message schema and conformance vectors (planned — not yet populated) |
+| [schema/](schema/) | Normative machine-readable JSON Schema for the frame envelope, delivery options, vocabulary, and error codes, plus a sample-frame validation harness |
 
 ## Overview
 

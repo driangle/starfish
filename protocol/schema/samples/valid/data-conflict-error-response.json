@@ -1,0 +1,22 @@
+{
+  "header": {
+    "id": "err_014",
+    "resource": "data",
+    "method": "save",
+    "kind": "response",
+    "replyTo": "44"
+  },
+  "payload": {
+    "status": "error",
+    "error": {
+      "code": "data.conflict",
+      "resource": "data",
+      "message": "Version mismatch.",
+      "retry": true,
+      "details": {
+        "currentData": { "score": 7 },
+        "currentVersion": 5
+      }
+    }
+  }
+}

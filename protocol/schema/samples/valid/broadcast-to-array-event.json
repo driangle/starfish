@@ -1,0 +1,14 @@
+{
+  "header": {
+    "id": "srv_88",
+    "resource": "session",
+    "method": "broadcast",
+    "kind": "event",
+    "session": "show-abc",
+    "from": "client_a7f3",
+    "to": ["client_b2e1", "client_c9d4"]
+  },
+  "payload": {
+    "text": "five minutes to places"
+  }
+}

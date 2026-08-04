@@ -1,0 +1,15 @@
+{
+  "header": {
+    "id": "31",
+    "resource": "topic",
+    "method": "publish",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "lights",
+    "execAt": 1754308800000,
+    "priority": "high"
+  },
+  "payload": {
+    "cue": "go"
+  }
+}

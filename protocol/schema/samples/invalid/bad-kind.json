@@ -1,0 +1,9 @@
+{
+  "header": {
+    "id": "1",
+    "resource": "session",
+    "method": "join",
+    "kind": "notify"
+  },
+  "payload": {}
+}

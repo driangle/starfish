@@ -1,0 +1,17 @@
+{
+  "header": {
+    "id": "17",
+    "resource": "topic",
+    "method": "publish",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "lights",
+    "retain": true,
+    "delivery": {
+      "reliability": "latest"
+    }
+  },
+  "payload": {
+    "cue": "blackout"
+  }
+}

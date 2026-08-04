@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starfish.dev/schema/delivery.schema.json",
+  "title": "Delivery",
+  "description": "Per-frame delivery hints, carried in header.delivery (spec §5). All values are hints, not guarantees; implementations honor them best-effort. Defaults (when header.delivery is omitted entirely): reliability=reliable, ordering=ordered, preferTransport=auto, fallback=true.",
+  "type": "object",
+  "properties": {
+    "reliability": {
+      "description": "reliable: message should arrive (connection-scoped, not retransmitted across reconnect, spec §5.3). unreliable: may be dropped. latest: only the newest value matters; intermediate values may be conflated in flight.",
+      "enum": ["reliable", "unreliable", "latest", null]
+    },
+    "ordering": {
+      "description": "ordered: preserve order within lane. unordered: allow faster unordered delivery.",
+      "enum": ["ordered", "unordered", null]
+    },
+    "preferTransport": {
+      "description": "Preferred transport path.",
+      "enum": ["ws", "rtc", "auto", null]
+    },
+    "fallback": {
+      "description": "Use WebSocket if the RTC path fails.",
+      "type": ["boolean", "null"]
+    },
+    "includeSelf": {
+      "description": "Include the sender in broadcast delivery. Default false.",
+      "type": ["boolean", "null"]
+    },
+    "requireAck": {
+      "description": "Receiver must acknowledge (spec §19). End-to-end signal only; does not make delivery reliable across a reconnect.",
+      "type": ["boolean", "null"]
+    }
+  },
+  "additionalProperties": false
+}

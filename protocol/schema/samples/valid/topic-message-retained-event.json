@@ -1,0 +1,15 @@
+{
+  "header": {
+    "id": "msg_023",
+    "resource": "topic",
+    "method": "message",
+    "kind": "event",
+    "session": "show-abc",
+    "from": "client_a7f3",
+    "topic": "lights",
+    "retained": true
+  },
+  "payload": {
+    "cue": "blackout"
+  }
+}

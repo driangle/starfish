@@ -1,0 +1,13 @@
+{
+  "header": {
+    "id": "9",
+    "resource": "topic",
+    "method": "publish",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "counter"
+  },
+  "payload": {
+    "data": 42
+  }
+}

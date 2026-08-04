@@ -1,13 +1,14 @@
 ---
 id: "01kz0gdtb"
 title: "Author normative JSON Schema for the Starfish wire protocol"
-status: pending
+status: completed
 priority: high
 parent: "76502"
 phase: critical-feedback
 dependencies: []
 tags: ["enhancement"]
 created_at: 2026-08-02
+completed_at: 2026-08-04
 ---
 
 # Author normative JSON Schema for the Starfish wire protocol
@@ -21,12 +22,12 @@ schema + conformance vectors, codegen deferred.
 
 ## Tasks
 
-- [ ] Model the `{header, payload}` envelope (§4): required (`id`, `resource`, `method`, `kind`) and optional (`v`, `ts`, `session`, `from`, `to` as `string | string[]`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `meta`) header fields.
-- [ ] Model `DeliveryOptions` (§5) and the `resource`/`method` vocabulary (§4.3).
-- [ ] Model the 26-code `ServerErrorCode` set (§20.2) and the error object shape `{ code, resource, message, retry, details? }` (§20.1).
-- [ ] Pin the envelope version to `v: 1` — closes 76505 (the spec/SDK `v:2` vs `v:1` inconsistency).
-- [ ] Correctly model the loose escape hatches: open `meta`, free-form `payload`, null-omission, and JVM scalar-payload wrapping — so the schema does not falsely reject valid frames.
-- [ ] Add a reference from `protocol/spec/starfish-v0.1.md` and `protocol/README.md` to the schema (the README already claims "message schema definitions" exist).
+- [x] Model the `{header, payload}` envelope (§4): required (`id`, `resource`, `method`, `kind`) and optional (`v`, `ts`, `session`, `from`, `to` as `string | string[]`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `meta`) header fields. Also included `execAt`, `retain`, `retained` (§4.6/§8.4/§22.3), which the task list omitted but the spec defines.
+- [x] Model `DeliveryOptions` (§5) and the `resource`/`method` vocabulary (§4.3). Resource/method kept as open strings with the known values documented as non-enforcing `$defs` (avoids false rejection of `media` and future frames).
+- [x] Model the `ServerErrorCode` set (§20.2) and the error object shape `{ code, resource, message, retry, details? }` (§20.1). Enumerated all **27** codes from §20.2 (task said 26; §20.2 includes `data.invalid_subscription`, which TS/Python SDKs are missing — separate drift).
+- [x] Pin the envelope version to `v: 1` — closes 76505. Schema declares `v` optional with `const: 1`; a `v: 2` frame is rejected (`samples/invalid/version-not-1.json`).
+- [x] Correctly model the loose escape hatches: open `meta`, free-form `payload`, null-omission, and JVM scalar-payload wrapping — so the schema does not falsely reject valid frames. Covered by dedicated valid samples.
+- [x] Add a reference from `protocol/spec/starfish-v0.1.md` and `protocol/README.md` to the schema (the README already claims "message schema definitions" exist).
 
 ## Acceptance Criteria
 

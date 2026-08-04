@@ -1,0 +1,13 @@
+{
+  "header": {
+    "v": 1,
+    "id": "1",
+    "resource": "client",
+    "method": "hello",
+    "kind": "request"
+  },
+  "payload": {
+    "versions": [1],
+    "capabilities": {}
+  }
+}

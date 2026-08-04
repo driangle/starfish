@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starfish.dev/schema/vocabulary.schema.json",
+  "title": "Vocabulary",
+  "description": "The resource/method vocabulary (spec §4.3). resource names the entity; method names the action. Both are modelled as open strings so extension and future frames are not falsely rejected — the known values below are documented references ($defs), not an enforced closed set. The method vocabulary is defined per message type across the spec sections, so it is intentionally not enumerated here.",
+  "type": "object",
+  "properties": {
+    "resource": { "$ref": "#/$defs/resource" },
+    "method": { "$ref": "#/$defs/method" }
+  },
+  "$defs": {
+    "resource": {
+      "description": "The resource being acted on. Open string; must be non-empty.",
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "description": "The action or event name. Open string; must be non-empty.",
+      "type": "string",
+      "minLength": 1
+    },
+    "KnownResource": {
+      "description": "Documented resource names. The eleven from spec §4.3 (client, session, topic, message, presence, data, pool, rtc, heartbeat, clock, ack) plus `media` (spec §18, the media plane). Reference only — not enforced by envelope.schema.json.",
+      "enum": [
+        "client",
+        "session",
+        "topic",
+        "message",
+        "presence",
+        "data",
+        "pool",
+        "rtc",
+        "heartbeat",
+        "clock",
+        "ack",
+        "media"
+      ]
+    },
+    "KnownMethods": {
+      "description": "Documented resource → method pairs observed in the spec. Reference only — not enforced. New methods appear as the protocol grows.",
+      "type": "object",
+      "properties": {
+        "client": { "const": ["hello", "welcome"] },
+        "session": { "const": ["join", "leave", "broadcast", "connected", "disconnected"] },
+        "topic": { "const": ["subscribe", "unsubscribe", "publish", "message", "register", "peers"] },
+        "message": { "const": ["send", "message"] },
+        "presence": { "const": ["set", "updated"] },
+        "data": { "const": ["save", "get", "subscribe", "unsubscribe", "changed"] },
+        "pool": { "const": ["enter", "leave", "claim", "accept", "reject", "propose", "assign", "matched", "member-joined", "member-left", "claim-rejected", "proposal"] },
+        "rtc": { "const": ["offer", "answer", "ice", "connect", "connected", "disconnected"] },
+        "heartbeat": { "const": ["ping", "pong"] },
+        "clock": { "const": ["sync"] },
+        "ack": { "const": ["ack", "nack"] },
+        "media": { "const": ["map"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

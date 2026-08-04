@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://starfish.dev/schema/envelope.schema.json",
+  "title": "StarfishFrame",
+  "description": "The canonical Starfish message envelope (spec §4): a two-level frame with a header object of protocol metadata and an optional payload object of application data. This schema is the normative machine-readable source referenced by protocol/spec/starfish-v0.1.md.",
+  "type": "object",
+  "properties": {
+    "header": { "$ref": "#/$defs/StarfishHeader" },
+    "payload": { "$ref": "#/$defs/Payload" }
+  },
+  "required": ["header"],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "When a response carries payload.status = \"error\", payload.error MUST be a conforming StarfishError (spec §20.1).",
+      "if": {
+        "required": ["payload"],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": ["status"],
+            "properties": { "status": { "const": "error" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": ["error"],
+            "properties": {
+              "error": { "$ref": "https://starfish.dev/schema/error.schema.json" }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "StarfishHeader": {
+      "type": "object",
+      "description": "Protocol metadata. Required: id, resource, method, kind. All other fields are optional and, per the null-omission escape hatch, MAY be serialized as explicit null instead of being omitted.",
+      "properties": {
+        "id": {
+          "description": "Unique message identifier within the sender's connection (spec §4.5). Client-generated for requests; server-assigned for responses/events.",
+          "type": "string",
+          "minLength": 1
+        },
+        "resource": { "$ref": "https://starfish.dev/schema/vocabulary.schema.json#/$defs/resource" },
+        "method": { "$ref": "https://starfish.dev/schema/vocabulary.schema.json#/$defs/method" },
+        "kind": {
+          "description": "Frame direction (spec §4.2). request: client→server, expects a response. response: server→client reply, always carries replyTo. event: notification, no replyTo.",
+          "enum": ["request", "response", "event"]
+        },
+        "v": {
+          "description": "Protocol version. Pinned to 1 (spec §4.4). Required in the hello/welcome handshake, MAY be omitted afterwards. When present it MUST be 1.",
+          "const": 1
+        },
+        "ts": {
+          "description": "Timestamp, milliseconds since epoch.",
+          "type": ["integer", "null"]
+        },
+        "session": {
+          "description": "Session scope for the message.",
+          "type": ["string", "null"]
+        },
+        "from": {
+          "description": "Sender client ID. Set by the server on delivery.",
+          "type": ["string", "null"]
+        },
+        "to": {
+          "description": "Recipient client ID or IDs.",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } },
+            { "type": "null" }
+          ]
+        },
+        "topic": {
+          "description": "Topic name for pub/sub messages.",
+          "type": ["string", "null"]
+        },
+        "replyTo": {
+          "description": "ID of the request this frame responds to. Present on responses.",
+          "type": ["string", "null"]
+        },
+        "delivery": {
+          "oneOf": [
+            { "$ref": "https://starfish.dev/schema/delivery.schema.json" },
+            { "type": "null" }
+          ]
+        },
+        "priority": {
+          "description": "Message priority (spec §5.2). Default \"normal\".",
+          "enum": ["low", "normal", "high", "critical", null]
+        },
+        "ttl": {
+          "description": "Discard if older than this many milliseconds.",
+          "type": ["integer", "null"]
+        },
+        "execAt": {
+          "description": "Server-time (ms since epoch) at which the receiver should surface this message, enabling synchronized timed cues (spec §22.3). Forwarded immediately and preserved on delivery.",
+          "type": ["integer", "null"]
+        },
+        "retain": {
+          "description": "On topic/publish: cache this message as the topic's last value for future subscribers (spec §8.4). Default false.",
+          "type": ["boolean", "null"]
+        },
+        "retained": {
+          "description": "Set by the server on a delivered topic/message to mark it as a replayed retained value rather than a live publish (spec §8.4).",
+          "type": ["boolean", "null"]
+        },
+        "meta": {
+          "description": "Open key-value bag for extensible metadata (spec §4.7). Implementations MUST NOT require any specific keys and MUST ignore unknown keys.",
+          "type": ["object", "null"]
+        }
+      },
+      "required": ["id", "resource", "method", "kind"],
+      "additionalProperties": false
+    },
+    "Payload": {
+      "description": "Application data (spec §4.8). Its shape depends on resource/method and is defined per message type in the spec, so it is intentionally left open here. On the wire it is always an object: SDKs that accept scalar/array application data wrap it (e.g. the JVM SDK emits {\"data\": value}). A null payload is permitted for the retained-clear case (spec §8.4). For responses, payload includes a status field (\"ok\" or \"error\", spec §20).",
+      "type": ["object", "null"]
+    }
+  }
+}

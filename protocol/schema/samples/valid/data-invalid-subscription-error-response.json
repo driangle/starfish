@@ -1,0 +1,18 @@
+{
+  "header": {
+    "id": "err_020",
+    "resource": "data",
+    "method": "subscribe",
+    "kind": "response",
+    "replyTo": "51"
+  },
+  "payload": {
+    "status": "error",
+    "error": {
+      "code": "data.invalid_subscription",
+      "resource": "data",
+      "message": "Subscribe request names neither keys nor prefixes.",
+      "retry": false
+    }
+  }
+}

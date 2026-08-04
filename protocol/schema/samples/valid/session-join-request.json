@@ -1,0 +1,12 @@
+{
+  "header": {
+    "id": "2",
+    "resource": "session",
+    "method": "join",
+    "kind": "request",
+    "session": "show-abc"
+  },
+  "payload": {
+    "name": "show-abc"
+  }
+}

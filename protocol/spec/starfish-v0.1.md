@@ -533,6 +533,13 @@ to that Project.
 Every Starfish frame uses a two-level envelope: a `header` object containing
 protocol metadata, and a `payload` object containing application data.
 
+The normative machine-readable definition of the envelope, delivery options
+([5](#5-delivery-options)), the resource/method vocabulary
+([4.3](#43-resource-and-method)), and the error codes
+([20.2](#202-error-codes)) lives in [`../schema/`](../schema/) as JSON Schema
+(draft 2020-12). Where the prose below and the schema disagree, the schema is
+authoritative for frame structure.
+
 ```typescript
 type StarfishFrame = {
   header: StarfishHeader

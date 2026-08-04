@@ -1,0 +1,10 @@
+{
+  "header": {
+    "id": "hb_5",
+    "resource": "heartbeat",
+    "method": "ping",
+    "kind": "request",
+    "ts": 1754308800000
+  },
+  "payload": {}
+}

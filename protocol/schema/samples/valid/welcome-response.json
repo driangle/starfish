@@ -1,0 +1,15 @@
+{
+  "header": {
+    "v": 1,
+    "id": "srv_1",
+    "resource": "client",
+    "method": "welcome",
+    "kind": "response",
+    "replyTo": "1"
+  },
+  "payload": {
+    "status": "ok",
+    "version": 1,
+    "clientId": "client_a7f3"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "header": {
+    "id": "62",
+    "resource": "topic",
+    "method": "publish",
+    "kind": "request",
+    "session": "show-abc",
+    "topic": "lights",
+    "retain": true
+  },
+  "payload": null
+}
