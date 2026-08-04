@@ -561,6 +561,9 @@ type StarfishHeader = {
   delivery?: Delivery
   priority?: "low" | "normal" | "high" | "critical"
   ttl?: number
+  execAt?: number
+  retain?: boolean
+  retained?: boolean
   meta?: Record<string, unknown>
 }
 ```
@@ -592,7 +595,9 @@ Together, `resource` and `method` identify the operation: `resource` names the
 entity, `method` names the action.
 
 Resources: `client`, `session`, `topic`, `message`, `presence`, `data`, `pool`,
-`rtc`, `heartbeat`, `clock`, `ack`.
+`rtc`, `heartbeat`, `clock`, `ack`. The optional media plane
+([18](#18-media-plane)) adds one more, `media`, on servers that advertise media
+support.
 
 The full vocabulary is defined in each section below.
 
@@ -659,7 +664,8 @@ Applications MUST place custom data inside `payload`, not in `header`.
 
 The following header field names are reserved and MUST NOT be used for
 application data: `v`, `id`, `resource`, `method`, `kind`, `ts`, `session`,
-`from`, `to`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `execAt`, `meta`.
+`from`, `to`, `topic`, `replyTo`, `delivery`, `priority`, `ttl`, `execAt`,
+`retain`, `retained`, `meta`.
 
 ---
 

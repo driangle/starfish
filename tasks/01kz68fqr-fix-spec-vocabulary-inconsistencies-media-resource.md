@@ -1,12 +1,13 @@
 ---
 id: "01kz68fqr"
 title: "Fix spec vocabulary inconsistencies: media resource in section 4.3, retain/retained in 4.9 reserved list"
-status: pending
+status: completed
 priority: medium
 phase: critical-feedback
 dependencies: []
 tags: ["bug"]
 created_at: 2026-08-04
+completed_at: 2026-08-04
 ---
 
 # Fix spec vocabulary inconsistencies: media resource in section 4.3, retain/retained in 4.9 reserved list
@@ -23,18 +24,15 @@ and spec agree.
 
 ## Tasks
 
-- [ ] §4.3 lists the resource vocabulary as `client, session, topic, message,
-      presence, data, pool, rtc, heartbeat, clock, ack` (11) but the media plane
-      (§18, e.g. `media/map` in §18.4) uses `resource: "media"`. Add `media` to
-      the §4.3 list (or explicitly note the media-plane resources are defined in
-      §18).
-- [ ] §4.9's reserved-header-fields list omits `retain` and `retained`, even
-      though §4.6 defines both as header fields and §8.4 relies on them. Add
-      `retain` and `retained` to the §4.9 reserved list (it already includes
-      `execAt`).
-- [ ] Re-scan §4.6/§4.9 against the top-of-§4 `StarfishHeader` TypeScript type —
-      the type omits `execAt`/`retain`/`retained` that §4.6 documents; decide
-      whether to add them to the type for consistency.
+- [x] §4.3 now names `media` as the optional media-plane resource, cross-linked
+      to §18 ("The optional media plane adds one more, `media`, on servers that
+      advertise media support.").
+- [x] §4.9's reserved-header-fields list now includes `retain` and `retained`
+      (alongside the existing `execAt`).
+- [x] Added `execAt`, `retain`, and `retained` to the top-of-§4 `StarfishHeader`
+      TypeScript type so it matches the §4.6 optional-field table. The §4 type,
+      §4.6 table, and §4.9 reserved list are now mutually consistent (4 required +
+      14 optional = 18 header fields across all three).
 
 ## Acceptance Criteria
 
