@@ -80,6 +80,35 @@ func TestValidate(t *testing.T) {
 			args:    common("--in-host", "h", "--transport", "carrier-pigeon"),
 			wantErr: "invalid --transport",
 		},
+		{
+			name: "policy join valid",
+			dir:  In,
+			args: []string{"--server", "ws://x", "--policy", "qm", "--topic", "t", "--in-host", "h"},
+		},
+		{
+			name:    "session and policy mutually exclusive",
+			dir:     In,
+			args:    common("--in-host", "h", "--policy", "qm"),
+			wantErr: "mutually exclusive",
+		},
+		{
+			name:    "neither session nor policy",
+			dir:     In,
+			args:    []string{"--server", "ws://x", "--topic", "t", "--in-host", "h"},
+			wantErr: "one of --session or --policy",
+		},
+		{
+			name:    "create-session with policy rejected",
+			dir:     In,
+			args:    []string{"--server", "ws://x", "--policy", "qm", "--topic", "t", "--in-host", "h", "--create-session"},
+			wantErr: "--create-session applies to --session",
+		},
+		{
+			name:    "empty session rejected",
+			dir:     In,
+			args:    []string{"--server", "ws://x", "--session", "", "--topic", "t", "--in-host", "h"},
+			wantErr: "--session must name a session",
+		},
 	}
 
 	for _, tt := range tests {

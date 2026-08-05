@@ -41,21 +41,41 @@ func TestBuildDelivery(t *testing.T) {
 }
 
 func TestCommonConfigFrom(t *testing.T) {
-	fs, err := BuildFlagSet(nil, []string{
-		"--server", "ws://h:8080/starfish", "--session", "show", "--topic", "notes",
-		"--create-session", "--reliability", "unreliable", "--transport", "ws",
+	t.Run("fixed session", func(t *testing.T) {
+		fs, err := BuildFlagSet(nil, []string{
+			"--server", "ws://h:8080/starfish", "--project", "acme", "--session", "show",
+			"--topic", "notes", "--create-session", "--reliability", "unreliable", "--transport", "ws",
+		})
+		if err != nil {
+			t.Fatalf("build flags: %v", err)
+		}
+		cfg := CommonConfigFrom(fs.Values)
+		want := CommonConfig{
+			Server: "ws://h:8080/starfish", Project: "acme", Session: "show", Topic: "notes",
+			CreateSession: true, Reliability: "unreliable", Transport: "ws",
+		}
+		if cfg != want {
+			t.Fatalf("got %+v want %+v", cfg, want)
+		}
 	})
-	if err != nil {
-		t.Fatalf("build flags: %v", err)
-	}
-	cfg := CommonConfigFrom(fs.Values)
-	want := CommonConfig{
-		Server: "ws://h:8080/starfish", Session: "show", Topic: "notes",
-		CreateSession: true, Reliability: "unreliable", Transport: "ws",
-	}
-	if cfg != want {
-		t.Fatalf("got %+v want %+v", cfg, want)
-	}
+
+	t.Run("policy join", func(t *testing.T) {
+		fs, err := BuildFlagSet(nil, []string{
+			"--server", "ws://h:8080/starfish", "--project", "acme", "--policy", "quickmatch",
+			"--topic", "notes",
+		})
+		if err != nil {
+			t.Fatalf("build flags: %v", err)
+		}
+		cfg := CommonConfigFrom(fs.Values)
+		want := CommonConfig{
+			Server: "ws://h:8080/starfish", Project: "acme", Policy: "quickmatch", Topic: "notes",
+			Reliability: "reliable", Transport: "auto",
+		}
+		if cfg != want {
+			t.Fatalf("got %+v want %+v", cfg, want)
+		}
+	})
 }
 
 func TestIdentity(t *testing.T) {

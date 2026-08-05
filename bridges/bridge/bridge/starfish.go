@@ -2,6 +2,8 @@ package bridge
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/driangle/starfish/sdks/golang/starfish"
 )
@@ -11,7 +13,9 @@ import (
 // and direction). It is protocol-agnostic — every connector shares it.
 type CommonConfig struct {
 	Server        string
-	Session       string
+	Project       string // project to connect under; empty is the default project
+	Session       string // fixed session to join; empty selects the policy path
+	Policy        string // matchmaking policy to join; empty uses the project default
 	Topic         string
 	CreateSession bool
 	Reliability   string // reliable | unreliable | latest
@@ -29,7 +33,9 @@ type CommonConfig struct {
 func CommonConfigFrom(f Flags) CommonConfig {
 	return CommonConfig{
 		Server:        f.String(FlagServer),
+		Project:       f.String(FlagProject),
 		Session:       f.String(FlagSession),
+		Policy:        f.String(FlagPolicy),
 		Topic:         f.String(FlagTopic),
 		CreateSession: f.Bool(FlagCreateSession),
 		Reliability:   f.String(FlagReliability),
@@ -76,18 +82,17 @@ type Bridge struct {
 	unsub  starfish.Unsubscribe
 }
 
-// Connect creates the client, performs the handshake, and joins the session.
+// Connect creates the client, declares the project at the handshake, and lands
+// the bridge in its target session (a fixed --session or a --policy join).
 func Connect(ctx context.Context, cfg CommonConfig) (*Bridge, error) {
 	client := starfish.NewClient(starfish.ClientOptions{
-		Server: cfg.Server,
-		Client: identity(cfg),
+		Server:  cfg.Server,
+		Project: cfg.Project,
+		Client:  identity(cfg),
 	})
-	if err := client.Connect(ctx); err != nil {
-		return nil, err
-	}
-	if _, err := client.Join(ctx, cfg.Session, &starfish.JoinOptions{Create: cfg.CreateSession}); err != nil {
+	if err := land(ctx, client, cfg); err != nil {
 		client.Disconnect()
-		return nil, err
+		return nil, describeConnectError(cfg, err)
 	}
 
 	var pub *starfish.PublishOptions
@@ -95,6 +100,45 @@ func Connect(ctx context.Context, cfg CommonConfig) (*Bridge, error) {
 		pub = &starfish.PublishOptions{Delivery: d}
 	}
 	return &Bridge{client: client, topic: cfg.Topic, pub: pub}, nil
+}
+
+// land brings the client into its target session. The default path is a fixed
+// session (a bridge typically owns a room): connect, then join. When no session
+// is named, the bridge joins via a policy: JoinProject connects declaring the
+// project, enters the named policy (or the project default when empty), waits
+// for the match, and joins the minted session.
+func land(ctx context.Context, client *starfish.Client, cfg CommonConfig) error {
+	if cfg.Session == "" {
+		_, err := client.JoinProject(ctx, cfg.Project, &starfish.JoinProjectOptions{Policy: cfg.Policy})
+		return err
+	}
+	if err := client.Connect(ctx); err != nil {
+		return err
+	}
+	_, err := client.Join(ctx, cfg.Session, &starfish.JoinOptions{Create: cfg.CreateSession})
+	return err
+}
+
+// describeConnectError translates the Project control-plane sentinels into
+// operator-actionable messages while preserving the wrapped cause for errors.Is.
+func describeConnectError(cfg CommonConfig, err error) error {
+	project := cfg.Project
+	if project == "" {
+		project = "default"
+	}
+	switch {
+	case errors.Is(err, starfish.ErrProjectNotFound):
+		return fmt.Errorf("project %q not found: declare it via the control plane, or connect to an implicit project: %w", project, err)
+	case errors.Is(err, starfish.ErrProjectForbidden):
+		return fmt.Errorf("project %q is not permitted for this connection: %w", project, err)
+	case errors.Is(err, starfish.ErrProjectLockdown):
+		return fmt.Errorf("project %q is locked down: --create-session is not allowed; join an existing session or use --policy: %w", project, err)
+	case errors.Is(err, starfish.ErrPoolPolicyNotFound):
+		return fmt.Errorf("policy %q is not declared on project %q: %w", cfg.Policy, project, err)
+	case errors.Is(err, starfish.ErrPoolPolicyRequired):
+		return fmt.Errorf("no --policy value given and project %q declares no default policy: %w", project, err)
+	}
+	return err
 }
 
 // Publish sends a payload to the bridged topic (the in path).

@@ -2,12 +2,13 @@
 id: "01kyvxzp9"
 phase: mvp
 title: "Refactor signal bridge for the Project model"
-status: pending
+status: completed
 priority: medium
 type: feature
 dependencies: ["01kyvh0we", "01kyvy26w"]
 tags: ["bridge", "golang", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-08-05
 ---
 
 # Refactor signal bridge for the Project model
@@ -24,14 +25,14 @@ refactor.
 
 ## Tasks
 
-- [ ] Replace the bridge's `--namespace` CLI flag / config with `--project`.
-- [ ] Update the shared Starfish connection to declare a `project` and consume the
+- [x] Replace the bridge's `--namespace` CLI flag / config with `--project`.
+- [x] Update the shared Starfish connection to declare a `project` and consume the
       Go SDK's Project API.
-- [ ] Decide and implement how a bridge lands in a session: a fixed session name
+- [x] Decide and implement how a bridge lands in a session: a fixed session name
       (typical for a bridge that owns a room) and/or a policy-based join —
       document the chosen default in the bridge README.
-- [ ] Surface the new/renamed errors in bridge logging/handling.
-- [ ] Update bridge config docs and the connector examples.
+- [x] Surface the new/renamed errors in bridge logging/handling.
+- [x] Update bridge config docs and the connector examples.
 
 ## Acceptance Criteria
 

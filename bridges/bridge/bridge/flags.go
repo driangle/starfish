@@ -9,7 +9,9 @@ import (
 // connector-specific logic runs.
 const (
 	FlagServer        = "server"
+	FlagProject       = "project"
 	FlagSession       = "session"
+	FlagPolicy        = "policy"
 	FlagTopic         = "topic"
 	FlagCreateSession = "create-session"
 	FlagReliability   = "reliability"
@@ -20,12 +22,19 @@ const (
 
 // CommonFlags are the flags every invocation accepts, regardless of connector
 // or direction. They are validated the same way as connector flags.
+//
+// A bridge connects under a Project and reaches its target session one of two
+// ways: a fixed --session (the default — a bridge typically owns a room), or a
+// --policy that matchmakes it into a session. Exactly one is required; the
+// mutual-exclusivity rule lives in Validate, not in per-flag Required.
 func CommonFlags() []Flag {
 	return []Flag{
 		{Name: FlagServer, Usage: "starfish server URL (ws://host:port/starfish)", Required: true},
-		{Name: FlagSession, Usage: "session name to join", Required: true},
+		{Name: FlagProject, Usage: "project to connect under (empty uses the default project)"},
+		{Name: FlagSession, Usage: "fixed session name to join (mutually exclusive with --policy)"},
+		{Name: FlagPolicy, Usage: "matchmaking policy to join instead of a fixed session (empty policy name uses the project default)"},
 		{Name: FlagTopic, Usage: "topic to bridge", Required: true},
-		{Name: FlagCreateSession, Usage: "create the session if it does not exist", Bool: true},
+		{Name: FlagCreateSession, Usage: "create the session if it does not exist (applies to --session)", Bool: true},
 		{Name: FlagReliability, Usage: "delivery reliability: reliable|unreliable|latest", Default: "reliable"},
 		{Name: FlagTransport, Usage: "preferred transport: ws|rtc|auto", Default: "auto"},
 		{Name: FlagLogLevel, Usage: "log verbosity: trace|debug|info|warn|error (debug logs each event)", Default: "info"},

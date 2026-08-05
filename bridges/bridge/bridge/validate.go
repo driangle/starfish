@@ -39,7 +39,30 @@ func (fs *FlagSet) Validate(dir Direction) error {
 		}
 	}
 
+	if err := fs.validateSessionPolicy(); err != nil {
+		return err
+	}
 	return fs.validateEnums()
+}
+
+// validateSessionPolicy enforces the session-landing contract: a bridge reaches
+// its session either by a fixed --session (the default — it owns a room) or by a
+// --policy join, and exactly one of the two must be given. --create-session
+// applies only to the fixed-session path.
+func (fs *FlagSet) validateSessionPolicy() error {
+	hasSession := fs.set[FlagSession]
+	hasPolicy := fs.set[FlagPolicy]
+	switch {
+	case hasSession && hasPolicy:
+		return fmt.Errorf("--session and --policy are mutually exclusive: bridge a fixed session or join via a policy, not both")
+	case !hasSession && !hasPolicy:
+		return fmt.Errorf("one of --session or --policy is required: name a fixed session to bridge, or a matchmaking policy to join")
+	case hasSession && fs.Values.String(FlagSession) == "":
+		return fmt.Errorf("--session must name a session")
+	case hasPolicy && fs.set[FlagCreateSession]:
+		return fmt.Errorf("--create-session applies to --session, not --policy (a policy join is always create-or-join)")
+	}
+	return nil
 }
 
 // validateEnums checks the common flags whose values are drawn from a fixed set.

@@ -1,7 +1,7 @@
 // Command starfish-bridge proxies external signal protocols (MIDI, OSC, MQTT,
 // DMX/Art-Net, Serial) in and out of starfish topics.
 //
-//	starfish-bridge <connector> <in|out|both> --server <url> --session <name> --topic <t> [flags]
+//	starfish-bridge <connector> <in|out|both> --server <url> [--project <p>] (--session <name> | --policy <p>) --topic <t> [flags]
 package main
 
 import (

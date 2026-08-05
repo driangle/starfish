@@ -28,7 +28,7 @@ go install github.com/driangle/starfish/bridges/bridge@latest
 ## Usage
 
 ```bash
-starfish-bridge <connector> <in|out|both> --server <url> --session <name> --topic <topic> [connector flags]
+starfish-bridge <connector> <in|out|both> --server <url> [--project <p>] (--session <name> | --policy <p>) --topic <topic> [connector flags]
 ```
 
 The command follows a two-level positional shape — a connector, then a
@@ -44,6 +44,28 @@ starfish-bridge artnet out --server ws://localhost:8080/starfish --session show 
 # Bridge an OSC endpoint both ways
 starfish-bridge osc both --server ws://localhost:8080/starfish --session show --topic control
 ```
+
+## Project and session landing
+
+A bridge connects under a **project** — the isolation scope every session and
+topic resolves within. Pass `--project <name>` to connect under a declared
+project; omit it to use the server's **default project** (the implicit,
+permissive scope). There is no `namespace` flag — the project replaces it.
+
+Within the project, the bridge reaches its target session one of two ways, and
+you give **exactly one**:
+
+- **`--session <name>` (the default, typical path).** A signal bridge usually
+  **owns a room** — it runs on-site next to fixed hardware and belongs to one
+  specific session for a show. Naming the session directly is the norm; add
+  `--create-session` to create-or-join it if it may not exist yet.
+- **`--policy <name>` (matchmaking).** Instead of a fixed session, the bridge
+  enters a **matchmaking policy** declared on the project and is placed into a
+  session the server mints for the match. Use an empty name (`--policy ""`) to
+  use the project's default policy. The policy join is always create-or-join, so
+  `--create-session` does not apply and is rejected alongside `--policy`.
+
+`--session` and `--policy` are mutually exclusive; omitting both is an error.
 
 ## Direction convention
 
@@ -68,13 +90,18 @@ Every connector accepts these, validated before any connector-specific logic run
 | flag                | required | description                                        |
 | ------------------- | -------- | -------------------------------------------------- |
 | `--server`          | yes      | starfish server URL (`ws://host:port/starfish`)    |
-| `--session`         | yes      | session name to join                               |
+| `--project`         | no       | project to connect under (empty uses the default project) |
+| `--session`         | one of\* | fixed session name to join                         |
+| `--policy`          | one of\* | matchmaking policy to join instead of a fixed session (empty name uses the project default) |
 | `--topic`           | yes      | topic to bridge                                    |
-| `--create-session`  | no       | create the session if it does not exist            |
+| `--create-session`  | no       | create the session if it does not exist (applies to `--session`) |
 | `--reliability`     | no       | delivery reliability: `reliable` (default) \| `unreliable` \| `latest` |
 | `--transport`       | no       | preferred transport: `ws` \| `rtc` \| `auto` (default) |
 | `--log-level`       | no       | log verbosity: `trace` \| `debug` \| `info` (default) \| `warn` \| `error` |
 | `--label`           | no       | human-readable source label surfaced in presence      |
+
+\* Exactly one of `--session` or `--policy` is required — see
+[Project and session landing](#project-and-session-landing).
 
 ## Source identification
 
