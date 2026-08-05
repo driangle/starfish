@@ -1,4 +1,9 @@
-import { StarfishError, type StarfishFrame, type PublishOptions } from "./types.js";
+import {
+  StarfishError,
+  type StarfishFrame,
+  type PublishOptions,
+  type SubscribeResult,
+} from "./types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
@@ -28,7 +33,7 @@ export class Topics {
   async subscribe(
     topic: string,
     callback?: (frame: StarfishFrame) => void,
-  ): Promise<StarfishFrame> {
+  ): Promise<SubscribeResult> {
     validateTopicName(topic);
 
     const sessionName = this.requireSession();
@@ -43,7 +48,7 @@ export class Topics {
       },
     };
 
-    const response = await this.connection.sendAndWait(frame);
+    await this.connection.sendAndWait(frame);
     this.subscriptions.add(topic);
 
     if (callback) {
@@ -56,7 +61,7 @@ export class Topics {
       handles.add(unsub);
     }
 
-    return response;
+    return { topic };
   }
 
   async unsubscribe(topic: string): Promise<void> {
@@ -83,7 +88,7 @@ export class Topics {
     }
   }
 
-  publish(topic: string, payload: any, options?: PublishOptions): void {
+  publish(topic: string, payload: unknown, options?: PublishOptions): void {
     validateTopicName(topic);
 
     const sessionName = this.requireSession();
@@ -102,7 +107,9 @@ export class Topics {
         ...(options?.meta && { meta: options.meta }),
         ...(options?.retain && { retain: true }),
       },
-      payload,
+      // The transport treats the payload opaquely (serialize + size-check); the
+      // public input is `unknown`, so narrow to the frame's payload shape here.
+      payload: payload as Record<string, unknown>,
     };
 
     // A retained publish must reach the server so it can cache the value (§8.4);
@@ -122,13 +129,15 @@ export class Topics {
     }
   }
 
-  topic$(topic: string): EventStream<StarfishFrame> {
+  topic$<T = Record<string, unknown>>(topic: string): EventStream<StarfishFrame<T>> {
     let stream = this.topicStreams.get(topic);
     if (!stream) {
       stream = new EventStream<StarfishFrame>();
       this.topicStreams.set(topic, stream);
     }
-    return stream;
+    // Callers opt into the payload type per call; the memoized stream is untyped
+    // internally (a single stream serves every T requested for this topic).
+    return stream as unknown as EventStream<StarfishFrame<T>>;
   }
 
   getTopicPeers(topic: string): string[] {

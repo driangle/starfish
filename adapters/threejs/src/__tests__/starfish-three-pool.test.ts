@@ -35,7 +35,7 @@ describe("StarfishThree pools", () => {
         create: true,
         groupSize: 4,
         mode: "claim",
-        attributes: { level: 5 },
+        meta: { level: 5 },
       });
     });
 
@@ -79,7 +79,7 @@ describe("StarfishThree pools", () => {
 
       expect(mockClient.pool.enter).toHaveBeenCalledWith({
         policy: "duos",
-        attributes: { language: "en" },
+        meta: { language: "en" },
       });
     });
 

@@ -13,12 +13,21 @@ export type StateOp =
   | "counter.add"
   | "delete";
 
+/** Which state store a key lives in: the caller's own or the shared session. */
+export type StateScope = "self" | "session";
+
 export interface SetOptions {
   key: string;
-  scope: "self" | "session";
+  scope: StateScope;
   op: StateOp;
   value?: unknown;
   expectedVersion?: number;
+}
+
+/** Selects a single key to read from the state store (§12). */
+export interface GetOptions {
+  key: string;
+  scope: StateScope;
 }
 
 /**
@@ -31,10 +40,10 @@ export interface StateSubscribeOptions {
   prefixes?: string[];
 }
 
-export interface StateResult {
+export interface StateResult<T = unknown> {
   key: string;
-  scope: "self" | "session";
-  value: unknown;
+  scope: StateScope;
+  value: T;
   version: number;
   /** The operation that produced this change. Only set on state-change events. */
   op?: StateOp;

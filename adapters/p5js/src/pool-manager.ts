@@ -22,10 +22,19 @@ export class PoolManager {
 
   /** Legacy ad-hoc entry: client-named pool + config (implicit / non-lockdown). */
   async join(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
-    const { groupSize = 2, mode = "auto", ...rest } = options;
+    // The adapter names participant metadata `attributes`; the SDK unifies it as
+    // `meta`. Map at the boundary, keeping the SDK payload free of undefined keys.
+    const { groupSize = 2, mode = "auto", attributes, ...rest } = options;
     await this.enter(
       pool,
-      () => this.getClient().pool.enter(pool, { create: true, groupSize, mode, ...rest }),
+      () =>
+        this.getClient().pool.enter(pool, {
+          create: true,
+          groupSize,
+          mode,
+          ...rest,
+          ...(attributes !== undefined && { meta: attributes }),
+        }),
       onMatch,
     );
   }
@@ -38,7 +47,7 @@ export class PoolManager {
   ): Promise<void> {
     await this.enter(
       policy,
-      () => this.getClient().pool.enter({ policy, attributes: options.attributes }),
+      () => this.getClient().pool.enter({ policy, meta: options.attributes }),
       onMatch,
     );
   }

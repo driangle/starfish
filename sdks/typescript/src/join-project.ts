@@ -1,10 +1,10 @@
 import type { StarfishClient } from "./client.js";
-import type { StarfishFrame } from "./types.js";
+import type { JoinResult } from "./types.js";
 import type { PoolMatchedEvent } from "./pool-types.js";
 
 export interface JoinProjectOptions {
   policy?: string;
-  attributes?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
 }
 
 /**
@@ -22,7 +22,7 @@ export async function joinProject(
   client: StarfishClient,
   project: string,
   options?: JoinProjectOptions,
-): Promise<StarfishFrame> {
+): Promise<JoinResult> {
   if (client.connection$.value !== "connected") {
     await client.connect(project);
   }
@@ -33,7 +33,7 @@ export async function joinProject(
       resolve(event);
     });
   });
-  await client.pool.enter({ policy: options?.policy, attributes: options?.attributes });
+  await client.pool.enter({ policy: options?.policy, meta: options?.meta });
   const { session } = await matched;
   return client.join(session);
 }

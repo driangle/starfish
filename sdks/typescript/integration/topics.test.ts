@@ -15,17 +15,15 @@ describe("SDK: topics", () => {
     clients.length = 0;
   });
 
-  it("subscribe() returns topic.subscribed confirmation", async () => {
+  it("subscribe() returns the subscribed topic", async () => {
     const session = uniqueSession();
     const client = track("subscriber");
     await client.connect();
     await client.join(session, { create: true });
 
-    const response = await client.subscribe("lights");
+    const result = await client.subscribe("lights");
 
-    expect(response.header.resource).toBe("topic");
-    expect(response.header.method).toBe("subscribe");
-    expect(response.header.kind).toBe("response");
+    expect(result).toEqual({ topic: "lights" });
   });
 
   it("topic$() receives published messages", async () => {

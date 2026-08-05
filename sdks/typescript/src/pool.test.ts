@@ -36,7 +36,7 @@ describe("Pool", () => {
     expect(pool.members$.value).toEqual([]);
   });
 
-  it("enter() sends pool.enter frame and resolves with response", async () => {
+  it("enter() sends pool.enter frame and resolves with a typed result", async () => {
     const conn = mockConnection();
     const response = enterResponse({ mode: "auto", groupSize: 2 });
     vi.mocked(conn.sendAndWait).mockResolvedValue(response);
@@ -50,7 +50,7 @@ describe("Pool", () => {
         payload: expect.objectContaining({ pool: "lobby", groupSize: 2 }),
       }),
     );
-    expect(result).toBe(response);
+    expect(result).toEqual({ pool: "lobby", members: [] });
   });
 
   it("enter() populates members$ from response in claim-based modes", async () => {
@@ -70,8 +70,8 @@ describe("Pool", () => {
     await pool.enter("lobby", { groupSize: 2, mode: "claim" });
 
     expect(pool.members$.value).toEqual([
-      { id: "alice", attributes: { mood: "calm" } },
-      { id: "bob", attributes: { mood: "wild" } },
+      { id: "alice", meta: { mood: "calm" } },
+      { id: "bob", meta: { mood: "wild" } },
     ]);
   });
 
@@ -84,11 +84,12 @@ describe("Pool", () => {
       groupSize: 3,
       mode: "delegated",
       role: "matchmaker",
-      attributes: { region: "us" },
+      meta: { region: "us" },
       filter: { language: "@self" },
       create: true,
     });
 
+    // The SDK's `meta` is serialized to the pool wire's `attributes` name (§7).
     expect(conn.sendAndWait).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: {
@@ -118,13 +119,14 @@ describe("Pool", () => {
   });
 
   describe("policy-based enter", () => {
-    it("enter({ policy }) sends only policy + attributes, no client pool config", async () => {
+    it("enter({ policy }) sends only policy + meta, no client pool config", async () => {
       const conn = mockConnection();
       vi.mocked(conn.sendAndWait).mockResolvedValue(enterResponse({ pool: "duos", mode: "auto" }));
 
       const pool = new Pool(conn);
-      await pool.enter({ policy: "duos", attributes: { language: "en" } });
+      await pool.enter({ policy: "duos", meta: { language: "en" } });
 
+      // SDK `meta` serializes to the pool wire's `attributes` (§7).
       expect(conn.sendAndWait).toHaveBeenCalledWith(
         expect.objectContaining({
           header: expect.objectContaining({ resource: "pool", method: "enter" }),
@@ -228,7 +230,7 @@ describe("Pool", () => {
     );
   });
 
-  it("assign() sends pool.assign frame and resolves with response", async () => {
+  it("assign() sends pool.assign frame and resolves with a typed result", async () => {
     const conn = mockConnection();
     const response = {
       header: {
@@ -255,7 +257,10 @@ describe("Pool", () => {
         payload: { pool: "lobby", groups: [["alice", "bob"]] },
       }),
     );
-    expect(result).toBe(response);
+    expect(result).toEqual({
+      pool: "lobby",
+      matched: [{ group: ["alice", "bob"], session: "dt-abc" }],
+    });
   });
 
   it("members$ updates on member-joined", async () => {
@@ -272,7 +277,7 @@ describe("Pool", () => {
       }),
     );
 
-    expect(pool.members$.value).toEqual([{ id: "alice", attributes: { mood: "calm" } }]);
+    expect(pool.members$.value).toEqual([{ id: "alice", meta: { mood: "calm" } }]);
   });
 
   it("members$ updates on member-left", async () => {
@@ -316,8 +321,8 @@ describe("Pool", () => {
       pool: "lobby",
       session: "dt-abc",
       peers: [
-        { id: "me", attributes: {} },
-        { id: "alice", attributes: {} },
+        { id: "me", meta: {} },
+        { id: "alice", meta: {} },
       ],
     });
   });
@@ -372,7 +377,7 @@ describe("Pool", () => {
     );
 
     expect(proposals).toHaveLength(1);
-    expect(proposals[0]).toEqual({ pool: "lobby", from: "alice", attributes: { mood: "calm" } });
+    expect(proposals[0]).toEqual({ pool: "lobby", from: "alice", meta: { mood: "calm" } });
   });
 
   it("claimRejected$ emits on claim-rejected event", async () => {

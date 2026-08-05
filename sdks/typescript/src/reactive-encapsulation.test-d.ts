@@ -23,7 +23,7 @@ describe("public reactive views are read-only (H3)", () => {
     expectTypeOf<StarfishClient["clients$"]>().toEqualTypeOf<ReadonlyObservable<ClientInfo[]>>();
     expectTypeOf<StarfishClient["peers$"]>().toEqualTypeOf<ReadonlyObservable<ClientInfo[]>>();
     expectTypeOf<StarfishClient["presence$"]>().toEqualTypeOf<
-      ReadonlyObservable<Map<string, any>>
+      ReadonlyObservable<Map<string, unknown>>
     >();
     expectTypeOf<StarfishClient["rtcPeers$"]>().toEqualTypeOf<ReadonlyObservable<
       RTCPeerInfo[]
@@ -32,7 +32,7 @@ describe("public reactive views are read-only (H3)", () => {
 
   it("Pool.members$, Presence.presence$, and Media.remote$ expose the read-only view", () => {
     expectTypeOf<Pool["members$"]>().toEqualTypeOf<ReadonlyObservable<PoolMember[]>>();
-    expectTypeOf<Presence["presence$"]>().toEqualTypeOf<ReadonlyObservable<Map<string, any>>>();
+    expectTypeOf<Presence["presence$"]>().toEqualTypeOf<ReadonlyObservable<Map<string, unknown>>>();
     expectTypeOf<Media["remote$"]>().toEqualTypeOf<ReadonlyObservable<RemoteStream[]>>();
   });
 });

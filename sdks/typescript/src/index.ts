@@ -1,7 +1,7 @@
 export { StarfishClient } from "./client.js";
 export { StarfishError } from "./types.js";
 
-export type { ServerErrorCode } from "./types.js";
+export type { ServerErrorCode, ClientErrorCode, StarfishErrorCode } from "./types.js";
 
 export type {
   StarfishFrame,
@@ -9,15 +9,20 @@ export type {
   DeliveryOptions,
   HeaderOptions,
   PublishOptions,
+  SubscribeResult,
   StarfishClientOptions,
+  AuthOptions,
   ReconnectOptions,
   ClientIdentity,
   JoinOptions,
+  JoinResult,
   SnapshotStateMode,
   JoinSnapshot,
   JoinSnapshotEntry,
   ClientInfo,
   SetOptions,
+  GetOptions,
+  StateScope,
   StateOp,
   StateResult,
   StateSubscribeOptions,
@@ -49,6 +54,11 @@ export type {
   PoolEnterOptions,
   PoolPolicyEnterOptions,
   PoolMatchedEvent,
+  PoolProposalEvent,
+  PoolClaimRejectedEvent,
+  PoolEnterResult,
+  PoolAssignResult,
+  PoolAssignment,
 } from "./pool-types.js";
 
 export { Observable, EventStream, type ReadonlyObservable, type Unsubscribe } from "./emitter.js";

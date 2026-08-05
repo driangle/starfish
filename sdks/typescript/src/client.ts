@@ -3,6 +3,8 @@ import {
   type StarfishFrame,
   type StarfishClientOptions,
   type JoinOptions,
+  type JoinResult,
+  type SubscribeResult,
   type EventFilter,
   type ClientInfo,
   type ConnectionState,
@@ -86,7 +88,7 @@ export class StarfishClient {
     if (project !== undefined) this.connection.setProject(project); // declares project at handshake (§3.5.1)
     await this.connection.connect();
   }
-  async joinProject(project: string, options?: JoinProjectOptions): Promise<StarfishFrame> {
+  async joinProject(project: string, options?: JoinProjectOptions): Promise<JoinResult> {
     return joinProject(this, project, options);
   }
   async disconnect(): Promise<void> {
@@ -103,7 +105,7 @@ export class StarfishClient {
   get peers$(): ReadonlyObservable<ClientInfo[]> {
     return this._session.peers$;
   }
-  async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
+  async join(session: string, options?: JoinOptions): Promise<JoinResult> {
     return this._session.join(session, options);
   }
   leave(): void {
@@ -115,28 +117,28 @@ export class StarfishClient {
   async subscribe(
     topic: string,
     callback?: (frame: StarfishFrame) => void,
-  ): Promise<StarfishFrame> {
+  ): Promise<SubscribeResult> {
     return this._topics.subscribe(topic, callback);
   }
   async unsubscribe(topic: string): Promise<void> {
     return this._topics.unsubscribe(topic);
   }
-  publish(topic: string, payload: any, options?: PublishOptions): void {
+  publish(topic: string, payload: unknown, options?: PublishOptions): void {
     this._topics.publish(topic, payload, options);
   }
-  topic$(topic: string): EventStream<StarfishFrame> {
-    return this._topics.topic$(topic);
+  topic$<T = Record<string, unknown>>(topic: string): EventStream<StarfishFrame<T>> {
+    return this._topics.topic$<T>(topic);
   }
-  send(to: string | string[], payload: any, options?: HeaderOptions): void {
+  send(to: string | string[], payload: unknown, options?: HeaderOptions): void {
     this._messaging.send(to, payload, options);
   }
   get messages$(): EventStream<StarfishFrame> {
     return this._messaging.messages$;
   }
-  messagesFrom$(peerId: string): EventStream<StarfishFrame> {
-    return this._messaging.messagesFrom$(peerId);
+  messagesFrom$<T = Record<string, unknown>>(peerId: string): EventStream<StarfishFrame<T>> {
+    return this._messaging.messagesFrom$<T>(peerId);
   }
-  broadcast(payload: any, options?: HeaderOptions): void {
+  broadcast(payload: unknown, options?: HeaderOptions): void {
     this._messaging.broadcast(payload, options);
   }
   get presence(): Presence {
@@ -145,7 +147,7 @@ export class StarfishClient {
   get pool(): Pool {
     return this._pool;
   }
-  get presence$(): ReadonlyObservable<Map<string, any>> {
+  get presence$(): ReadonlyObservable<Map<string, unknown>> {
     return this._presence.presence$;
   }
   /**

@@ -22,7 +22,9 @@ export function buildAdHocEnter(poolName: string, options: PoolEnterOptions): En
   const payload: Record<string, unknown> = { pool: poolName, groupSize: options.groupSize };
   if (options.mode !== undefined) payload.mode = options.mode;
   if (options.role !== undefined) payload.role = options.role;
-  if (options.attributes !== undefined) payload.attributes = options.attributes;
+  // The pool plane carries participant metadata as `attributes` on the wire
+  // (spec §7); the SDK exposes it as the unified `meta`.
+  if (options.meta !== undefined) payload.attributes = options.meta;
   if (options.filter !== undefined) payload.filter = options.filter;
   if (options.create !== undefined) payload.create = options.create;
 
@@ -41,7 +43,8 @@ export function buildPolicyEnter(options: PoolPolicyEnterOptions): EnterRequest 
     payload.policy = options.policy;
   }
   if (options.role !== undefined) payload.role = options.role;
-  if (options.attributes !== undefined) payload.attributes = options.attributes;
+  // Wire name is `attributes` in the pool plane (spec §7); SDK exposes `meta`.
+  if (options.meta !== undefined) payload.attributes = options.meta;
 
   // A named policy is the declared pool's name; a default-policy entry has no
   // name yet, so leave currentPool unset until the response resolves it.

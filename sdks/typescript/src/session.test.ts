@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Session } from "./session.js";
 import type { Connection } from "./connection.js";
-import type { StarfishFrame, ClientInfo, JoinSnapshot } from "./types.js";
+import type { StarfishFrame, ClientInfo } from "./types.js";
 import { resetIdCounter } from "./id.js";
 
 function mockConnection(clientId: string = "me"): Connection {
@@ -57,7 +57,7 @@ describe("Session", () => {
       payload: { clients },
     });
 
-    const response = await session.join("room-1");
+    const result = await session.join("room-1");
 
     const frame = vi.mocked(conn.sendAndWait).mock.calls[0][0];
     expect(frame).toMatchObject({
@@ -71,8 +71,8 @@ describe("Session", () => {
     // false, so join is join-only unless the caller opts into creation.
     expect(frame.payload).not.toHaveProperty("create");
     expect(session.current).toBe("room-1");
-    expect(response.header.method).toBe("join");
-    expect(response.header.kind).toBe("response");
+    expect(result.session).toBe("room-1");
+    expect(result.clients).toEqual(clients);
   });
 
   it("join() sends create: true only when the caller sets it", async () => {
@@ -289,10 +289,9 @@ describe("Session", () => {
       }),
     );
 
-    const response = await session.join("show", { snapshot: { state: "values" } });
+    const result = await session.join("show", { snapshot: { state: "values" } });
 
-    const snapshot = response.payload?.snapshot as JoinSnapshot;
-    expect(snapshot.state).toEqual([{ key: "score", version: 3, value: { home: 1 } }]);
+    expect(result.snapshot?.state).toEqual([{ key: "score", version: 3, value: { home: 1 } }]);
   });
 
   it("leave() clears session and client state", async () => {

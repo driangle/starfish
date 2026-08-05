@@ -232,9 +232,9 @@ describe("SDK: pool resume", () => {
       b.joinProject(project, { policy: "duos" }),
     ]);
 
-    const sessionA = ja.header.session;
+    const sessionA = ja.session;
     expect(sessionA).toBeTruthy();
-    expect(jb.header.session).toBe(sessionA);
+    expect(jb.session).toBe(sessionA);
     expect(a.peers$.value.map((c) => c.id)).toContain(b.clientId);
   });
 
@@ -244,7 +244,7 @@ describe("SDK: pool resume", () => {
 
     const [ja, jb] = await Promise.all([a.joinProject(project), b.joinProject(project)]);
 
-    expect(ja.header.session).toBeTruthy();
-    expect(jb.header.session).toBe(ja.header.session);
+    expect(ja.session).toBeTruthy();
+    expect(jb.session).toBe(ja.session);
   });
 });

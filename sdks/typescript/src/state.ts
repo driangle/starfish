@@ -1,5 +1,12 @@
 import { StarfishError, type StarfishFrame } from "./types.js";
-import type { SetOptions, StateResult, StateOp, StateSubscribeOptions } from "./state-types.js";
+import type {
+  SetOptions,
+  GetOptions,
+  StateResult,
+  StateOp,
+  StateScope,
+  StateSubscribeOptions,
+} from "./state-types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import { nextId } from "./id.js";
@@ -31,7 +38,7 @@ export class State {
   handleFrame(frame: StarfishFrame): void {
     if (frame.header.resource === "state" && frame.header.method === "changed" && frame.payload) {
       const key = frame.payload.key as string;
-      const scope = frame.payload.scope as "self" | "session";
+      const scope = frame.payload.scope as StateScope;
 
       // Apply the per-key subscription filter (§12.4) before fanning out.
       if (!this.subs.delivers(key, scope)) return;
@@ -53,13 +60,15 @@ export class State {
     }
   }
 
-  key$(key: string): EventStream<StateResult> {
+  key$<T = unknown>(key: string): EventStream<StateResult<T>> {
     let stream = this.keyStreams.get(key);
     if (!stream) {
       stream = new EventStream<StateResult>();
       this.keyStreams.set(key, stream);
     }
-    return stream;
+    // Callers opt into the value type per call; the memoized stream is untyped
+    // internally (a single stream serves every T requested for this key).
+    return stream as unknown as EventStream<StateResult<T>>;
   }
 
   async set(options: SetOptions): Promise<StateResult> {
@@ -95,7 +104,7 @@ export class State {
     return this.toStateResult(response, "State set");
   }
 
-  async get(options: { key: string; scope: "self" | "session" }): Promise<StateResult> {
+  async get<T = unknown>(options: GetOptions): Promise<StateResult<T>> {
     const sessionName = this.requireSession();
     requireIdentifier(options.key, "State key");
     const frame: StarfishFrame = {
@@ -110,7 +119,7 @@ export class State {
     };
 
     const response = await this.connection.sendAndWait(frame);
-    return this.toStateResult(response, "State get");
+    return this.toStateResult(response, "State get") as StateResult<T>;
   }
 
   /**

@@ -3,6 +3,10 @@ import type {
   PoolEnterOptions,
   PoolPolicyEnterOptions,
   PoolMatchedEvent,
+  PoolProposalEvent,
+  PoolClaimRejectedEvent,
+  PoolEnterResult,
+  PoolAssignResult,
   PoolMember,
 } from "./pool-types.js";
 import type { Connection } from "./connection.js";
@@ -11,6 +15,14 @@ import { EventStream, type ReadonlyObservable } from "./emitter.js";
 import { PoolRoster } from "./pool-roster.js";
 import { requireIdentifier, requireGroups } from "./identifiers.js";
 import { buildAdHocEnter, buildPolicyEnter } from "./pool-enter.js";
+import {
+  decodePoolMember,
+  decodePoolMembers,
+  decodeMatchedEvent,
+  decodeProposalEvent,
+  decodeClaimRejectedEvent,
+  decodeAssignResult,
+} from "./pool-wire.js";
 
 export class Pool {
   private connection: Connection;
@@ -18,12 +30,8 @@ export class Pool {
   private roster = new PoolRoster();
 
   readonly matched$ = new EventStream<PoolMatchedEvent>();
-  readonly proposal$ = new EventStream<{
-    pool: string;
-    from: string;
-    attributes?: Record<string, unknown>;
-  }>();
-  readonly claimRejected$ = new EventStream<{ pool: string; target: string }>();
+  readonly proposal$ = new EventStream<PoolProposalEvent>();
+  readonly claimRejected$ = new EventStream<PoolClaimRejectedEvent>();
 
   constructor(connection: Connection) {
     this.connection = connection;
@@ -37,17 +45,17 @@ export class Pool {
   /**
    * Enter a pool to be matched into a session (§7.3). Two forms: **ad-hoc**
    * `enter(poolName, { groupSize, … })` (client-named pool + config; implicit /
-   * non-lockdown Projects) and **policy-based** `enter({ policy, attributes })`
+   * non-lockdown Projects) and **policy-based** `enter({ policy, meta })`
    * (references a declared policy, or the Project default; the policy owns
    * `mode`/`groupSize`/`filter`, §26.4). Matchmaking precedes session membership
    * — on `matched` the client joins the server-minted session (§7.9).
    */
-  async enter(poolName: string, options: PoolEnterOptions): Promise<StarfishFrame>;
-  async enter(options: PoolPolicyEnterOptions): Promise<StarfishFrame>;
+  async enter(poolName: string, options: PoolEnterOptions): Promise<PoolEnterResult>;
+  async enter(options: PoolPolicyEnterOptions): Promise<PoolEnterResult>;
   async enter(
     poolOrOptions: string | PoolPolicyEnterOptions,
     options?: PoolEnterOptions,
-  ): Promise<StarfishFrame> {
+  ): Promise<PoolEnterResult> {
     const { payload, optimisticPool } =
       typeof poolOrOptions === "string"
         ? buildAdHocEnter(poolOrOptions, options as PoolEnterOptions)
@@ -73,10 +81,14 @@ export class Pool {
       // reconcile currentPool with the server-reported pool so events route.
       const resolvedPool = response.payload?.pool;
       if (typeof resolvedPool === "string") this.currentPool = resolvedPool;
+      let members: PoolMember[] = [];
       if (response.payload?.members) {
-        this.roster.addAll(response.payload.members as PoolMember[]);
+        members = decodePoolMembers(response.payload.members);
+        this.roster.addAll(members);
       }
-      return response;
+      // A successful enter always resolves a pool (the optimistic name, or the
+      // server-reported one for a default-policy entry).
+      return { pool: (this.currentPool ?? optimisticPool) as string, members };
     } catch (err) {
       // Undo the optimistic currentPool (unless a concurrent enter already moved
       // it on) so handleFrame stops accepting events for a pool never entered.
@@ -126,7 +138,7 @@ export class Pool {
     this.sendPoolRequest("reject", { pool: poolName, from: fromId });
   }
 
-  async assign(poolName: string, groups: string[][]): Promise<StarfishFrame> {
+  async assign(poolName: string, groups: string[][]): Promise<PoolAssignResult> {
     requireIdentifier(poolName, "Pool name");
     requireGroups(groups, "groups");
 
@@ -140,7 +152,8 @@ export class Pool {
       payload: { pool: poolName, groups },
     };
 
-    return this.connection.sendAndWait(frame);
+    const response = await this.connection.sendAndWait(frame);
+    return decodeAssignResult(poolName, response.payload);
   }
 
   handleFrame(frame: StarfishFrame): void {
@@ -151,31 +164,20 @@ export class Pool {
 
     switch (frame.header.method) {
       case "member-joined":
-        this.roster.add(frame.payload!.member as PoolMember);
+        this.roster.add(decodePoolMember(frame.payload!.member as Record<string, unknown>));
         break;
       case "member-left":
         this.roster.remove(frame.payload!.memberId as string);
         break;
       case "matched":
-        this.matched$.emit({
-          pool,
-          session: frame.payload!.session as string,
-          peers: frame.payload!.peers as PoolMember[],
-        });
+        this.matched$.emit(decodeMatchedEvent(pool, frame.payload!));
         this.clearState();
         break;
       case "proposal":
-        this.proposal$.emit({
-          pool,
-          from: frame.payload!.from as string,
-          attributes: frame.payload!.attributes as Record<string, unknown> | undefined,
-        });
+        this.proposal$.emit(decodeProposalEvent(pool, frame.payload!));
         break;
       case "claim-rejected":
-        this.claimRejected$.emit({
-          pool,
-          target: frame.payload!.target as string,
-        });
+        this.claimRejected$.emit(decodeClaimRejectedEvent(pool, frame.payload!));
         break;
     }
   }

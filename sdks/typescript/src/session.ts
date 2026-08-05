@@ -1,4 +1,5 @@
 import { StarfishError, type StarfishFrame, type JoinOptions, type ClientInfo } from "./types.js";
+import type { JoinResult, JoinSnapshot } from "./session-types.js";
 import type { Connection } from "./connection.js";
 import { nextId } from "./id.js";
 import { Observable, EventStream } from "./emitter.js";
@@ -36,7 +37,7 @@ export class Session {
     return this._session;
   }
 
-  async join(session: string, options?: JoinOptions): Promise<StarfishFrame> {
+  async join(session: string, options?: JoinOptions): Promise<JoinResult> {
     requireIdentifier(session, "Session name");
     validateMetaSize(options?.meta, "Join meta");
 
@@ -84,7 +85,11 @@ export class Session {
     this.updateObservables();
     this.joined$.emit(clients);
 
-    return response;
+    return {
+      session,
+      clients,
+      snapshot: response.payload?.snapshot as JoinSnapshot | undefined,
+    };
   }
 
   // Fire-and-forget: the leave frame is sent without awaiting a server ack (the

@@ -6,15 +6,20 @@ import { Observable, type ReadonlyObservable } from "./emitter.js";
 import { MAX_PRESENCE_SIZE, validatePayloadSize } from "./limits.js";
 import { validateSerializable } from "./validate.js";
 
-export class Presence {
+/**
+ * Peer-presence controller (§11). The optional type parameter `T` lets callers
+ * type the presence payloads flowing through `presence$` and `set`; it defaults
+ * to `unknown`, keeping presence values opaque unless the app narrows them.
+ */
+export class Presence<T = unknown> {
   private connection: Connection;
   private session: Session;
-  private presenceMap = new Map<string, any>();
+  private presenceMap = new Map<string, T>();
 
-  private readonly _presence$ = new Observable<Map<string, any>>(new Map());
+  private readonly _presence$ = new Observable<Map<string, T>>(new Map());
 
   /** Read-only view of peer presence, keyed by peer id. */
-  get presence$(): ReadonlyObservable<Map<string, any>> {
+  get presence$(): ReadonlyObservable<Map<string, T>> {
     return this._presence$;
   }
 
@@ -25,7 +30,7 @@ export class Presence {
     session.joined$.subscribe((clients) => this.seed(clients));
   }
 
-  set(payload: any): void {
+  set(payload: T): void {
     const sessionName = this.requireSession();
     validateSerializable(payload, "Presence payload");
     const json = JSON.stringify(payload);
@@ -39,7 +44,9 @@ export class Presence {
         kind: "request",
         session: sessionName,
       },
-      payload,
+      // The transport treats presence payloads opaquely; narrow the public `T`
+      // input to the frame's payload shape here.
+      payload: payload as Record<string, unknown>,
     };
 
     this.connection.send(frame);
@@ -56,7 +63,7 @@ export class Presence {
     let changed = false;
     for (const client of clients) {
       if (client.id === selfId || client.presence === undefined) continue;
-      this.presenceMap.set(client.id, client.presence);
+      this.presenceMap.set(client.id, client.presence as T);
       changed = true;
     }
     if (changed) {
@@ -70,7 +77,7 @@ export class Presence {
       frame.header.method === "updated" &&
       frame.header.from
     ) {
-      this.presenceMap.set(frame.header.from, frame.payload);
+      this.presenceMap.set(frame.header.from, frame.payload as T);
       this._presence$.set(new Map(this.presenceMap));
     }
   }

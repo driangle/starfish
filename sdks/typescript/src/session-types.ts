@@ -4,10 +4,9 @@
  * the join response's client list.
  */
 
-export interface JoinOptions {
-  name?: string;
-  role?: string;
-  meta?: Record<string, unknown>;
+import type { ClientIdentity } from "./identity-types.js";
+
+export interface JoinOptions extends ClientIdentity {
   /**
    * Create the session if it doesn't exist (§6.2). Omitted by default, which
    * the server treats as `false` (join-only); pass `true` for join-or-create.
@@ -50,11 +49,19 @@ export interface JoinSnapshot {
   state?: JoinSnapshotEntry[];
 }
 
-export interface ClientInfo {
+/**
+ * The result of joining a session (§6): the session name landed in, the current
+ * client roster (including self), and the opt-in state snapshot when one was
+ * requested. The raw protocol frame is reachable via `on`/`events$`.
+ */
+export interface JoinResult {
+  session: string;
+  clients: ClientInfo[];
+  snapshot?: JoinSnapshot;
+}
+
+export interface ClientInfo extends ClientIdentity {
   id: string;
-  name?: string;
-  role?: string;
-  meta?: Record<string, unknown>;
   /**
    * The peer's current presence (§11), when it has set any. Populated from the
    * join response for presence sync-on-join (§6.5) and kept current thereafter.

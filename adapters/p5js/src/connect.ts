@@ -18,7 +18,7 @@ export async function connectAndJoin(
     await client.connect();
     await client.join(session);
   } else if (project !== undefined) {
-    await client.joinProject(project, { policy, attributes });
+    await client.joinProject(project, { policy, meta: attributes });
   } else {
     throw new Error(
       "starfishP5 requires either a `session` (to join a named session) or a " +

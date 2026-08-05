@@ -2,11 +2,12 @@
 id: "01kyfabw6"
 phase: mvp
 title: "Unify participant identity type model in TS SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-08-05
 ---
 
 # Unify participant identity type model in TS SDK
@@ -28,16 +29,16 @@ correct shape over compatibility.
 
 ## Tasks
 
-- [ ] Make `JoinOptions extends ClientIdentity { create?: boolean }` and
+- [x] Make `JoinOptions extends ClientIdentity { create?: boolean }` and
       `ClientInfo extends ClientIdentity { id: string }`
-- [ ] Align `PoolMember` with the identity model (extend/compose `ClientInfo`, or at
+- [x] Align `PoolMember` with the identity model (extend/compose `ClientInfo`, or at
       minimum share the identity fields)
-- [ ] Unify the metadata field name on `meta` everywhere (rename `attributes` in
+- [x] Unify the metadata field name on `meta` everywhere (rename `attributes` in
       `PoolMember`, `PoolEnterOptions`, and the `proposal$` payload)
-- [ ] Update the pool wire (de)serialization and any server-facing payloads that used
+- [x] Update the pool wire (de)serialization and any server-facing payloads that used
       `attributes`, plus all internal usages and tests
-- [ ] Verify `PoolMatchedEvent.peers` and `peers$` now share a compatible shape
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] Verify `PoolMatchedEvent.peers` and `peers$` now share a compatible shape
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
 
 ## Acceptance Criteria
 

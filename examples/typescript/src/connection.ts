@@ -38,7 +38,7 @@ async function main() {
     name: "connection-example",
     create: true,
   });
-  console.log("Joined session:", joinResult.payload);
+  console.log("Joined session:", joinResult.session, "clients:", joinResult.clients);
 
   // Listen for other clients joining/leaving
   client.clients$.subscribe((clients) => {

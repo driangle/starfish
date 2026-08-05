@@ -20,14 +20,11 @@ describe("SDK: session", () => {
     await client.connect();
     const session = uniqueSession();
 
-    const response = await client.join(session, { create: true });
+    const result = await client.join(session, { create: true });
 
-    expect(response.header.resource).toBe("session");
-    expect(response.header.method).toBe("join");
-    expect(response.header.kind).toBe("response");
-    expect(response.header.session).toBe(session);
-    expect((response.payload as any).clients).toHaveLength(1);
-    expect((response.payload as any).clients[0].id).toBe(client.clientId);
+    expect(result.session).toBe(session);
+    expect(result.clients).toHaveLength(1);
+    expect(result.clients[0].id).toBe(client.clientId);
   });
 
   it("clients$ includes all session members", async () => {

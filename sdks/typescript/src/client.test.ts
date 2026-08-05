@@ -393,13 +393,13 @@ describe("StarfishClient.joinProject (§7.12)", () => {
     })();
 
     const client = new StarfishClient({ server: "ws://test", ws: () => fake });
-    const response = await client.joinProject("studio-42", { policy: "duos" });
+    const result = await client.joinProject("studio-42", { policy: "duos" });
 
     // The Project was declared on the (implicit) connect and echoed back.
     expect(sentProject).toBe("studio-42");
     expect(client.project).toBe("studio-42");
     // Landed in the server-minted session, no explicit join call by the caller.
-    expect(response.header.session).toBe("dt-matched");
+    expect(result.session).toBe("dt-matched");
     expect(client.clients$.value.map((c) => c.id)).toEqual(["me"]);
   });
 });

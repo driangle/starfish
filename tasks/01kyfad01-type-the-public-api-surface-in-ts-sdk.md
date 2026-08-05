@@ -2,11 +2,12 @@
 id: "01kyfad01"
 phase: mvp
 title: "Type the public API surface in TS SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-08-05
 ---
 
 # Type the public API surface in TS SDK
@@ -21,21 +22,27 @@ weaken call-site type safety and force consumers to reverse-engineer shapes.
 
 ## Tasks
 
-- [ ] **M3** Replace `payload: any` on `publish`/`send`/`broadcast` with `unknown`
+- [x] **M3** Replace `payload: any` on `publish`/`send`/`broadcast` with `unknown`
       (or a JSON-serializable type); add `Presence<T>` / `DataResult<T>` generics and
       optional payload generics on stream accessors so inbound payloads can be typed
-- [ ] **M5** Extract and export named types for inline option bags: `GetOptions`,
+      — done as `Presence<T>` / `StateResult<T>` (store was renamed `data`→`state`),
+      plus generic `topic$<T>` / `messagesFrom$<T>` / `key$<T>`
+- [x] **M5** Extract and export named types for inline option bags: `GetOptions`,
       a shared `DataScope = "self" | "session"` union (reused by `SaveOptions`,
       `DataResult`, `get`), and `AuthOptions` (currently inline on `StarfishClientOptions.auth`)
-- [ ] **M6** Define and export `PoolProposalEvent` and `PoolClaimRejectedEvent` for
+      — shared union exported as `StateScope` (matches the `State*` naming), reused by
+      `SetOptions` / `GetOptions` / `StateResult`
+- [x] **M6** Define and export `PoolProposalEvent` and `PoolClaimRejectedEvent` for
       `proposal$` / `claimRejected$` (currently anonymous inline object types)
-- [ ] **M10** Return typed result objects (`JoinResult`, `SubscribeResult`,
+- [x] **M10** Return typed result objects (`JoinResult`, `SubscribeResult`,
       `PoolEnterResult`) instead of `Promise<StarfishFrame>` from `join`, `subscribe`,
       `pool.enter`, `pool.assign`; keep the raw frame reachable only via `on`/`events$`
-- [ ] **M11** Export a `StarfishErrorCode` union of known codes and type
+      — `assign` returns `PoolAssignResult`; `joinProject` also returns `JoinResult`
+- [x] **M11** Export a `StarfishErrorCode` union of known codes and type
       `StarfishError.code` as it (still allow forward-compat via `| (string & {})` if desired)
-- [ ] Update `index.ts` exports for all new named types
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+      — added `ClientErrorCode`; `StarfishErrorCode = ClientErrorCode | ServerErrorCode | (string & {})`
+- [x] Update `index.ts` exports for all new named types
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`) — all pass
 
 ## Acceptance Criteria
 

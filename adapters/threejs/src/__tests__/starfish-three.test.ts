@@ -44,7 +44,7 @@ describe("StarfishThree", () => {
 
       expect(mockClient.joinProject).toHaveBeenCalledWith("studio-42", {
         policy: "duos",
-        attributes: { language: "en" },
+        meta: { language: "en" },
       });
       expect(mockClient.join).not.toHaveBeenCalled();
     });
@@ -57,7 +57,7 @@ describe("StarfishThree", () => {
 
       expect(mockClient.joinProject).toHaveBeenCalledWith("studio-42", {
         policy: undefined,
-        attributes: undefined,
+        meta: undefined,
       });
     });
 

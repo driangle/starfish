@@ -71,7 +71,7 @@ describe("Topics", () => {
     const topics = new Topics(conn, mockSession());
     vi.mocked(conn.sendAndWait).mockResolvedValue(subResponse());
 
-    const response = await topics.subscribe("chat");
+    const result = await topics.subscribe("chat");
 
     expect(conn.sendAndWait).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -83,7 +83,7 @@ describe("Topics", () => {
         }),
       }),
     );
-    expect(response.header.method).toBe("subscribe");
+    expect(result).toEqual({ topic: "chat" });
   });
 
   it("subscribe() with callback wires it to topic$ stream", async () => {

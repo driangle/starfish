@@ -27,7 +27,7 @@ export class Messaging {
     }
   }
 
-  messagesFrom$(peerId: string): EventStream<StarfishFrame> {
+  messagesFrom$<T = Record<string, unknown>>(peerId: string): EventStream<StarfishFrame<T>> {
     let filtered = this.peerStreams.get(peerId);
     if (!filtered) {
       filtered = new EventStream<StarfishFrame>();
@@ -41,10 +41,12 @@ export class Messaging {
         }
       });
     }
-    return filtered;
+    // Callers opt into the payload type per call; the memoized stream is untyped
+    // internally (a single stream serves every T requested for this peer).
+    return filtered as unknown as EventStream<StarfishFrame<T>>;
   }
 
-  send(to: string | string[], payload: any, options?: HeaderOptions): void {
+  send(to: string | string[], payload: unknown, options?: HeaderOptions): void {
     const sessionName = this.requireSession();
     requireRecipients(to, "send to");
     const frame: StarfishFrame = {
@@ -61,7 +63,9 @@ export class Messaging {
         ...(options?.execAt !== undefined && { execAt: options.execAt }),
         ...(options?.meta && { meta: options.meta }),
       },
-      payload,
+      // The transport treats the payload opaquely; the public input is `unknown`,
+      // so narrow to the frame's payload shape here.
+      payload: payload as Record<string, unknown>,
     };
 
     const decision = selectTransport(frame, options?.delivery, this.rtcState());
@@ -76,7 +80,7 @@ export class Messaging {
     }
   }
 
-  broadcast(payload: any, options?: HeaderOptions): void {
+  broadcast(payload: unknown, options?: HeaderOptions): void {
     const sessionName = this.requireSession();
     const frame: StarfishFrame = {
       header: {
@@ -91,7 +95,9 @@ export class Messaging {
         ...(options?.execAt !== undefined && { execAt: options.execAt }),
         ...(options?.meta && { meta: options.meta }),
       },
-      payload,
+      // The transport treats the payload opaquely; the public input is `unknown`,
+      // so narrow to the frame's payload shape here.
+      payload: payload as Record<string, unknown>,
     };
 
     // Broadcast always goes via WS (spec: unless RTC mesh enabled, which we don't support yet)

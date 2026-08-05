@@ -67,14 +67,14 @@ describe("SDK: pool auto mode", () => {
       groupSize: 2,
       mode: "auto",
       create: true,
-      attributes: { role: "host" },
+      meta: { role: "host" },
       filter: { role: "guest" },
     });
     await spectator.pool.enter(pool, {
       groupSize: 2,
       mode: "auto",
       create: true,
-      attributes: { role: "spectator" },
+      meta: { role: "spectator" },
       filter: { role: "host" },
     });
 
@@ -86,7 +86,7 @@ describe("SDK: pool auto mode", () => {
       groupSize: 2,
       mode: "auto",
       create: true,
-      attributes: { role: "guest" },
+      meta: { role: "guest" },
       filter: { role: "host" },
     });
 
@@ -111,14 +111,14 @@ describe("SDK: pool auto mode", () => {
       groupSize: 2,
       mode: "auto",
       create: true,
-      attributes: { language: "en" },
+      meta: { language: "en" },
       filter: { language: "@self" },
     });
     await b.pool.enter(pool, {
       groupSize: 2,
       mode: "auto",
       create: true,
-      attributes: { language: "fr" },
+      meta: { language: "fr" },
       filter: { language: "@self" },
     });
 
@@ -261,7 +261,7 @@ describe("SDK: pool propose mode", () => {
       groupSize: 2,
       mode: "propose",
       create: true,
-      attributes: { name: "alice" },
+      meta: { name: "alice" },
     });
     await b.pool.enter(pool, { groupSize: 2, mode: "propose", create: true });
 
@@ -270,7 +270,7 @@ describe("SDK: pool propose mode", () => {
 
     const prop = await proposal;
     expect(prop.from).toBe(a.clientId);
-    expect(prop.attributes).toMatchObject({ name: "alice" });
+    expect(prop.meta).toMatchObject({ name: "alice" });
 
     const matchA = firstMatched(a);
     const matchB = firstMatched(b);
@@ -341,8 +341,8 @@ describe("SDK: pool delegated mode", () => {
     const matchB = firstMatched(b);
     const assigned = await mm.pool.assign(pool, [[a.clientId!, b.clientId!]]);
 
-    // The matchmaker's assign response is the pool.assigned acknowledgement.
-    const matched = assigned.payload?.matched as Array<{ group: string[]; session: string }>;
+    // The matchmaker's assign result carries the minted groups.
+    const matched = assigned.matched;
     expect(matched).toBeInstanceOf(Array);
     expect(matched[0].session.length).toBeGreaterThan(0);
     expect(matched[0].group).toEqual(expect.arrayContaining([a.clientId, b.clientId]));

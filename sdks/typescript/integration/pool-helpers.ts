@@ -65,7 +65,7 @@ export function firstMatched(client: StarfishClient): Promise<PoolMatchedEvent> 
 /** Resolves with the first `proposal` event for a client. */
 export function firstProposal(
   client: StarfishClient,
-): Promise<{ pool: string; from: string; attributes?: Record<string, unknown> }> {
+): Promise<{ pool: string; from: string; meta?: Record<string, unknown> }> {
   return new Promise((resolve) => {
     const off = client.pool.proposal$.subscribe((e) => {
       off();
