@@ -12,6 +12,7 @@ import type { Session } from "./session.js";
 import { nextId } from "./id.js";
 import { EventStream } from "./emitter.js";
 import { MAX_RTC_CONTROL_SIZE, MAX_RTC_STREAM_SIZE } from "./limits.js";
+import { resolvePeerConnectionFactory } from "./peer-connection-factory.js";
 
 export const CHANNEL_CONFIGS: Record<string, { label: string; opts: any }> = {
   control: { label: "starfish.control", opts: { ordered: true } },
@@ -55,7 +56,7 @@ export function createPeerConnection(opts: {
 
   const config = rtcOptions.iceServers ? { iceServers: rtcOptions.iceServers } : undefined;
 
-  const pc = rtcOptions.factory(config);
+  const pc = resolvePeerConnectionFactory(rtcOptions)(config);
 
   // Perfect-negotiation offer path (spec §18.3). Only fires for *re*negotiation:
   // the `stable` guard skips it during the initial handshake (which sends its own

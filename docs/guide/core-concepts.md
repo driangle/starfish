@@ -159,18 +159,18 @@ TypeScript or `pool_members(name)` in Python. For a full walkthrough of each mod
 
 ```ts [TypeScript]
 // Subscribe to a topic
-await client.subscribe("cursor");
+await client.topics.subscribe("cursor");
 
 // Listen for messages
-client.topic$("cursor").subscribe((frame) => {
+client.topics.topic$("cursor").subscribe((frame) => {
   console.log(frame.header.from, frame.payload);
 });
 
 // Publish to a topic
-client.publish("cursor", { x: 100, y: 200 });
+client.topics.publish("cursor", { x: 100, y: 200 });
 
 // Unsubscribe
-await client.unsubscribe("cursor");
+await client.topics.unsubscribe("cursor");
 ```
 
 ```python [Python]
@@ -214,7 +214,7 @@ You can also pass a callback directly to `subscribe` as a shorthand:
 ::: code-group
 
 ```ts [TypeScript]
-await client.subscribe("cursor", (frame) => {
+await client.topics.subscribe("cursor", (frame) => {
   console.log(frame.payload);
 });
 ```
@@ -470,7 +470,7 @@ The `kind` field describes the role of each frame:
 The `meta` field allows applications to attach custom metadata to any frame without conflicting with protocol fields:
 
 ```ts
-client.publish("updates", { text: "hello" }, {
+client.topics.publish("updates", { text: "hello" }, {
   meta: { batchId: "batch_42", priority_level: 5 },
 });
 ```
@@ -481,7 +481,7 @@ You can listen for all frames using the low-level event API:
 
 ```ts [TypeScript]
 // All frames
-client.on((frame) => {
+client.onFrame((frame) => {
   console.log(frame.header.resource, frame.header.method, frame.payload);
 });
 
@@ -522,7 +522,7 @@ Task {
 When publishing or sending messages, you can control how they are delivered using `HeaderOptions`:
 
 ```ts
-client.publish("sensor-data", { value: 42 }, {
+client.topics.publish("sensor-data", { value: 42 }, {
   delivery: {
     reliability: "unreliable", // "reliable" | "unreliable" | "latest"
     ordering: "unordered",     // "ordered" | "unordered"

@@ -21,13 +21,13 @@ await client.connect();
 await client.join("my-room");
 
 // 4. Listen for messages on a topic
-client.topic$("chat").subscribe((frame) => {
+client.topics.topic$("chat").subscribe((frame) => {
   console.log(`${frame.header.from}: ${frame.payload.text}`);
 });
-await client.subscribe("chat");
+await client.topics.subscribe("chat");
 
 // 5. Publish a message
-client.publish("chat", { text: "Hello, Starfish!" });
+client.topics.publish("chat", { text: "Hello, Starfish!" });
 ```
 
 ```ts [TypeScript (Node.js)]
@@ -36,18 +36,18 @@ import WebSocket from "ws";
 
 const client = new StarfishClient({
   server: "ws://localhost:4000",
-  ws: (url) => new WebSocket(url),
+  webSocketFactory: (url) => new WebSocket(url),
 });
 
 await client.connect();
 await client.join("my-room");
 
-client.topic$("chat").subscribe((frame) => {
+client.topics.topic$("chat").subscribe((frame) => {
   console.log(`${frame.header.from}: ${frame.payload.text}`);
 });
-await client.subscribe("chat");
+await client.topics.subscribe("chat");
 
-client.publish("chat", { text: "Hello from Node!" });
+client.topics.publish("chat", { text: "Hello from Node!" });
 ```
 
 ```python [Python]

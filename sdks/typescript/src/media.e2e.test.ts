@@ -66,8 +66,8 @@ describe("Media e2e — two peers exchange a track", () => {
     const sessionA = createMockSession();
     const sessionB = createMockSession();
 
-    const rtcOptsA: RTCOptions = { factory: () => pcA };
-    const rtcOptsB: RTCOptions = { factory: () => pcB };
+    const rtcOptsA: RTCOptions = { peerConnectionFactory: () => pcA };
+    const rtcOptsB: RTCOptions = { peerConnectionFactory: () => pcB };
     const rtcA = new RTC(connA as any, sessionA, rtcOptsA);
     const rtcB = new RTC(connB as any, sessionB, rtcOptsB);
     connA._peer = rtcB;
@@ -114,7 +114,7 @@ describe("Media e2e — two peers exchange a track", () => {
 
     // --- Peer A shares a topic-scoped stream ---
     const received: RemoteStream[] = [];
-    mediaB.on("stream", (rs) => received.push(rs));
+    mediaB.streamAdded$.subscribe((rs) => received.push(rs));
 
     const track = createMockTrack("video", "track-1");
     const stream = createMockStream([track], "stage-stream");

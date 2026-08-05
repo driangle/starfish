@@ -4,9 +4,11 @@ type TopicCallback = (payload: unknown, from: string) => void;
 
 /** The subset of the SDK client that topic routing needs. */
 export interface TopicClient {
-  subscribe(topic: string, callback?: (frame: StarfishFrame) => void): Promise<unknown>;
-  unsubscribe(topic: string): Promise<void>;
-  topic$(topic: string): { subscribe(cb: (frame: StarfishFrame) => void): Unsubscribe };
+  topics: {
+    subscribe(topic: string, callback?: (frame: StarfishFrame) => void): Promise<unknown>;
+    unsubscribe(topic: string): Promise<void>;
+    topic$(topic: string): { subscribe(cb: (frame: StarfishFrame) => void): Unsubscribe };
+  };
 }
 
 interface TopicEntry {
@@ -63,10 +65,10 @@ export class TopicRouter {
     if (!entry) {
       entry = { callbacks: new Set(), unsub: null };
       this.entries.set(topic, entry);
-      void this.getClient().subscribe(topic);
+      void this.getClient().topics.subscribe(topic);
       const current = entry;
       current.unsub = this.getClient()
-        .topic$(topic)
+        .topics.topic$(topic)
         .subscribe((frame) => {
           const from = frame.header.from ?? "";
           for (const callback of current.callbacks) callback(frame.payload, from);
@@ -83,7 +85,7 @@ export class TopicRouter {
     if (entry.callbacks.size === 0) {
       entry.unsub?.();
       this.entries.delete(topic);
-      void this.getClient().unsubscribe(topic);
+      void this.getClient().topics.unsubscribe(topic);
     }
   }
 }

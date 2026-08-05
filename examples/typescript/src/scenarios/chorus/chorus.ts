@@ -11,9 +11,9 @@
 // server timestamp; each phone plays its note at that exact moment using the
 // synchronized clock.
 //
-// SDK features: presence.set(), presence$, broadcast() with latest delivery
-//               and critical priority, clock.sync(), clock.now(), clock.at(),
-//               messages$
+// SDK features: presence.set(), presence$, messaging.broadcast() with latest
+//               delivery and critical priority, clock.sync(), clock.now(),
+//               clock.at(), messaging.messages$
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -25,7 +25,7 @@ const VOICES = ["bass", "tenor", "alto", "soprano"] as const;
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -60,7 +60,7 @@ async function main() {
     const myVoice = VOICES[i];
     phone.presence.set({ voice: myVoice });
 
-    phone.messages$.subscribe((frame) => {
+    phone.messaging.messages$.subscribe((frame) => {
       const { voice, freq, at, stop } = (frame.payload ?? {}) as {
         voice?: string;
         freq?: number;
@@ -87,7 +87,7 @@ async function main() {
   // delivery means a lagging network skips to the newest cue.
   const freqs: Record<string, number> = { bass: 130, tenor: 196, alto: 261, soprano: 392 };
   for (const voice of VOICES) {
-    performer.broadcast(
+    performer.messaging.broadcast(
       { voice, freq: freqs[voice], at: performer.clock.now() + 500 },
       { delivery: { reliability: "latest" } },
     );
@@ -96,7 +96,7 @@ async function main() {
 
   // Cut the whole room to silence with a high-priority cue.
   console.log("[performer] silence");
-  performer.broadcast({ voice: "all", stop: true }, { priority: "critical" });
+  performer.messaging.broadcast({ voice: "all", stop: true }, { priority: "critical" });
   await sleep(300);
 
   await Promise.all([performer, ...phones].map((c) => c.disconnect()));

@@ -2,11 +2,12 @@
 id: "01kyfad04"
 phase: mvp
 title: "Improve API consistency and ergonomics in TS SDK"
-status: pending
+status: completed
 priority: medium
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-08-05
 ---
 
 # Improve API consistency and ergonomics in TS SDK
@@ -20,24 +21,24 @@ mental models for one idea.
 
 ## Tasks
 
-- [ ] **M1** Unify "RTC not enabled" handling (`client.ts:176-193`): today `rtcPeers$`
-      and `getPeerConnection()` return `null`, while `connectRTC`/`disconnectRTC` and
-      the `media` **getter** throw. Pick one convention; convert the throwing `media`
-      getter to a method `getMedia()` or return `Media | null`
-- [ ] **M2** Resolve the two `on()` methods: rename `StarfishClient.on(callback)`
-      (all-frames, no event name) to `onFrame`/`subscribeFrames`; replace
-      `Media.on("stream"|"streamended", cb)` with `streamAdded$` / `streamEnded$`
-      streams so media events compose with the rest of the reactive surface
-- [ ] **M13** Align the injected-factory seams: `StarfishClientOptions.ws?` (optional,
-      `ws`) vs `RTCOptions.factory` (required, `factory`) — unify naming/optionality;
-      collapse the duplicate `iceServers` config paths into one and introduce a real
-      `IceServer` type (replace `any[]`)
-- [ ] **M14** Make subsystem layering consistent: `presence`/`pool`/`media` are
-      first-class objects but topics/messaging/data are flattened onto the client with
-      unexported classes. Pick one pattern (expose `client.data`/`client.messaging`/
-      `client.topics` as objects, or flatten all) and export the corresponding types
-- [ ] Update `index.ts` exports and any examples/docs affected by the renames
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] **M1** Unify "RTC not enabled" handling: converted the throwing `media` getter to
+      `getMedia(): Media | null`. One documented convention — accessors (`getMedia`,
+      `rtcPeers$`, `getPeerConnection`) return `null` when RTC is off; action methods
+      (`connectRTC`/`disconnectRTC`) throw `RTC_NOT_ENABLED`
+- [x] **M2** Resolved the two `on()` methods: renamed `StarfishClient.on(callback)` to
+      `onFrame(callback)`; replaced `Media.on("stream"|"streamended", cb)` with reactive
+      `streamAdded$` / `streamEnded$` streams (exposed on `Media` + `MediaReceiver`)
+- [x] **M13** Aligned the injected-factory seams: `StarfishClientOptions.ws` →
+      `webSocketFactory`; `RTCOptions.factory` → `peerConnectionFactory` (now optional,
+      defaults to global `RTCPeerConnection` via `peer-connection-factory.ts`). Added a
+      real `IceServer` type (`rtc-types.ts`), replacing `any[]` on `RTCOptions.iceServers`
+      and the factory config; added `NO_RTC` error code
+- [x] **M14** Made subsystem layering consistent: exposed `client.topics` and
+      `client.messaging` as first-class objects and removed the flattened methods
+      (`subscribe`/`unsubscribe`/`publish`/`topic$`/`send`/`broadcast`/`messages$`/
+      `messagesFrom$`). Exported `Topics`, `Messaging`, `State` from `index.ts`
+- [x] Updated `index.ts` exports and all affected examples, adapters, and docs
+- [x] Ran the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`) — all pass
 
 ## Acceptance Criteria
 

@@ -190,7 +190,7 @@ describe("SDK: pool resume", () => {
     await waitFor(() => memberIds(b.pool.members$.value).includes(a.clientId!));
 
     let bSawLeave = false;
-    b.on((f) => {
+    b.onFrame((f) => {
       if (f.header.resource === "pool" && f.header.method === "member-left") bSawLeave = true;
     });
 

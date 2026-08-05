@@ -16,7 +16,7 @@ const SERVER_URL = "ws://localhost:8080/starfish";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }

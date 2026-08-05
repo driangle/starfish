@@ -16,7 +16,7 @@ const SERVER_URL = "ws://localhost:8080/starfish";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -33,11 +33,11 @@ async function main() {
   console.log("Both clients connected and joined session.");
 
   // Subscribe to the "chat" topic
-  await subscriber.subscribe("chat");
+  await subscriber.topics.subscribe("chat");
   console.log("Subscriber listening on 'chat' topic.");
 
   // Listen for messages on the topic using topic$()
-  subscriber.topic$("chat").subscribe((frame) => {
+  subscriber.topics.topic$("chat").subscribe((frame) => {
     console.log(`[${frame.header.from}] ${frame.payload?.text}`);
   });
 
@@ -48,12 +48,12 @@ async function main() {
   const messages = ["Hello from publisher!", "How is everyone?", "Goodbye!"];
   for (const text of messages) {
     console.log(`Publishing: "${text}"`);
-    publisher.publish("chat", { text });
+    publisher.topics.publish("chat", { text });
     await sleep(300);
   }
 
   // Unsubscribe and clean up
-  await subscriber.unsubscribe("chat");
+  await subscriber.topics.unsubscribe("chat");
   console.log("Subscriber unsubscribed from 'chat'.");
 
   await publisher.disconnect();

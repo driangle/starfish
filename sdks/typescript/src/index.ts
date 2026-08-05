@@ -33,6 +33,7 @@ export type {
   RTCOptions,
   RTCPeerConnectionLike,
   RTCPeerConnectionFactory,
+  IceServer,
   RTCDataChannelLike,
   RTCSessionDescriptionLike,
   RTCIceCandidateLike,
@@ -66,3 +67,6 @@ export { Clock } from "./clock.js";
 export { Presence } from "./presence.js";
 export { Pool } from "./pool.js";
 export { Media } from "./media.js";
+export { Topics } from "./topics.js";
+export { Messaging } from "./messaging.js";
+export { State } from "./state.js";

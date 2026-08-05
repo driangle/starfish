@@ -52,11 +52,29 @@ export interface RTCPeerConnectionLike {
   onnegotiationneeded: ((ev: any) => void) | null;
 }
 
-export type RTCPeerConnectionFactory = (config?: { iceServers?: any[] }) => RTCPeerConnectionLike;
+/**
+ * An ICE (STUN/TURN) server, matching the browser `RTCIceServer` shape.
+ * Forwarded verbatim to every peer connection the factory creates.
+ */
+export interface IceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export type RTCPeerConnectionFactory = (config?: {
+  iceServers?: IceServer[];
+}) => RTCPeerConnectionLike;
 
 export interface RTCOptions {
-  factory: RTCPeerConnectionFactory;
-  iceServers?: any[];
+  /**
+   * Creates the underlying peer connection. Optional: defaults to the runtime's
+   * global `RTCPeerConnection` (browsers), mirroring `webSocketFactory`. Provide
+   * one to run outside a browser (e.g. `@roamhq/wrtc` in Node).
+   */
+  peerConnectionFactory?: RTCPeerConnectionFactory;
+  /** ICE servers forwarded to every peer connection. The single source of truth. */
+  iceServers?: IceServer[];
 }
 
 export type RTCPeerState = "connecting" | "connected" | "disconnected" | "failed";

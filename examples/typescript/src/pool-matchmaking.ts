@@ -17,7 +17,7 @@ const SERVER_URL = "ws://localhost:8080/starfish";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -70,9 +70,9 @@ async function main() {
   console.log("Both clients joined the matched session.");
 
   // Set up clientB to receive a message
-  await clientB.subscribe("greetings");
+  await clientB.topics.subscribe("greetings");
   const received = new Promise<void>((resolve) => {
-    clientB.topic$("greetings").subscribe((frame) => {
+    clientB.topics.topic$("greetings").subscribe((frame) => {
       console.log(`clientB received: ${JSON.stringify(frame.payload)}`);
       resolve();
     });
@@ -82,7 +82,7 @@ async function main() {
 
   // clientA sends a ping
   console.log('clientA publishing ping on "greetings" topic...');
-  clientA.publish("greetings", { message: "ping" });
+  clientA.topics.publish("greetings", { message: "ping" });
 
   await received;
 

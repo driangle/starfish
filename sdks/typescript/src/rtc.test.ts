@@ -19,7 +19,7 @@ describe("RTC", () => {
     connection = createMockConnection();
     session = createMockSession();
     rtcOptions = {
-      factory: vi.fn().mockReturnValue(mockPc),
+      peerConnectionFactory: vi.fn().mockReturnValue(mockPc),
       iceServers: [{ urls: "stun:stun.example.com" }],
     };
     rtc = new RTC(connection, session, rtcOptions);
@@ -29,7 +29,7 @@ describe("RTC", () => {
     it("creates peer connection and sends rtc.connect + rtc.offer", async () => {
       await rtc.connect("peer_1");
 
-      expect(rtcOptions.factory).toHaveBeenCalledWith({
+      expect(rtcOptions.peerConnectionFactory).toHaveBeenCalledWith({
         iceServers: [{ urls: "stun:stun.example.com" }],
       });
 
@@ -432,7 +432,7 @@ describe("RTC", () => {
     it("closes all peer connections", async () => {
       const mockPc2 = createMockPeerConnection();
       let callCount = 0;
-      (rtcOptions.factory as any).mockImplementation(() => {
+      (rtcOptions.peerConnectionFactory as any).mockImplementation(() => {
         return callCount++ === 0 ? mockPc : mockPc2;
       });
 

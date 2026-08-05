@@ -59,6 +59,7 @@ export type ClientErrorCode =
   | "DISCONNECTED"
   | "MALFORMED_RESPONSE"
   | "NOT_CONNECTED"
+  | "NO_RTC"
   | "NO_SESSION"
   | "NO_WEBSOCKET"
   | "PAYLOAD_TOO_LARGE"

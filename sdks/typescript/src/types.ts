@@ -122,7 +122,11 @@ export interface AuthOptions {
 
 export interface StarfishClientOptions {
   server: string;
-  ws?: WebSocketFactory;
+  /**
+   * Creates the underlying WebSocket. Optional: defaults to the runtime's global
+   * `WebSocket` (browsers). Provide one to run outside a browser (e.g. `ws` in Node).
+   */
+  webSocketFactory?: WebSocketFactory;
   /**
    * The Project this connection is scoped to (§3.5). All sessions and pools
    * resolve within it. Omit for the reserved `"default"` Project. The effective

@@ -47,7 +47,7 @@ describe("Media", () => {
     pcsByPeer = new Map();
     nextPc = createMockPeerConnection();
     const rtcOptions: RTCOptions = {
-      factory: () => nextPc,
+      peerConnectionFactory: () => nextPc,
     };
     rtc = new RTC(connection, session, rtcOptions);
     topics = {
@@ -162,7 +162,7 @@ describe("Media", () => {
       media.handleFrame(mediaMapFrame("peer_a", [{ streamId: "s1", topic: "stage" }]));
 
       const events: RemoteStream[] = [];
-      media.on("stream", (rs) => events.push(rs));
+      media.streamAdded$.subscribe((rs) => events.push(rs));
 
       const track = createMockTrack("video");
       const stream = createMockStream([track], "s1");
@@ -193,7 +193,7 @@ describe("Media", () => {
       expect(media.remote$.value).toHaveLength(1);
 
       const ended: RemoteStream[] = [];
-      media.on("streamended", (rs) => ended.push(rs));
+      media.streamEnded$.subscribe((rs) => ended.push(rs));
 
       pc._triggerConnectionState("disconnected");
 
@@ -208,7 +208,7 @@ describe("Media", () => {
       pc._triggerTrack([createMockStream([track], "s1")], track);
 
       const ended: RemoteStream[] = [];
-      media.on("streamended", (rs) => ended.push(rs));
+      media.streamEnded$.subscribe((rs) => ended.push(rs));
 
       track.onended?.({});
 

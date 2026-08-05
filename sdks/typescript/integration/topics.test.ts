@@ -21,7 +21,7 @@ describe("SDK: topics", () => {
     await client.connect();
     await client.join(session, { create: true });
 
-    const result = await client.subscribe("lights");
+    const result = await client.topics.subscribe("lights");
 
     expect(result).toEqual({ topic: "lights" });
   });
@@ -32,17 +32,17 @@ describe("SDK: topics", () => {
     const subscriber = track("subscriber");
     await subscriber.connect();
     await subscriber.join(session, { create: true });
-    await subscriber.subscribe("lights");
+    await subscriber.topics.subscribe("lights");
 
     const publisher = track("publisher");
     await publisher.connect();
     await publisher.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
-      subscriber.topic$("lights").subscribe(resolve);
+      subscriber.topics.topic$("lights").subscribe(resolve);
     });
 
-    publisher.publish("lights", { cue: "blackout" });
+    publisher.topics.publish("lights", { cue: "blackout" });
 
     const message = await received;
     expect(message.header.topic).toBe("lights");
@@ -58,14 +58,14 @@ describe("SDK: topics", () => {
     await subscriber.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
-      subscriber.subscribe("events", resolve);
+      subscriber.topics.subscribe("events", resolve);
     });
 
     const publisher = track("publisher");
     await publisher.connect();
     await publisher.join(session, { create: true });
 
-    publisher.publish("events", { action: "fire" });
+    publisher.topics.publish("events", { action: "fire" });
 
     const message = await received;
     expect(message.payload).toEqual({ action: "fire" });
@@ -77,17 +77,17 @@ describe("SDK: topics", () => {
     const subscriber = track("subscriber");
     await subscriber.connect();
     await subscriber.join(session, { create: true });
-    await subscriber.subscribe("lights");
-    await subscriber.unsubscribe("lights");
+    await subscriber.topics.subscribe("lights");
+    await subscriber.topics.unsubscribe("lights");
 
     const publisher = track("publisher");
     await publisher.connect();
     await publisher.join(session, { create: true });
 
     const messages: StarfishFrame[] = [];
-    subscriber.topic$("lights").subscribe((f) => messages.push(f));
+    subscriber.topics.topic$("lights").subscribe((f) => messages.push(f));
 
-    publisher.publish("lights", { cue: "go" });
+    publisher.topics.publish("lights", { cue: "go" });
 
     // Wait a bit to confirm no messages arrive
     await new Promise((r) => setTimeout(r, 500));
@@ -100,25 +100,25 @@ describe("SDK: topics", () => {
     const sub1 = track("sub1");
     await sub1.connect();
     await sub1.join(session, { create: true });
-    await sub1.subscribe("events");
+    await sub1.topics.subscribe("events");
 
     const sub2 = track("sub2");
     await sub2.connect();
     await sub2.join(session, { create: true });
-    await sub2.subscribe("events");
+    await sub2.topics.subscribe("events");
 
     const publisher = track("publisher");
     await publisher.connect();
     await publisher.join(session, { create: true });
 
     const p1 = new Promise<StarfishFrame>((resolve) => {
-      sub1.topic$("events").subscribe(resolve);
+      sub1.topics.topic$("events").subscribe(resolve);
     });
     const p2 = new Promise<StarfishFrame>((resolve) => {
-      sub2.topic$("events").subscribe(resolve);
+      sub2.topics.topic$("events").subscribe(resolve);
     });
 
-    publisher.publish("events", { action: "go" });
+    publisher.topics.publish("events", { action: "go" });
 
     const [msg1, msg2] = await Promise.all([p1, p2]);
     expect(msg1.payload).toEqual({ action: "go" });

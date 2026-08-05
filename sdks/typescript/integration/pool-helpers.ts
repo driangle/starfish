@@ -89,7 +89,7 @@ export function firstClaimRejected(
 /** Resolves with the next raw pool frame of a given event method. */
 export function nextPoolFrame(client: StarfishClient, method: string): Promise<StarfishFrame> {
   return new Promise((resolve) => {
-    const off = client.on((f) => {
+    const off = client.onFrame((f) => {
       if (f.header.resource === "pool" && f.header.method === method) {
         off();
         resolve(f);
@@ -102,7 +102,7 @@ export function nextPoolFrame(client: StarfishClient, method: string): Promise<S
  * mutual-mode "pending" claim ack), matched by method. */
 export function nextPoolResponse(client: StarfishClient, method: string): Promise<StarfishFrame> {
   return new Promise((resolve) => {
-    const off = client.on((f) => {
+    const off = client.onFrame((f) => {
       if (
         f.header.resource === "pool" &&
         f.header.method === method &&
@@ -119,7 +119,7 @@ export function nextPoolResponse(client: StarfishClient, method: string): Promis
  * ops surface failures here rather than as a rejected promise. */
 export function nextPoolError(client: StarfishClient): Promise<{ code: string; message?: string }> {
   return new Promise((resolve) => {
-    const off = client.on((f) => {
+    const off = client.onFrame((f) => {
       const error = (f.payload as { status?: string; error?: { code: string } })?.error;
       if (
         f.header.resource === "pool" &&
@@ -141,7 +141,7 @@ export function collectPoolFrames(
 ): Promise<StarfishFrame[]> {
   const frames: StarfishFrame[] = [];
   return new Promise((resolve) => {
-    const off = client.on((f) => {
+    const off = client.onFrame((f) => {
       if (f.header.resource === "pool" && f.header.method === method) {
         frames.push(f);
         if (frames.length >= count) {
@@ -156,7 +156,7 @@ export function collectPoolFrames(
 /** Live counter of raw pool frames of a given event method. */
 export function countPoolFrames(client: StarfishClient, method: string): { count: number } {
   const counter = { count: 0 };
-  client.on((f) => {
+  client.onFrame((f) => {
     if (f.header.resource === "pool" && f.header.method === method) counter.count++;
   });
   return counter;

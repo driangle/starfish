@@ -155,7 +155,7 @@ Always clean up when you're done to avoid memory leaks and stale connections.
 Every `.subscribe()` call returns an unsubscribe function. Call it when you no longer need updates:
 
 ```ts
-const unsub = client.topic$("cursor").subscribe((frame) => {
+const unsub = client.topics.topic$("cursor").subscribe((frame) => {
   renderCursor(frame.payload);
 });
 
@@ -168,7 +168,7 @@ unsub();
 Unsubscribing from a topic tells the server to stop sending you messages:
 
 ```ts
-await client.unsubscribe("cursor");
+await client.topics.unsubscribe("cursor");
 ```
 
 ### Leave and Disconnect

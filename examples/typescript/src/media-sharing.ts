@@ -1,14 +1,14 @@
 // Realtime Media Sharing Example
 // ------------------------------
-// Demonstrates: client.media.share (session + topic scope), the Publication
+// Demonstrates: client.getMedia().share (session + topic scope), the Publication
 // handle (setEnabled / replaceTrack / stop), receiving remote streams via
-// media.on("stream" | "streamended") and media.remote$, and clean teardown.
+// media.streamAdded$ / media.streamEnded$ and media.remote$, and clean teardown.
 //
 // Run: npm run media-sharing
 // Requires: Starfish server running at ws://localhost:8080/starfish
 //
 // Media needs a WebRTC runtime with MediaStream support, which plain Node
-// lacks. We supply an rtc.factory backed by @roamhq/wrtc and a generated video
+// lacks. We supply an rtc.peerConnectionFactory backed by @roamhq/wrtc and a generated video
 // track (see synthetic-video.ts). In a browser you would instead source the
 // stream from navigator.mediaDevices.getUserMedia() or canvas.captureStream().
 
@@ -25,10 +25,10 @@ const TOPIC = "stage-cam";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
     // A browser passes the built-in RTCPeerConnection; here it comes from wrtc.
-    rtc: { factory: nodeRtcFactory },
+    rtc: { peerConnectionFactory: nodeRtcFactory },
   });
 }
 
@@ -56,22 +56,22 @@ async function main() {
   console.log(`Both clients joined "${SESSION}".`);
 
   // Receiver: log each remote stream and its origin peer + topic tag.
-  b.media.on("stream", ({ peerId, topic }: RemoteStream) =>
+  b.getMedia()!.streamAdded$.subscribe(({ peerId, topic }: RemoteStream) =>
     console.log(`  clientB STREAM from ${peerId} topic=${topic ?? "(session)"}`),
   );
   const ended: RemoteStream[] = [];
-  b.media.on("streamended", (rs: RemoteStream) => {
+  b.getMedia()!.streamEnded$.subscribe((rs: RemoteStream) => {
     ended.push(rs);
     console.log(`  clientB ENDED  from ${rs.peerId} topic=${rs.topic ?? "(session)"}`);
   });
-  b.media.remote$.subscribe((streams) =>
+  b.getMedia()!.remote$.subscribe((streams) =>
     console.log(`  clientB now receiving ${streams.length} stream(s)`),
   );
 
   // Only the receiver subscribes. The publisher (clientA) does not: sharing on a
   // topic registers publisher interest (§17.2), so the server delivers the
   // topic/peers subscriber map to clientA without it joining its own topic.
-  await b.media.subscribe(TOPIC);
+  await b.getMedia()!.subscribe(TOPIC);
 
   // Establish the WebRTC mesh link A -> B (media rides these peer connections).
   await a.connectRTC(b.clientId!);
@@ -80,12 +80,12 @@ async function main() {
 
   // --- Scope 1: session (reaches every connected peer) ---
   const cam = createSyntheticVideo(0);
-  const camPub = a.media.share(cam.stream);
+  const camPub = a.getMedia()!.share(cam.stream);
   console.log(`clientA shared camera to the session (pub ${camPub.id}).`);
 
   // --- Scope 2: topic (reaches only subscribers of TOPIC) ---
   const stage = createSyntheticVideo(90);
-  const stagePub = a.media.share(stage.stream, { topic: TOPIC });
+  const stagePub = a.getMedia()!.share(stage.stream, { topic: TOPIC });
   console.log(`clientA shared stage cam on topic "${TOPIC}" (pub ${stagePub.id}).`);
   await sleep(700); // allow renegotiation + ontrack on clientB
 

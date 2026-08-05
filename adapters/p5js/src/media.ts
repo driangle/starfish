@@ -11,16 +11,19 @@ import type { MediaOptions, RemoteVideo, P5Instance } from "./types.js";
 import { domVideoFactory, type RemoteVideoFactory, type RemoteVideoHandle } from "./media-video.js";
 
 /** The slice of `StarfishClient` the media plane needs — keeps this module testable. */
+interface MediaPlane {
+  share(stream: MediaStreamLike, opts?: ShareOptions): Publication;
+  subscribe(topic: string): Promise<void>;
+  unsubscribe(topic: string): Promise<void>;
+  readonly streamAdded$: { subscribe(cb: (s: RemoteStream) => void): Unsubscribe };
+  readonly streamEnded$: { subscribe(cb: (s: RemoteStream) => void): Unsubscribe };
+}
+
 interface MediaCapableClient {
   readonly clientId: string | null;
   readonly peers$: ReadonlyObservable<ClientInfo[]>;
   connectRTC(peerId: string): Promise<void>;
-  readonly media: {
-    share(stream: MediaStreamLike, opts?: ShareOptions): Publication;
-    subscribe(topic: string): Promise<void>;
-    unsubscribe(topic: string): Promise<void>;
-    on(event: "stream" | "streamended", cb: (s: RemoteStream) => void): Unsubscribe;
-  };
+  getMedia(): MediaPlane | null;
 }
 
 type RemoteVideoCallback = (video: RemoteVideo) => void;
@@ -58,8 +61,9 @@ export class StarfishMedia {
   start(): void {
     if (this.started) return;
     this.started = true;
-    this.subscriptions.push(this.client.media.on("stream", (rs) => this.add(rs)));
-    this.subscriptions.push(this.client.media.on("streamended", (rs) => this.remove(rs)));
+    const media = this.client.getMedia()!;
+    this.subscriptions.push(media.streamAdded$.subscribe((rs) => this.add(rs)));
+    this.subscriptions.push(media.streamEnded$.subscribe((rs) => this.remove(rs)));
     if (this.autoConnect) {
       this.subscriptions.push(this.client.peers$.subscribe((peers) => this.autoLink(peers)));
     }
@@ -77,7 +81,7 @@ export class StarfishMedia {
 
   /** Share a local stream. Omit `opts` to share to the whole session. */
   share(stream: MediaStreamLike, opts?: ShareOptions): Publication {
-    return this.client.media.share(stream, opts);
+    return this.client.getMedia()!.share(stream, opts);
   }
 
   /** Get the camera (and/or mic) via `getUserMedia` and share it. */
@@ -100,11 +104,11 @@ export class StarfishMedia {
 
   /** Declare interest in a media topic so topic-scoped streams reach this client. */
   subscribeTopic(topic: string): Promise<void> {
-    return this.client.media.subscribe(topic);
+    return this.client.getMedia()!.subscribe(topic);
   }
 
   unsubscribeTopic(topic: string): Promise<void> {
-    return this.client.media.unsubscribe(topic);
+    return this.client.getMedia()!.unsubscribe(topic);
   }
 
   /** All current remote videos, one per inbound stream. */

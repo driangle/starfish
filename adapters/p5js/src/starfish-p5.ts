@@ -138,15 +138,15 @@ export class StarfishP5 {
     topic: string,
     cb: (payload: any, from: string) => void,
   ): Promise<void> {
-    await this.client.subscribe(topic);
-    const unsub = this.client.topic$(topic).subscribe((frame: StarfishFrame) => {
+    await this.client.topics.subscribe(topic);
+    const unsub = this.client.topics.topic$(topic).subscribe((frame: StarfishFrame) => {
       cb(frame.payload, frame.header.from ?? "");
     });
     this.subscriptions.push(unsub);
   }
 
   emit(topic: string, payload: any): void {
-    this.client.publish(topic, payload);
+    this.client.topics.publish(topic, payload);
   }
 
   async setShared(key: string, value: unknown): Promise<void> {
@@ -184,10 +184,10 @@ export class StarfishP5 {
   }
 
   sendTo(peerId: string, payload: any): void {
-    this.client.send(peerId, payload);
+    this.client.messaging.send(peerId, payload);
   }
 
   broadcast(payload: any): void {
-    this.client.broadcast(payload);
+    this.client.messaging.broadcast(payload);
   }
 }

@@ -13,10 +13,10 @@ export function resolveRtcOptions(
   const opts = media === true ? {} : media;
   const factory = opts.factory ?? defaultFactory();
   if (!factory) return undefined;
-  return { factory, iceServers: opts.iceServers };
+  return { peerConnectionFactory: factory, iceServers: opts.iceServers };
 }
 
-function defaultFactory(): RTCOptions["factory"] | undefined {
+function defaultFactory(): RTCOptions["peerConnectionFactory"] | undefined {
   const RTCPC = (globalThis as { RTCPeerConnection?: new (cfg?: unknown) => unknown })
     .RTCPeerConnection;
   if (!RTCPC) return undefined;

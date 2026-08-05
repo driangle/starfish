@@ -11,7 +11,7 @@ import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({
   server: "ws://localhost:4000",
-  ws: (url) => new WebSocket(url),
+  webSocketFactory: (url) => new WebSocket(url),
   client: {
     name: "my-app",
     role: "performer",
@@ -25,7 +25,7 @@ const client = new StarfishClient({
     maxDelay: 30_000,
   },
   rtc: {
-    factory: (config) => new RTCPeerConnection(config),
+    peerConnectionFactory: (config) => new RTCPeerConnection(config),
     iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
   },
 });
@@ -90,7 +90,7 @@ The WebSocket URL of the Starfish server.
 | **Type** | `string` | `str` | `URL` |
 | **Required** | Yes | Yes | Yes |
 
-### `ws` / `ws_factory` / `webSocketFactory`
+### `webSocketFactory` / `ws_factory`
 
 A factory function that creates a WebSocket connection. Required in Node.js where no global `WebSocket` exists. Browsers and Python use their built-in implementations by default.
 
@@ -99,7 +99,7 @@ A factory function that creates a WebSocket connection. Required in Node.js wher
 ```ts [TypeScript]
 // Node.js
 import WebSocket from "ws";
-{ ws: (url) => new WebSocket(url) }
+{ webSocketFactory: (url) => new WebSocket(url) }
 ```
 
 ```python [Python]
@@ -152,13 +152,13 @@ Enables WebRTC peer-to-peer connections. When provided, the client can establish
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `factory` | `(config?) => RTCPeerConnection` | Factory to create RTCPeerConnection instances |
-| `iceServers` | `object[]` | ICE server configuration for NAT traversal |
+| `peerConnectionFactory` | `(config?) => RTCPeerConnection` | Optional factory to create RTCPeerConnection instances. Defaults to the global `RTCPeerConnection` in browsers; supply one in environments where it is not available. |
+| `iceServers` | `IceServer[]` | ICE server configuration for NAT traversal |
 
 ```ts
 {
   rtc: {
-    factory: (config) => new RTCPeerConnection(config),
+    peerConnectionFactory: (config) => new RTCPeerConnection(config),
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
     ],

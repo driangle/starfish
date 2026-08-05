@@ -18,7 +18,7 @@ export function uniqueProject(): string {
 export function createClient(name = "sdk-test", project?: string): StarfishClient {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as unknown as WebSocketLike,
+    webSocketFactory: (url) => new WebSocket(url) as unknown as WebSocketLike,
     project,
     client: { name, role: "test" },
     auth: { type: "none" },

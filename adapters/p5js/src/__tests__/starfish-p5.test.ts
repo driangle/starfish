@@ -31,7 +31,7 @@ describe("StarfishP5", () => {
 
       await sf.start();
 
-      expect(mockClient.subscribe).toHaveBeenCalledWith("chat");
+      expect(mockClient.topics.subscribe).toHaveBeenCalledWith("chat");
     });
 
     it("joins via a policy when session is omitted and a project is set", async () => {
@@ -178,7 +178,7 @@ describe("StarfishP5", () => {
       sf.on("draw", cb);
 
       // Wait for async subscribe
-      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("draw"));
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("draw"));
 
       // Simulate incoming message
       mockClient._topicStreams.get("draw")!.emit({
@@ -200,7 +200,7 @@ describe("StarfishP5", () => {
       await sf.start();
       sf.emit("draw", { x: 1, y: 2 });
 
-      expect(mockClient.publish).toHaveBeenCalledWith("draw", { x: 1, y: 2 });
+      expect(mockClient.topics.publish).toHaveBeenCalledWith("draw", { x: 1, y: 2 });
     });
   });
 
@@ -209,14 +209,14 @@ describe("StarfishP5", () => {
       await sf.start();
       sf.sendTo("peer-1", { msg: "hi" });
 
-      expect(mockClient.send).toHaveBeenCalledWith("peer-1", { msg: "hi" });
+      expect(mockClient.messaging.send).toHaveBeenCalledWith("peer-1", { msg: "hi" });
     });
 
     it("broadcast delegates to client.broadcast", async () => {
       await sf.start();
       sf.broadcast({ msg: "hello all" });
 
-      expect(mockClient.broadcast).toHaveBeenCalledWith({ msg: "hello all" });
+      expect(mockClient.messaging.broadcast).toHaveBeenCalledWith({ msg: "hello all" });
     });
   });
 

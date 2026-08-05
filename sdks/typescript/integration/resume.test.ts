@@ -50,13 +50,13 @@ describe("SDK: resume / reconnection", () => {
     // Membership is restored server-side: a broadcast from client2 still
     // reaches the resumed client1.
     const received = new Promise<StarfishFrame>((resolve) => {
-      client1.on((frame) => {
+      client1.onFrame((frame) => {
         if (frame.header.resource === "session" && frame.header.method === "broadcast")
           resolve(frame);
       });
     });
 
-    client2.broadcast({ ping: "after-resume" });
+    client2.messaging.broadcast({ ping: "after-resume" });
 
     const message = await received;
     expect(message.header.from).toBe(client2.clientId);

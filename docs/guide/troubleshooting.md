@@ -50,14 +50,14 @@ No WebSocket implementation is available.
 **Causes:**
 - Running in Node.js without providing a WebSocket factory
 
-**Fix:** Install `ws` and pass it via the `ws` option:
+**Fix:** Install `ws` and pass it via the `webSocketFactory` option:
 
 ```ts
 import WebSocket from "ws";
 
 const client = new StarfishClient({
   server: "ws://localhost:4000",
-  ws: (url) => new WebSocket(url),
+  webSocketFactory: (url) => new WebSocket(url),
 });
 ```
 
@@ -133,7 +133,7 @@ Attempted an RTC operation without providing RTC options.
 const client = new StarfishClient({
   server: "ws://localhost:4000",
   rtc: {
-    factory: (config) => new RTCPeerConnection(config),
+    peerConnectionFactory: (config) => new RTCPeerConnection(config),
   },
 });
 ```

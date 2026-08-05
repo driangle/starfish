@@ -3,7 +3,7 @@
 // A browser gets a MediaStream from navigator.mediaDevices.getUserMedia() or
 // canvas.captureStream(). Plain Node has neither, so we generate an animated
 // I420 (YUV) video track with @roamhq/wrtc's RTCVideoSource and push frames on
-// an interval. The result is a drop-in stream for client.media.share().
+// an interval. The result is a drop-in stream for client.getMedia().share().
 
 import wrtc from "@roamhq/wrtc";
 import type { MediaStreamLike, MediaStreamTrackLike } from "@starfish/client";

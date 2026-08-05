@@ -141,7 +141,7 @@ When `preferTransport` is `"auto"` (the default), the client picks the transport
 Override auto selection with `preferTransport`:
 
 ```ts
-client.publish("sensor", data, {
+client.topics.publish("sensor", data, {
   delivery: {
     preferTransport: "rtc",  // Force RTC
     fallback: true,          // Fall back to WS if RTC unavailable

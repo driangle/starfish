@@ -34,7 +34,7 @@ export interface DriveOptions {
 }
 
 export interface FeedbackNode {
-  /** Share this exactly once via client.media.share(). */
+  /** Share this exactly once via client.getMedia().share(). */
   stream: MediaStreamLike;
   track: MediaStreamTrackLike;
   /** Drive the output from a generated pattern until a peer stream arrives. */

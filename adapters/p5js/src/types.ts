@@ -2,6 +2,7 @@ import type {
   ReconnectOptions,
   MediaStreamLike,
   RTCPeerConnectionFactory,
+  IceServer,
 } from "@driangle/starfish-client";
 
 export interface P5Instance {
@@ -20,7 +21,7 @@ export interface MediaOptions {
    */
   factory?: RTCPeerConnectionFactory;
   /** ICE servers (STUN/TURN) forwarded to every peer connection. */
-  iceServers?: unknown[];
+  iceServers?: IceServer[];
   /**
    * Automatically open an RTC link to each peer that joins so shared media has
    * a path. Only the peer with the smaller id dials, to avoid offer glare.

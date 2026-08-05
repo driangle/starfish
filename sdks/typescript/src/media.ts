@@ -10,7 +10,7 @@ import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
 import type { RTC } from "./rtc.js";
 import type { Topics } from "./topics.js";
-import type { ReadonlyObservable, Unsubscribe } from "./emitter.js";
+import type { ReadonlyObservable, EventStream } from "./emitter.js";
 import { MediaPublisher, type ResolvedScope } from "./media-publisher.js";
 import { MediaReceiver } from "./media-receiver.js";
 
@@ -53,6 +53,16 @@ export class Media {
     return this.receiver.remote$;
   }
 
+  /** Emits when a remote stream is first surfaced. */
+  get streamAdded$(): EventStream<RemoteStream> {
+    return this.receiver.streamAdded$;
+  }
+
+  /** Emits when a remote stream ends or its peer disconnects. */
+  get streamEnded$(): EventStream<RemoteStream> {
+    return this.receiver.streamEnded$;
+  }
+
   /** Share a local stream. Omit `opts` (or both fields) to share to the whole session. */
   share(stream: MediaStreamLike, opts?: ShareOptions): Publication {
     return this.publisher.share(stream, resolveScope(opts));
@@ -69,10 +79,6 @@ export class Media {
     // the tracked set reflects confirmed server state on both sides.
     await this.topics.unsubscribe(topic);
     this.mediaSubscriptions.delete(topic);
-  }
-
-  on(event: "stream" | "streamended", callback: (stream: RemoteStream) => void): Unsubscribe {
-    return this.receiver.on(event, callback);
   }
 
   /** Handle control-plane frames relevant to media (`media.map`, `topic/peers`). */

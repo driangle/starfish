@@ -19,16 +19,16 @@ function createMockClient(clientId: string | null = "client-m") {
     share: vi.fn((s: MediaStreamLike, opts?: unknown) => ({ id: "pub-" + s.id, opts })),
     subscribe: vi.fn(async () => {}),
     unsubscribe: vi.fn(async () => {}),
-    on: vi.fn((event: "stream" | "streamended", cb: (s: RemoteStream) => void) =>
-      event === "stream" ? streamEvents.subscribe(cb) : endedEvents.subscribe(cb),
-    ),
+    streamAdded$: streamEvents,
+    streamEnded$: endedEvents,
   };
 
   return {
     clientId,
     peers$,
     connectRTC: vi.fn(async () => {}),
-    media,
+    getMedia: () => media,
+    _media: media,
     _streamEvents: streamEvents,
     _endedEvents: endedEvents,
   };
@@ -67,10 +67,10 @@ describe("StarfishMedia", () => {
   });
 
   describe("share", () => {
-    it("delegates to client.media.share", () => {
+    it("delegates to the media plane's share", () => {
       const s = stream("s1");
       media.share(s, { topic: "stage" });
-      expect(client.media.share).toHaveBeenCalledWith(s, { topic: "stage" });
+      expect(client._media.share).toHaveBeenCalledWith(s, { topic: "stage" });
     });
 
     it("shareCanvas captures the provided canvas and shares it", () => {
@@ -78,7 +78,7 @@ describe("StarfishMedia", () => {
       const canvas = { captureStream: vi.fn(() => captured) };
       media.shareCanvas({ canvas, fps: 30, topic: "art" });
       expect(canvas.captureStream).toHaveBeenCalledWith(30);
-      expect(client.media.share).toHaveBeenCalledWith(captured, { canvas, fps: 30, topic: "art" });
+      expect(client._media.share).toHaveBeenCalledWith(captured, { canvas, fps: 30, topic: "art" });
     });
 
     it("shareCanvas throws when no canvas is available", () => {
@@ -228,7 +228,10 @@ describe("resolveRtcOptions", () => {
   it("uses an injected factory and forwards iceServers", () => {
     const factory = vi.fn();
     const iceServers = [{ urls: "stun:stun.example.com" }];
-    expect(resolveRtcOptions({ factory, iceServers })).toEqual({ factory, iceServers });
+    expect(resolveRtcOptions({ factory, iceServers })).toEqual({
+      peerConnectionFactory: factory,
+      iceServers,
+    });
   });
 
   it("returns undefined for media:true when no RTCPeerConnection global exists", () => {

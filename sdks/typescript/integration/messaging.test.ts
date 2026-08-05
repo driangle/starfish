@@ -27,13 +27,13 @@ describe("SDK: messaging", () => {
     await receiver.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
-      receiver.on((frame) => {
+      receiver.onFrame((frame) => {
         if (frame.header.resource === "message" && frame.header.method === "message")
           resolve(frame);
       });
     });
 
-    sender.send(receiver.clientId!, { gesture: "wave" });
+    sender.messaging.send(receiver.clientId!, { gesture: "wave" });
 
     const message = await received;
     expect(message.header.from).toBe(sender.clientId);
@@ -56,17 +56,17 @@ describe("SDK: messaging", () => {
     await recv2.join(session, { create: true });
 
     const p1 = new Promise<StarfishFrame>((resolve) => {
-      recv1.on((f) => {
+      recv1.onFrame((f) => {
         if (f.header.resource === "message" && f.header.method === "message") resolve(f);
       });
     });
     const p2 = new Promise<StarfishFrame>((resolve) => {
-      recv2.on((f) => {
+      recv2.onFrame((f) => {
         if (f.header.resource === "message" && f.header.method === "message") resolve(f);
       });
     });
 
-    sender.send([recv1.clientId!, recv2.clientId!], { command: "stop" });
+    sender.messaging.send([recv1.clientId!, recv2.clientId!], { command: "stop" });
 
     const [m1, m2] = await Promise.all([p1, p2]);
     expect(m1.payload).toEqual({ command: "stop" });
@@ -85,13 +85,13 @@ describe("SDK: messaging", () => {
     await listener.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
-      listener.on((frame) => {
+      listener.onFrame((frame) => {
         if (frame.header.resource === "session" && frame.header.method === "broadcast")
           resolve(frame);
       });
     });
 
-    broadcaster.broadcast({ alert: "go" });
+    broadcaster.messaging.broadcast({ alert: "go" });
 
     const message = await received;
     expect(message.header.from).toBe(broadcaster.clientId);
@@ -106,13 +106,13 @@ describe("SDK: messaging", () => {
     await client.join(session, { create: true });
 
     const received = new Promise<StarfishFrame>((resolve) => {
-      client.on((frame) => {
+      client.onFrame((frame) => {
         if (frame.header.resource === "session" && frame.header.method === "broadcast")
           resolve(frame);
       });
     });
 
-    client.broadcast({ echo: true }, { delivery: { includeSelf: true } });
+    client.messaging.broadcast({ echo: true }, { delivery: { includeSelf: true } });
 
     const message = await received;
     expect(message.payload).toEqual({ echo: true });

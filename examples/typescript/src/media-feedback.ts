@@ -10,7 +10,7 @@
 // Requires: Starfish server running at ws://localhost:8080/starfish
 //
 // The loop needs each client to RECEIVE the peer's stream and PUBLISH its own at
-// the same time — media.on("stream") for inbound, media.share() for outbound,
+// the same time — media.streamAdded$ for inbound, media.share() for outbound,
 // both over one bidirectional peer connection. Each client owns a single
 // FeedbackNode: one output track shared once, whose source flips from a seed
 // pattern to the filtered inbound frames the moment the peer's stream arrives.
@@ -33,9 +33,9 @@ const SESSION = "media-feedback";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
-    rtc: { factory: nodeRtcFactory },
+    rtc: { peerConnectionFactory: nodeRtcFactory },
   });
 }
 
@@ -75,12 +75,12 @@ async function main() {
   // Close the loop: when a client sees the peer's stream, pipe it through its own
   // filter and back out the same publication. A shifts luma one way, B the other,
   // so the two contributions are distinguishable as the frames circulate.
-  a.media.on("stream", ({ peerId, stream }: RemoteStream) => {
+  a.getMedia()!.streamAdded$.subscribe(({ peerId, stream }: RemoteStream) => {
     console.log(`  clientA received stream from ${peerId} — closing loop back to it`);
     const track = (stream as any).getVideoTracks()[0];
     nodeA.driveFrom(track, { shift: 3, onPass: everyNth("clientA", 10) });
   });
-  b.media.on("stream", ({ peerId, stream }: RemoteStream) => {
+  b.getMedia()!.streamAdded$.subscribe(({ peerId, stream }: RemoteStream) => {
     console.log(`  clientB received stream from ${peerId} — closing loop back to it`);
     const track = (stream as any).getVideoTracks()[0];
     nodeB.driveFrom(track, { shift: -3, onPass: everyNth("clientB", 10) });
@@ -91,15 +91,15 @@ async function main() {
   await Promise.all([waitForRtc(a), waitForRtc(b)]);
 
   // Both seed a pattern so each has a track to publish and can trigger the
-  // other's on("stream"). Once both streams land, each node swaps its source to
+  // other's streamAdded$. Once both streams land, each node swaps its source to
   // the filtered inbound frames and the loop is self-sustaining.
   nodeA.seed(0);
   nodeB.seed(120);
 
   // Audience scope (to: [peerId]) keeps routing unambiguous: each client has
   // exactly one inbound stream and one outbound publication.
-  const pubA = a.media.share(nodeA.stream, { to: [b.clientId!] });
-  const pubB = b.media.share(nodeB.stream, { to: [a.clientId!] });
+  const pubA = a.getMedia()!.share(nodeA.stream, { to: [b.clientId!] });
+  const pubB = b.getMedia()!.share(nodeB.stream, { to: [a.clientId!] });
   console.log(`clientA sharing ${pubA.id} → B; clientB sharing ${pubB.id} → A.`);
 
   // Let the loop turn for a few seconds.

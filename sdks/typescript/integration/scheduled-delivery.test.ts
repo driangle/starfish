@@ -60,7 +60,7 @@ describe("SDK: scheduled delivery (§22.3)", () => {
   ): Promise<{ next: Promise<Surface> }> => {
     let resolve!: (s: Surface) => void;
     const next = new Promise<Surface>((r) => (resolve = r));
-    await receiver.subscribe(topic, (frame) => {
+    await receiver.topics.subscribe(topic, (frame) => {
       resolve({ server: receiver.clock.now(), wall: Date.now(), frame });
     });
     return { next };
@@ -94,7 +94,7 @@ describe("SDK: scheduled delivery (§22.3)", () => {
     const [armed1, armed2] = await Promise.all([armTopic(r1, topic), armTopic(r2, topic)]);
 
     const execAt = r1.clock.now() + LEAD_MS;
-    sender.publish(topic, { cue: "blackout" }, { execAt });
+    sender.topics.publish(topic, { cue: "blackout" }, { execAt });
 
     const [s1, s2] = await Promise.all([armed1.next, armed2.next]);
 
@@ -128,7 +128,7 @@ describe("SDK: scheduled delivery (§22.3)", () => {
     const surfaced2 = armBroadcast(r2);
 
     const execAt = r1.clock.now() + LEAD_MS;
-    sender.broadcast({ cue: "start" }, { execAt });
+    sender.messaging.broadcast({ cue: "start" }, { execAt });
 
     const [s1, s2] = await Promise.all([surfaced1, surfaced2]);
 
@@ -156,7 +156,7 @@ describe("SDK: scheduled delivery (§22.3)", () => {
 
     // execAt already in the past: must not be held.
     const sentAt = Date.now();
-    sender.publish(topic, { cue: "now" }, { execAt: receiver.clock.now() - 1000 });
+    sender.topics.publish(topic, { cue: "now" }, { execAt: receiver.clock.now() - 1000 });
 
     const s = await next;
     // Surfaced on arrival, not after any lead.
@@ -183,7 +183,7 @@ describe("SDK: scheduled delivery (§22.3)", () => {
     // A far-future execAt would be held for 2s by a synced client; the unsynced
     // client cannot interpret it and must surface on arrival instead.
     const sentAt = Date.now();
-    sender.publish(topic, { cue: "go" }, { execAt: Date.now() + 2000 });
+    sender.topics.publish(topic, { cue: "go" }, { execAt: Date.now() + 2000 });
 
     const s = await next;
     expect(s.wall - sentAt).toBeLessThan(LEAD_MS);

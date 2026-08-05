@@ -24,19 +24,19 @@
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `subscribe(topic, callback?)` | `Promise<StarfishFrame>` | Subscribe to a topic |
-| `unsubscribe(topic)` | `Promise<void>` | Unsubscribe from a topic |
-| `publish(topic, payload, options?)` | `void` | Publish to a topic |
-| `topic$(topic)` | `EventStream<StarfishFrame>` | Stream of messages for a topic |
+| `topics.subscribe(topic, callback?)` | `Promise<StarfishFrame>` | Subscribe to a topic |
+| `topics.unsubscribe(topic)` | `Promise<void>` | Unsubscribe from a topic |
+| `topics.publish(topic, payload, options?)` | `void` | Publish to a topic |
+| `topics.topic$(topic)` | `EventStream<StarfishFrame>` | Stream of messages for a topic |
 
 ### Messaging
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `send(to, payload, options?)` | `void` | Send to specific client(s) |
-| `broadcast(payload, options?)` | `void` | Send to all clients in the session |
-| `messages$` | `EventStream<StarfishFrame>` | All incoming direct messages |
-| `messagesFrom$(peerId)` | `EventStream<StarfishFrame>` | Messages from a specific peer |
+| `messaging.send(to, payload, options?)` | `void` | Send to specific client(s) |
+| `messaging.broadcast(payload, options?)` | `void` | Send to all clients in the session |
+| `messaging.messages$` | `EventStream<StarfishFrame>` | All incoming direct messages |
+| `messaging.messagesFrom$(peerId)` | `EventStream<StarfishFrame>` | Messages from a specific peer |
 
 ### Presence
 
@@ -67,7 +67,7 @@
 
 Share and receive live WebRTC `MediaStream`s (camera, mic, screen, canvas) over the
 peer-to-peer mesh, with the same broadcast/direct/topic addressing as state.
-**Browser-only** (TypeScript SDK). `client.media` throws if RTC is not enabled. See the
+**Browser-only** (TypeScript SDK). `client.getMedia()` returns `null` when RTC is not enabled. See the
 [Share Realtime Media](../cookbook/realtime-media) recipe and the
 [Realtime Media reference](../reference/media) for the full API.
 
@@ -76,7 +76,8 @@ peer-to-peer mesh, with the same broadcast/direct/topic addressing as state.
 | `media.share(stream, opts?)` | `Publication` | Share a stream (session / `{ to }` / `{ topic }`) |
 | `media.subscribe(topic)` | `Promise<void>` | Declare interest in a media topic |
 | `media.unsubscribe(topic)` | `Promise<void>` | Stop receiving a media topic |
-| `media.on("stream" \| "streamended", cb)` | `Unsubscribe` | Remote stream added / removed |
+| `media.streamAdded$` | `EventStream<RemoteStream>` | Remote stream added (`.subscribe(cb)` returns `Unsubscribe`) |
+| `media.streamEnded$` | `EventStream<RemoteStream>` | Remote stream removed (`.subscribe(cb)` returns `Unsubscribe`) |
 | `media.remote$` | `Observable<RemoteStream[]>` | Reactive list of inbound remote streams |
 
 ### Events
@@ -84,7 +85,7 @@ peer-to-peer mesh, with the same broadcast/direct/topic addressing as state.
 | Method | Returns | Description |
 |--------|---------|-------------|
 | `events$(filter?)` | `EventStream<StarfishFrame>` | Filtered event stream (filter by `resource`, `method`, `topic`, `from`) |
-| `on(callback)` | `Unsubscribe` | Listen to all frames |
+| `onFrame(callback)` | `Unsubscribe` | Listen to all frames |
 
 ### Clock
 
@@ -130,7 +131,7 @@ The SDKs share the same concepts but adapt to each language's conventions:
 | Subscribe callback | `.subscribe(cb)` | `.subscribe(cb)` | `for await ... in stream` or `.subscribe(cb)` |
 | Unsubscribe | Call returned function | Call returned function | Call returned closure |
 | Errors | `StarfishError` thrown | `StarfishError` raised | `StarfishError` thrown |
-| Topic stream | `topic$(name)` | `topic_stream(name)` | `topics.messages(forTopic:)` |
+| Topic stream | `topics.topic$(name)` | `topic_stream(name)` | `topics.messages(forTopic:)` |
 | State key stream | `state.key$(name)` | `state.key_stream(name)` | `state.changes(forKey:)` |
 | Presence observable | `presence$` | `presence` | `presence.presenceUpdates` |
 | Connection observable | `connection$` | `connection_state` | `connectionState` |

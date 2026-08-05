@@ -179,7 +179,7 @@ describe("StarfishClient state subscription resume (§12.4)", () => {
       const sockets: RecordingWS[] = [];
       const client = new StarfishClient({
         server: "ws://test",
-        ws: () => {
+        webSocketFactory: () => {
           const ws = new RecordingWS();
           sockets.push(ws);
           return ws;
@@ -212,7 +212,7 @@ describe("StarfishClient state subscription resume (§12.4)", () => {
     const sockets: RecordingWS[] = [];
     const client = new StarfishClient({
       server: "ws://test",
-      ws: () => {
+      webSocketFactory: () => {
         const ws = new RecordingWS();
         sockets.push(ws);
         return ws;
@@ -238,14 +238,14 @@ describe("StarfishClient frame dispatch ordering (M16)", () => {
 
   it("updates internal reactive state before firing user handlers", async () => {
     const fake = new FakeWS();
-    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const client = new StarfishClient({ server: "ws://test", webSocketFactory: () => fake });
     await client.connect();
     await client.join("room");
 
     // A handler reading clients$ for the dispatched frame must observe the
     // post-update snapshot, i.e. already include the newly-connected peer.
     const seenByHandler: string[][] = [];
-    client.on(() => {
+    client.onFrame(() => {
       seenByHandler.push(client.clients$.value.map((c) => c.id));
     });
 
@@ -280,7 +280,7 @@ describe("StarfishClient scheduled delivery (§22.3)", () => {
 
   it("holds topic, direct-message, and broadcast events until execAt", async () => {
     const fake = new FakeWS();
-    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const client = new StarfishClient({ server: "ws://test", webSocketFactory: () => fake });
     await client.connect();
     await client.join("room");
     await client.clock.sync();
@@ -288,9 +288,9 @@ describe("StarfishClient scheduled delivery (§22.3)", () => {
     const topic = vi.fn();
     const message = vi.fn();
     const allEvents = vi.fn();
-    client.topic$("lights").subscribe(topic);
-    client.messages$.subscribe(message);
-    client.on(allEvents);
+    client.topics.topic$("lights").subscribe(topic);
+    client.messaging.messages$.subscribe(message);
+    client.onFrame(allEvents);
 
     fake.push({
       header: {
@@ -346,12 +346,12 @@ describe("StarfishClient scheduled delivery (§22.3)", () => {
 
   it("surfaces immediately when unsynced or execAt is already past", async () => {
     const fake = new FakeWS();
-    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const client = new StarfishClient({ server: "ws://test", webSocketFactory: () => fake });
     await client.connect();
     await client.join("room");
 
     const received = vi.fn();
-    client.messages$.subscribe(received);
+    client.messaging.messages$.subscribe(received);
     const message = (id: string, execAt: number): StarfishFrame => ({
       header: {
         id,
@@ -392,7 +392,7 @@ describe("StarfishClient.joinProject (§7.12)", () => {
       }
     })();
 
-    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const client = new StarfishClient({ server: "ws://test", webSocketFactory: () => fake });
     const result = await client.joinProject("studio-42", { policy: "duos" });
 
     // The Project was declared on the (implicit) connect and echoed back.
@@ -434,7 +434,7 @@ describe("StarfishClient.join presence sync-on-join (§6.5)", () => {
       }
     })();
 
-    const client = new StarfishClient({ server: "ws://test", ws: () => fake });
+    const client = new StarfishClient({ server: "ws://test", webSocketFactory: () => fake });
     await client.connect();
     await client.join("show");
 

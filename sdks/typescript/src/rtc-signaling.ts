@@ -4,6 +4,7 @@ import type {
   RTCDataChannelLike,
   RemoteTrackEvent,
   PeerEntry,
+  RTCOptions,
 } from "./types.js";
 import type { Connection } from "./connection.js";
 import type { Session } from "./session.js";
@@ -20,7 +21,7 @@ const DEFAULT_CHANNELS = ["control", "stream", "state"];
 export interface SignalingContext {
   connection: Connection;
   session: Session;
-  rtcOptions: { factory: any; iceServers?: any[] };
+  rtcOptions: RTCOptions;
   peers: Map<string, PeerEntry>;
   frames$: EventStream<StarfishFrame>;
   remoteTracks$: EventStream<RemoteTrackEvent>;

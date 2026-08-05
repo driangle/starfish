@@ -18,7 +18,7 @@ describe("RTC perfect negotiation", () => {
     mockPc = createMockPeerConnection();
     connection = createMockConnection();
     session = createMockSession();
-    const rtcOptions: RTCOptions = { factory: vi.fn().mockReturnValue(mockPc) };
+    const rtcOptions: RTCOptions = { peerConnectionFactory: vi.fn().mockReturnValue(mockPc) };
     rtc = new RTC(connection, session, rtcOptions);
   });
 

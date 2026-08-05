@@ -52,16 +52,20 @@ export function createMockClient() {
     join: vi.fn(async () => ({})),
     joinProject: vi.fn(async () => ({})),
     leave: vi.fn(async () => {}),
-    subscribe: vi.fn(async () => ({})),
-    unsubscribe: vi.fn(async () => {}),
-    publish: vi.fn(),
-    topic$: vi.fn((topic: string) => {
-      if (!topicStreams.has(topic)) topicStreams.set(topic, new EventStream());
-      return topicStreams.get(topic)!;
-    }),
-    send: vi.fn(),
-    broadcast: vi.fn(),
-    on: vi.fn(() => () => {}),
+    topics: {
+      subscribe: vi.fn(async () => ({})),
+      unsubscribe: vi.fn(async () => {}),
+      publish: vi.fn(),
+      topic$: vi.fn((topic: string) => {
+        if (!topicStreams.has(topic)) topicStreams.set(topic, new EventStream());
+        return topicStreams.get(topic)!;
+      }),
+    },
+    messaging: {
+      send: vi.fn(),
+      broadcast: vi.fn(),
+    },
+    onFrame: vi.fn(() => () => {}),
     pool: {
       enter: vi.fn(async () => ({})),
       leave: vi.fn(),

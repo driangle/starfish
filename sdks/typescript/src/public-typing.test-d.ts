@@ -15,14 +15,14 @@ describe("public payload typing (M3)", () => {
   const client = null as unknown as StarfishClient;
 
   it("stream accessors carry the caller's payload type through the frame", () => {
-    expectTypeOf(client.topic$<{ x: number }>("t")).toEqualTypeOf<
+    expectTypeOf(client.topics.topic$<{ x: number }>("t")).toEqualTypeOf<
       EventStream<StarfishFrame<{ x: number }>>
     >();
-    expectTypeOf(client.messagesFrom$<{ y: string }>("peer")).toEqualTypeOf<
+    expectTypeOf(client.messaging.messagesFrom$<{ y: string }>("peer")).toEqualTypeOf<
       EventStream<StarfishFrame<{ y: string }>>
     >();
     // A subscriber sees the typed payload, not `any`.
-    client.topic$<{ x: number }>("t").subscribe((frame) => {
+    client.topics.topic$<{ x: number }>("t").subscribe((frame) => {
       expectTypeOf(frame.payload).toEqualTypeOf<{ x: number } | undefined>();
     });
   });
@@ -37,9 +37,9 @@ describe("public payload typing (M3)", () => {
   });
 
   it("message inputs are unknown, not any", () => {
-    expectTypeOf(client.publish).parameter(1).toEqualTypeOf<unknown>();
-    expectTypeOf(client.send).parameter(1).toEqualTypeOf<unknown>();
-    expectTypeOf(client.broadcast).parameter(0).toEqualTypeOf<unknown>();
+    expectTypeOf(client.topics.publish).parameter(1).toEqualTypeOf<unknown>();
+    expectTypeOf(client.messaging.send).parameter(1).toEqualTypeOf<unknown>();
+    expectTypeOf(client.messaging.broadcast).parameter(0).toEqualTypeOf<unknown>();
   });
 });
 

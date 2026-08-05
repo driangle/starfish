@@ -35,9 +35,9 @@ const client = new StarfishClient({ server: "ws://localhost:4000" });
 await client.connect();
 await client.join("my-session");
 
-client.publish("cursor", { x: 100, y: 200 });
+client.topics.publish("cursor", { x: 100, y: 200 });
 
-client.topic$("cursor").subscribe((frame) => {
+client.topics.topic$("cursor").subscribe((frame) => {
   console.log(frame.header.from, frame.payload);
 });
 ```

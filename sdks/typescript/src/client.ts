@@ -4,12 +4,9 @@ import {
   type StarfishClientOptions,
   type JoinOptions,
   type JoinResult,
-  type SubscribeResult,
   type EventFilter,
   type ClientInfo,
   type ConnectionState,
-  type HeaderOptions,
-  type PublishOptions,
   type RTCPeerInfo,
   type RTCPeerConnectionLike,
 } from "./types.js";
@@ -114,32 +111,21 @@ export class StarfishClient {
     this._rtc?.closeAll();
     this._session.leave();
   }
-  async subscribe(
-    topic: string,
-    callback?: (frame: StarfishFrame) => void,
-  ): Promise<SubscribeResult> {
-    return this._topics.subscribe(topic, callback);
+  /**
+   * The pub/sub topic plane (§8). Reach subscribe/unsubscribe/publish and the
+   * memoized `topic$` streams through it: `client.topics.subscribe(...)`,
+   * `client.topics.publish(...)`, `client.topics.topic$(...)`.
+   */
+  get topics(): Topics {
+    return this._topics;
   }
-  async unsubscribe(topic: string): Promise<void> {
-    return this._topics.unsubscribe(topic);
-  }
-  publish(topic: string, payload: unknown, options?: PublishOptions): void {
-    this._topics.publish(topic, payload, options);
-  }
-  topic$<T = Record<string, unknown>>(topic: string): EventStream<StarfishFrame<T>> {
-    return this._topics.topic$<T>(topic);
-  }
-  send(to: string | string[], payload: unknown, options?: HeaderOptions): void {
-    this._messaging.send(to, payload, options);
-  }
-  get messages$(): EventStream<StarfishFrame> {
-    return this._messaging.messages$;
-  }
-  messagesFrom$<T = Record<string, unknown>>(peerId: string): EventStream<StarfishFrame<T>> {
-    return this._messaging.messagesFrom$<T>(peerId);
-  }
-  broadcast(payload: unknown, options?: HeaderOptions): void {
-    this._messaging.broadcast(payload, options);
+  /**
+   * The direct + broadcast messaging plane (§7). Reach send/broadcast and the
+   * `messages$` / `messagesFrom$` streams through it: `client.messaging.send(...)`,
+   * `client.messaging.broadcast(...)`, `client.messaging.messages$`.
+   */
+  get messaging(): Messaging {
+    return this._messaging;
   }
   get presence(): Presence {
     return this._presence;
@@ -158,6 +144,11 @@ export class StarfishClient {
   get state(): State {
     return this._state;
   }
+  // ── RTC / media plane (§18) ────────────────────────────────────────────────
+  // RTC is optional (enabled via `rtc` options). One convention for the disabled
+  // case: accessors return `null` (`getMedia`, `rtcPeers$`, `getPeerConnection`),
+  // while action methods (`connectRTC`, `disconnectRTC`) throw `RTC_NOT_ENABLED` —
+  // reads never surprise, but acting on a disabled subsystem is a programming error.
   private rtcOrThrow(): RTC {
     if (this._rtc) return this._rtc;
     throw new StarfishError("RTC_NOT_ENABLED", "RTC is not enabled. Set rtc options.");
@@ -171,10 +162,9 @@ export class StarfishClient {
   disconnectRTC(peerId: string): void {
     this.rtcOrThrow().disconnect(peerId);
   }
-  /** The realtime media plane (§18). Throws if RTC is not enabled. */
-  get media(): Media {
-    this.rtcOrThrow();
-    return this._media as Media;
+  /** The realtime media plane (§18), or `null` when RTC is not enabled. */
+  getMedia(): Media | null {
+    return this._media;
   }
   /** Escape hatch: the live RTCPeerConnection for a peer (null if none exists). */
   getPeerConnection(peerId: string): RTCPeerConnectionLike | null {
@@ -183,7 +173,8 @@ export class StarfishClient {
   events$(filter?: EventFilter): EventStream<StarfishFrame> {
     return this._events.events$(filter);
   }
-  on(callback: (frame: StarfishFrame) => void): Unsubscribe {
+  /** Subscribe to every inbound frame. Returns an unsubscribe handle. */
+  onFrame(callback: (frame: StarfishFrame) => void): Unsubscribe {
     return this._events.subscribe(callback);
   }
 }

@@ -11,8 +11,8 @@
 // moment a few seconds out and broadcasts it; every phone fires its pulse at
 // the same server time using the synchronized clock.
 //
-// SDK features: presence.set(), presence$, peers$, broadcast(),
-//               clock.sync(), clock.now(), clock.at(), messages$
+// SDK features: presence.set(), presence$, peers$, messaging.broadcast(),
+//               clock.sync(), clock.now(), clock.at(), messaging.messages$
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -25,7 +25,7 @@ const CROWD_THRESHOLD = 3; // pulse once this many phones have joined
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -54,7 +54,7 @@ async function main() {
         scheduled = true;
         const at = wall.clock.now() + 2000;
         console.log(`[wall] crowd reached ${peers.length}; broadcasting pulse at ${at}`);
-        wall.broadcast({ kind: "pulse", at });
+        wall.messaging.broadcast({ kind: "pulse", at });
         // Give the phones time to fire before we tear down.
         setTimeout(resolve, 3000);
       }
@@ -70,7 +70,7 @@ async function main() {
 
     phone.presence.set({ hue: (i * 90) % 360, x: Math.random(), y: Math.random() });
 
-    phone.messages$.subscribe((frame) => {
+    phone.messaging.messages$.subscribe((frame) => {
       if (frame.payload?.kind === "pulse") {
         const at = frame.payload.at as number;
         phone.clock.at(at, () => {

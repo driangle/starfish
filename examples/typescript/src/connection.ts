@@ -11,10 +11,10 @@ import WebSocket from "ws";
 const SERVER_URL = "ws://localhost:8080/starfish";
 
 async function main() {
-  // In Node.js, there's no global WebSocket -- pass the `ws` library via the `ws` option.
+  // In Node.js, there's no global WebSocket -- pass the `ws` library via the `webSocketFactory` option.
   const client = new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: {
       name: "connection-example",
       role: "demo",

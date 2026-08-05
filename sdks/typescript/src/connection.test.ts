@@ -68,7 +68,7 @@ describe("Connection project handshake", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(okWelcome())),
+      webSocketFactory: () => (fake = new FakeWS(okWelcome())),
       project: "studio-42",
     });
 
@@ -82,7 +82,7 @@ describe("Connection project handshake", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(okWelcome())),
+      webSocketFactory: () => (fake = new FakeWS(okWelcome())),
     });
 
     await conn.connect();
@@ -94,7 +94,7 @@ describe("Connection project handshake", () => {
   it("adopts a server-assigned project that overrides the declared one", async () => {
     const conn = new Connection({
       server: "ws://test",
-      ws: () => new FakeWS(okWelcome("forced")),
+      webSocketFactory: () => new FakeWS(okWelcome("forced")),
       project: "ignored",
     });
 
@@ -107,7 +107,7 @@ describe("Connection project handshake", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(okWelcome())),
+      webSocketFactory: () => (fake = new FakeWS(okWelcome())),
     });
 
     conn.setProject("studio-42");
@@ -129,7 +129,7 @@ describe("Connection project handshake", () => {
     });
     const conn = new Connection({
       server: "ws://test",
-      ws: () => new FakeWS(denyWelcome),
+      webSocketFactory: () => new FakeWS(denyWelcome),
       project: "secret",
     });
 
@@ -180,7 +180,7 @@ describe("Connection auth handshake (§3.4)", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(authWelcome("s3cret"))),
+      webSocketFactory: () => (fake = new FakeWS(authWelcome("s3cret"))),
       auth: { type: "token", token: "s3cret" },
     });
 
@@ -194,7 +194,7 @@ describe("Connection auth handshake (§3.4)", () => {
   it("rejects connect() with auth.required when no credentials are sent", async () => {
     const conn = new Connection({
       server: "ws://test",
-      ws: () => new FakeWS(authWelcome("s3cret")),
+      webSocketFactory: () => new FakeWS(authWelcome("s3cret")),
     });
 
     await expect(conn.connect()).rejects.toMatchObject({ code: "auth.required" });
@@ -204,7 +204,7 @@ describe("Connection auth handshake (§3.4)", () => {
   it("rejects connect() with auth.failed when the token is wrong", async () => {
     const conn = new Connection({
       server: "ws://test",
-      ws: () => new FakeWS(authWelcome("s3cret")),
+      webSocketFactory: () => new FakeWS(authWelcome("s3cret")),
       auth: { type: "token", token: "wrong" },
     });
 
@@ -216,7 +216,7 @@ describe("Connection auth handshake (§3.4)", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(okWelcome())),
+      webSocketFactory: () => (fake = new FakeWS(okWelcome())),
       auth: { type: "shared-secret", secret: "hunter2" },
     });
 
@@ -251,7 +251,7 @@ describe("Connection establishment hardening", () => {
     vi.useFakeTimers();
     try {
       const silent = new SilentWS();
-      const conn = new Connection({ server: "ws://test", ws: () => silent });
+      const conn = new Connection({ server: "ws://test", webSocketFactory: () => silent });
 
       const pending = conn.connect();
       const expectation = expect(pending).rejects.toMatchObject({ code: "CONNECTION_TIMEOUT" });
@@ -273,7 +273,7 @@ describe("Connection establishment hardening", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => {
+      webSocketFactory: () => {
         created++;
         return (fake = new FakeWS(okWelcome()));
       },
@@ -289,7 +289,10 @@ describe("Connection establishment hardening", () => {
   });
 
   it("throws ALREADY_CONNECTED when connecting on top of a live connection", async () => {
-    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(okWelcome()) });
+    const conn = new Connection({
+      server: "ws://test",
+      webSocketFactory: () => new FakeWS(okWelcome()),
+    });
     await conn.connect();
 
     await expect(conn.connect()).rejects.toMatchObject({ code: "ALREADY_CONNECTED" });
@@ -305,7 +308,7 @@ describe("Connection inbound-frame handling", () => {
     let fake!: FakeWS;
     const conn = new Connection({
       server: "ws://test",
-      ws: () => (fake = new FakeWS(okWelcome())),
+      webSocketFactory: () => (fake = new FakeWS(okWelcome())),
     });
     await conn.connect();
 
@@ -333,7 +336,10 @@ describe("Connection outbound size enforcement", () => {
   });
 
   it("rejects an oversized WS message with PAYLOAD_TOO_LARGE", async () => {
-    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(okWelcome()) });
+    const conn = new Connection({
+      server: "ws://test",
+      webSocketFactory: () => new FakeWS(okWelcome()),
+    });
     await conn.connect();
 
     const oversized: StarfishFrame = {
@@ -359,7 +365,10 @@ describe("Connection handshake + meta validation", () => {
 
   it("rejects the handshake when the welcome payload is missing required fields", async () => {
     const badWelcome: WelcomeBuilder = () => ({ status: "ok" });
-    const conn = new Connection({ server: "ws://test", ws: () => new FakeWS(badWelcome) });
+    const conn = new Connection({
+      server: "ws://test",
+      webSocketFactory: () => new FakeWS(badWelcome),
+    });
 
     await expect(conn.connect()).rejects.toMatchObject({ code: "MALFORMED_RESPONSE" });
     expect(conn.state$.value).toBe("disconnected");

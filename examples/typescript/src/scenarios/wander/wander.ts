@@ -11,7 +11,7 @@
 // correlated with an id carried in the message payload — per the protocol,
 // application data belongs in `payload`, not the header.
 //
-// SDK features: send() to a specific peer, messages$, and a request/reply
+// SDK features: messaging.send() to a specific peer, messaging.messages$, and a request/reply
 //               (knock -> here -> note) handshake
 
 import { StarfishClient } from "@starfish/client";
@@ -31,7 +31,7 @@ type Note = {
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -39,19 +39,19 @@ function createClient(name: string) {
 // Everyone answers a knock and receives notes. `pending` maps a knock id we
 // sent to the stranger we're waiting to hear back from.
 function wire(client: StarfishClient, label: string, pending: Map<string, string>) {
-  client.messages$.subscribe((frame) => {
+  client.messaging.messages$.subscribe((frame) => {
     const msg = frame.payload as Note | undefined;
     if (!msg) return;
     const from = frame.header.from!;
 
     if (msg.kind === "knock") {
       // Someone is knocking — answer, echoing their correlation id.
-      client.send(from, { kind: "here", id: msg.id } satisfies Note);
+      client.messaging.send(from, { kind: "here", id: msg.id } satisfies Note);
     } else if (msg.kind === "here" && pending.has(msg.id)) {
       // Our knock was answered — send our one line.
       const target = pending.get(msg.id)!;
       pending.delete(msg.id);
-      client.send(target, {
+      client.messaging.send(target, {
         kind: "note",
         id: msg.id,
         hour: new Date().getHours(),
@@ -84,7 +84,7 @@ async function main() {
   const id = randomUUID();
   pendings[0].set(id, stranger.id);
   console.log(`[ari] knocking on ${stranger.name ?? stranger.id}...`);
-  ari.send(stranger.id, { kind: "knock", id } satisfies Note);
+  ari.messaging.send(stranger.id, { kind: "knock", id } satisfies Note);
 
   await sleep(600);
 

@@ -239,17 +239,17 @@ Topics are the primary way to broadcast messages to interested clients.
 
 ```ts [TypeScript]
 // Set up listener before subscribing to avoid missing messages
-const unsub = client.topic$("drawing").subscribe((frame) => {
+const unsub = client.topics.topic$("drawing").subscribe((frame) => {
   const { x, y, color } = frame.payload;
   drawPoint(x, y, color);
 });
 
 // Tell the server you want to receive "drawing" messages
-await client.subscribe("drawing");
+await client.topics.subscribe("drawing");
 
 // Publish drawing events
 canvas.addEventListener("pointermove", (e) => {
-  client.publish("drawing", {
+  client.topics.publish("drawing", {
     x: e.offsetX,
     y: e.offsetY,
     color: currentColor,
@@ -258,7 +258,7 @@ canvas.addEventListener("pointermove", (e) => {
 
 // Clean up
 unsub();
-await client.unsubscribe("drawing");
+await client.topics.unsubscribe("drawing");
 ```
 
 ```python [Python]
@@ -475,13 +475,13 @@ Send messages to specific clients instead of broadcasting to a topic.
 
 ```ts [TypeScript]
 // Send to one client
-client.send(peerId, { type: "offer", data: myOffer });
+client.messaging.send(peerId, { type: "offer", data: myOffer });
 
 // Send to multiple clients
-client.send([peerId1, peerId2], { type: "sync", data: snapshot });
+client.messaging.send([peerId1, peerId2], { type: "sync", data: snapshot });
 
 // Broadcast to everyone in the session
-client.broadcast({ type: "announcement", text: "Starting in 10s" });
+client.messaging.broadcast({ type: "announcement", text: "Starting in 10s" });
 ```
 
 ```python [Python]
@@ -522,10 +522,10 @@ await client.clock.sync();
 const targetTime = client.clock.now() + 5000;
 
 // Share the target time with all clients
-client.publish("sync", { action: "flash", at: targetTime });
+client.topics.publish("sync", { action: "flash", at: targetTime });
 
 // Each client schedules the action at the same server time
-client.topic$("sync").subscribe((frame) => {
+client.topics.topic$("sync").subscribe((frame) => {
   client.at(frame.payload.at, () => {
     triggerFlash();
   });
@@ -569,7 +569,7 @@ Task {
 For data that updates many times per second (cursor positions, sensor readings), use unreliable delivery to reduce latency:
 
 ```ts
-client.publish("sensor", { value: reading }, {
+client.topics.publish("sensor", { value: reading }, {
   delivery: {
     reliability: "unreliable",
     ordering: "unordered",
@@ -580,7 +580,7 @@ client.publish("sensor", { value: reading }, {
 Or use `"latest"` delivery when only the most recent value matters — the transport may skip intermediate messages:
 
 ```ts
-client.publish("slider", { value: 0.75 }, {
+client.topics.publish("slider", { value: 0.75 }, {
   delivery: {
     reliability: "latest",
   },

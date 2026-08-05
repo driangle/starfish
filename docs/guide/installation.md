@@ -47,7 +47,7 @@ import WebSocket from "ws";
 
 const client = new StarfishClient({
   server: "ws://localhost:4000",
-  ws: (url) => new WebSocket(url),
+  webSocketFactory: (url) => new WebSocket(url),
 });
 ```
 

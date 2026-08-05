@@ -16,8 +16,8 @@
 // demo relies on the automatic WebSocket fallback (fallback: true). The
 // delivery semantics are identical; only the underlying transport differs.
 //
-// SDK features: pool.enter(), pool.matched$, send() with unreliable delivery,
-//               messagesFrom$()
+// SDK features: pool.enter(), pool.matched$, messaging.send() with unreliable
+//               delivery, messaging.messagesFrom$()
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -32,7 +32,7 @@ const FRAMES = 5;
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
-    ws: (url) => new WebSocket(url) as any,
+    webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
 }
@@ -69,10 +69,10 @@ async function main() {
   const [aPartner, bPartner] = await Promise.all([partnerOfA, partnerOfB]);
 
   // Each dancer renders the other's incoming motion.
-  a.messagesFrom$(aPartner).subscribe((frame) => {
+  a.messaging.messagesFrom$(aPartner).subscribe((frame) => {
     console.log(`[dancer-a] sees partner tilt ${JSON.stringify(frame.payload?.tilt)}`);
   });
-  b.messagesFrom$(bPartner).subscribe((frame) => {
+  b.messaging.messagesFrom$(bPartner).subscribe((frame) => {
     console.log(`[dancer-b] sees partner tilt ${JSON.stringify(frame.payload?.tilt)}`);
   });
 
@@ -88,8 +88,8 @@ async function main() {
   };
 
   for (let i = 0; i < FRAMES; i++) {
-    a.send(aPartner, { tilt: { x: Math.round(Math.sin(i) * 100) / 100 } }, { delivery });
-    b.send(bPartner, { tilt: { x: Math.round(Math.cos(i) * 100) / 100 } }, { delivery });
+    a.messaging.send(aPartner, { tilt: { x: Math.round(Math.sin(i) * 100) / 100 } }, { delivery });
+    b.messaging.send(bPartner, { tilt: { x: Math.round(Math.cos(i) * 100) / 100 } }, { delivery });
     await sleep(200);
   }
 

@@ -129,12 +129,12 @@ export class StarfishThree {
 
   /** Publish to a topic (reliable). Requires a started client. */
   emit(topic: string, payload: unknown): void {
-    this.client.publish(topic, payload);
+    this.client.topics.publish(topic, payload);
   }
 
   /** Publish to a topic over unreliable RTC — ideal for high-frequency pose data. */
   stream(topic: string, payload: unknown): void {
-    this.client.publish(topic, payload, {
+    this.client.topics.publish(topic, payload, {
       delivery: {
         reliability: "unreliable",
         ordering: "unordered",
@@ -186,11 +186,11 @@ export class StarfishThree {
 
   /** Send a payload to a single peer. Requires a started client. */
   sendTo(peerId: string, payload: unknown): void {
-    this.client.send(peerId, payload);
+    this.client.messaging.send(peerId, payload);
   }
 
   /** Send a payload to every peer in the session. Requires a started client. */
   broadcast(payload: unknown): void {
-    this.client.broadcast(payload);
+    this.client.messaging.broadcast(payload);
   }
 }

@@ -321,7 +321,7 @@ import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({
   server: "wss://example.com",
-  ws: (url) => new WebSocket(url),
+  webSocketFactory: (url) => new WebSocket(url),
   auth: { type: "token", token: "s3cret" },
 });
 

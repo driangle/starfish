@@ -28,7 +28,7 @@ describe("StarfishThree", () => {
       const cb = vi.fn();
       sf.on("events", cb);
       await sf.start();
-      expect(mockClient.subscribe).toHaveBeenCalledWith("events");
+      expect(mockClient.topics.subscribe).toHaveBeenCalledWith("events");
     });
 
     it("joins via a policy when session is omitted and a project is set", async () => {
@@ -152,7 +152,7 @@ describe("StarfishThree", () => {
       await sf.start();
       sf.on("moves", cb);
 
-      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("moves"));
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("moves"));
 
       mockClient._topicStreams.get("moves")!.emit({
         header: {
@@ -172,7 +172,7 @@ describe("StarfishThree", () => {
     it("publishes to topics", async () => {
       await sf.start();
       sf.emit("moves", { dx: 1 });
-      expect(mockClient.publish).toHaveBeenCalledWith("moves", { dx: 1 });
+      expect(mockClient.topics.publish).toHaveBeenCalledWith("moves", { dx: 1 });
     });
   });
 
@@ -181,7 +181,7 @@ describe("StarfishThree", () => {
       await sf.start();
       sf.stream("pose", { head: [0, 1, 0] });
 
-      expect(mockClient.publish).toHaveBeenCalledWith(
+      expect(mockClient.topics.publish).toHaveBeenCalledWith(
         "pose",
         { head: [0, 1, 0] },
         {
@@ -199,13 +199,13 @@ describe("StarfishThree", () => {
     it("sendTo delegates to client.send", async () => {
       await sf.start();
       sf.sendTo("peer-1", { msg: "hi" });
-      expect(mockClient.send).toHaveBeenCalledWith("peer-1", { msg: "hi" });
+      expect(mockClient.messaging.send).toHaveBeenCalledWith("peer-1", { msg: "hi" });
     });
 
     it("broadcast delegates to client.broadcast", async () => {
       await sf.start();
       sf.broadcast({ msg: "hello" });
-      expect(mockClient.broadcast).toHaveBeenCalledWith({ msg: "hello" });
+      expect(mockClient.messaging.broadcast).toHaveBeenCalledWith({ msg: "hello" });
     });
   });
 
@@ -232,7 +232,7 @@ describe("StarfishThree", () => {
       await sf.start();
       const cb = vi.fn();
       const off = sf.on("moves", cb);
-      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("moves"));
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("moves"));
 
       off();
       mockClient._topicStreams.get("moves")!.emit(frame("moves", { dx: 1 }) as never);
@@ -246,9 +246,9 @@ describe("StarfishThree", () => {
       const b = vi.fn();
       sf.on("moves", a);
       sf.on("moves", b);
-      await vi.waitFor(() => expect(mockClient.subscribe).toHaveBeenCalledWith("moves"));
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("moves"));
 
-      const movesCalls = mockClient.subscribe.mock.calls.filter((c) => c[0] === "moves");
+      const movesCalls = mockClient.topics.subscribe.mock.calls.filter((c) => c[0] === "moves");
       expect(movesCalls).toHaveLength(1);
 
       mockClient._topicStreams.get("moves")!.emit(frame("moves", { dx: 2 }) as never);
