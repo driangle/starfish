@@ -1,5 +1,5 @@
 import type { MediaStreamLike } from "@driangle/starfish-client";
-import type { P5Instance } from "./types.js";
+import type { P5Instance, P5MediaElement, RemoteVideoElement } from "./types.js";
 
 /**
  * A live `<video>` element wired to a remote stream, plus a draw-ready handle
@@ -8,9 +8,9 @@ import type { P5Instance } from "./types.js";
  */
 export interface RemoteVideoHandle {
   /** `p5.MediaElement` when p5 is available, otherwise the raw `<video>`. */
-  element: unknown;
+  element: RemoteVideoElement;
   /** The backing `<video>` element. */
-  video: unknown;
+  video: HTMLVideoElement;
   /** Stop playback, drop the stream, and detach from the DOM. */
   remove(): void;
 }
@@ -58,12 +58,13 @@ export function domVideoFactory(p5?: P5Instance): RemoteVideoFactory {
  * constructor of a supplied p5 instance, then the `p5` global. Returns
  * `undefined` if neither exposes `MediaElement`.
  */
-function wrapAsMediaElement(video: unknown, p5?: P5Instance): unknown {
+function wrapAsMediaElement(video: HTMLVideoElement, p5?: P5Instance): P5MediaElement | undefined {
   const ctor =
     (p5 as { constructor?: unknown } | undefined)?.constructor ??
     (globalThis as { p5?: unknown }).p5;
-  const MediaElement = (ctor as { MediaElement?: new (elt: unknown, pInst?: unknown) => unknown })
-    ?.MediaElement;
+  const MediaElement = (
+    ctor as { MediaElement?: new (elt: unknown, pInst?: unknown) => P5MediaElement }
+  )?.MediaElement;
   if (!MediaElement) return undefined;
   return new MediaElement(video, p5);
 }

@@ -5,9 +5,40 @@ import type {
   IceServer,
 } from "@driangle/starfish-client";
 
+/**
+ * The subset of a p5 instance the adapter actually reads. Not the full p5 type
+ * — just the members this adapter relies on, so a real p5 sketch satisfies it
+ * structurally without a hard dependency on p5's type definitions.
+ *
+ * (The default video factory also probes `instance.constructor` reflectively to
+ * find `p5.MediaElement`; that lookup is inherent to every object and stays a
+ * local cast rather than part of this contract.)
+ */
 export interface P5Instance {
+  /**
+   * The sketch's canvas element, used as the default target for
+   * `StarfishMedia.shareCanvas()`.
+   */
+  canvas?: HTMLCanvasElement;
+  /** p5 lifecycle hook — invoked when the sketch is removed, to tear us down. */
   remove?: () => void;
 }
+
+/**
+ * Minimal shape of a `p5.MediaElement` — the members a sketch is likely to
+ * reach for on a {@link RemoteVideo}. When p5 is present the real object is a
+ * full `p5.MediaElement`; this names just enough to be useful (and to pass to
+ * p5's `image()`) without depending on p5's type definitions.
+ */
+export interface P5MediaElement {
+  /** The underlying DOM node this wraps (the remote `<video>`). */
+  elt: HTMLVideoElement;
+  /** Remove the element from the sketch and detach it from the DOM. */
+  remove(): void;
+}
+
+/** A draw-ready remote video: a `p5.MediaElement` when p5 is available, else the raw `<video>`. */
+export type RemoteVideoElement = P5MediaElement | HTMLVideoElement;
 
 /**
  * Enables the realtime media plane (WebRTC mesh, RFC 0001). Pass `media: true`
@@ -41,10 +72,10 @@ export interface RemoteVideo {
   topic: string | null;
   /** The underlying `MediaStream`. */
   stream: MediaStreamLike;
-  /** Draw-ready object for p5's `image()` — a `p5.MediaElement` when p5 is available. */
-  element: unknown;
+  /** Draw-ready object for p5's `image()` — a `p5.MediaElement` when p5 is available, else the raw `<video>`. */
+  element: RemoteVideoElement;
   /** The backing `<video>` element (raw DOM node). */
-  video: unknown;
+  video: HTMLVideoElement;
 }
 
 export interface PresenceOptions {
@@ -98,9 +129,24 @@ export interface PeerPresence {
  * Prefer `joinPolicy` (or a policy-based `start()`) for declared Projects.
  */
 export interface PoolOptions {
+  /** How many peers form a match. Defaults to `2`. */
   groupSize?: number;
+  /** Matchmaking strategy (§7). Defaults to `"auto"` (server pairs peers FIFO). */
   mode?: "auto" | "claim" | "mutual" | "propose" | "delegated";
+  /**
+   * This peer's own metadata, advertised to matchmaking. Other peers' `filter`s
+   * are evaluated against these keys, and in claim/delegated modes they are
+   * broadcast to peers / the matchmaker (§7.4).
+   */
   attributes?: Record<string, unknown>;
+  /**
+   * Constrains *who* this peer will match with (auto mode only, §7.4). Each
+   * entry is an attribute key on the *other* peer that must equal the given
+   * value — a literal (`{ language: "en" }`) or `"@self"` to require the same
+   * value as this peer's own `attributes` (`{ language: "@self" }`). Multiple
+   * entries are AND-ed, and both peers' filters must hold for a match. Distinct
+   * from `attributes`, which describes this peer rather than filtering others.
+   */
   filter?: Record<string, string>;
 }
 

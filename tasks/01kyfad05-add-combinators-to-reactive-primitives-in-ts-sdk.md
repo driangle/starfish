@@ -3,7 +3,7 @@ id: "01kyfad05"
 phase: mvp
 title: "Add combinators to reactive primitives in TS SDK"
 status: pending
-priority: medium
+priority: low
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
 created_at: 2026-07-26

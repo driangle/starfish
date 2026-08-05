@@ -25,7 +25,7 @@ export class StarfishP5 {
   private subscriptions: Unsubscribe[] = [];
   private pendingSubscriptions: Array<{
     topic: string;
-    cb: (payload: any, from: string) => void;
+    cb: (payload: unknown, from: string) => void;
   }> = [];
   private readonly presence: PresenceThrottle;
   private readonly shared: SharedState;
@@ -126,17 +126,23 @@ export class StarfishP5 {
     this.presence.set(data);
   }
 
-  on(topic: string, cb: (payload: any, from: string) => void): void {
+  /**
+   * Subscribe to a topic. The payload type defaults to `unknown` (narrow it in
+   * the callback); pass a type argument — `on<Point>("cursor", p => …)` — when
+   * you know the wire shape and want it checked at the call site.
+   */
+  on<T = unknown>(topic: string, cb: (payload: T, from: string) => void): void {
+    const handler = cb as (payload: unknown, from: string) => void;
     if (!this._connected) {
-      this.pendingSubscriptions.push({ topic, cb });
+      this.pendingSubscriptions.push({ topic, cb: handler });
       return;
     }
-    this.subscribeInternal(topic, cb);
+    this.subscribeInternal(topic, handler);
   }
 
   private async subscribeInternal(
     topic: string,
-    cb: (payload: any, from: string) => void,
+    cb: (payload: unknown, from: string) => void,
   ): Promise<void> {
     await this.client.topics.subscribe(topic);
     const unsub = this.client.topics.topic$(topic).subscribe((frame: StarfishFrame) => {
@@ -145,7 +151,7 @@ export class StarfishP5 {
     this.subscriptions.push(unsub);
   }
 
-  emit(topic: string, payload: any): void {
+  emit(topic: string, payload: unknown): void {
     this.client.topics.publish(topic, payload);
   }
 
@@ -183,11 +189,11 @@ export class StarfishP5 {
     this.pools.leave(pool);
   }
 
-  sendTo(peerId: string, payload: any): void {
+  sendTo(peerId: string, payload: unknown): void {
     this.client.messaging.send(peerId, payload);
   }
 
-  broadcast(payload: any): void {
+  broadcast(payload: unknown): void {
     this.client.messaging.broadcast(payload);
   }
 }

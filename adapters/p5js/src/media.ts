@@ -177,8 +177,7 @@ export class StarfishMedia {
   }
 
   private sketchCanvas(): unknown {
-    const inst = this.p5 as { canvas?: unknown } | undefined;
-    if (inst?.canvas) return inst.canvas;
+    if (this.p5?.canvas) return this.p5.canvas;
     const doc = (globalThis as { document?: Document }).document;
     return doc?.querySelector("canvas") ?? null;
   }

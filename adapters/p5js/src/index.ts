@@ -19,3 +19,17 @@ export type {
 // importing the client package directly.
 export { StarfishError } from "@driangle/starfish-client";
 export type { ServerErrorCode } from "@driangle/starfish-client";
+
+// Re-export the SDK types that surface in this adapter's own public signatures,
+// so the API is self-contained: a consumer can name every option and return
+// value without a direct `@driangle/starfish-client` import.
+export type {
+  // `StarfishMedia.share`/`shareCamera`/`shareCanvas` (input + return).
+  MediaStreamLike,
+  ShareOptions,
+  Publication,
+  // `MediaOptions` / `StarfishP5Options` fields.
+  IceServer,
+  RTCPeerConnectionFactory,
+  ReconnectOptions,
+} from "@driangle/starfish-client";
