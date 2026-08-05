@@ -1,0 +1,38 @@
+{
+  "description": "State-change event. MUST carry `op` and `updatedBy` (guards 76523: SDKs that drop these on decode fail).",
+  "spec": "§12.5",
+  "decoded": {
+    "header": {
+      "id": "evt_060",
+      "resource": "state",
+      "method": "changed",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "value": 12,
+      "version": 3,
+      "updatedBy": "client_a7f3"
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "evt_060",
+      "resource": "state",
+      "method": "changed",
+      "kind": "event",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "value": 12,
+      "version": 3,
+      "updatedBy": "client_a7f3"
+    }
+  }
+}

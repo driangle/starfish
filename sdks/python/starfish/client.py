@@ -5,7 +5,6 @@ from typing import Any, Callable
 
 from .clock import Clock
 from .connection import Connection
-from .data import Data, DataResult, DataSubscribeOptions, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .events import Events
 from .heartbeat import Heartbeat
@@ -25,6 +24,7 @@ from .rtc import RTC
 from .rtc_types import RTCPeerInfo
 from .scheduled_delivery import ScheduledDelivery
 from .session import ClientInfo, JoinOptions, Session
+from .state import State
 from .topics import Topics
 from .types import (
     ConnectionState,
@@ -50,7 +50,7 @@ class StarfishClient:
         )
         self._messaging = Messaging(self._connection, self._session, self._rtc)
         self._presence = Presence(self._connection, self._session)
-        self._data = Data(self._connection, self._session)
+        self._state = State(self._connection, self._session)
         self._pool = Pool(self._connection)
         self._scheduled_delivery = ScheduledDelivery(self.clock, self._dispatch_frame)
 
@@ -79,7 +79,7 @@ class StarfishClient:
         self._session.handle_frame(frame)
         self._topics.handle_frame(frame)
         self._presence.handle_frame(frame)
-        self._data.handle_frame(frame)
+        self._state.handle_frame(frame)
         if self._media:
             self._media.handle_frame(frame)
         self._pool.handle_frame(frame)
@@ -224,34 +224,14 @@ class StarfishClient:
     async def presence_set_async(self, payload: Any) -> None:
         await self._presence.set_async(payload)
 
-    # --- Data ---
+    # --- State ---
 
     @property
-    def data_changed(self) -> EventStream[DataResult]:
-        return self._data.changed
-
-    def data_key_stream(self, key: str) -> EventStream[DataResult]:
-        return self._data.key_stream(key)
-
-    async def save(self, options: SaveOptions) -> DataResult:
-        return await self._data.save(options)
-
-    async def get(self, key: str, scope: str = "session") -> DataResult:
-        return await self._data.get(key, scope)  # type: ignore[arg-type]
-
-    async def subscribe_data(self, options: DataSubscribeOptions) -> None:
-        """Register a per-key/prefix subscription for session-scoped data (§12.4).
-
-        At least one key or prefix is required; repeated calls are additive. Once
-        any subscription is active, ``data_changed`` (and ``data_key_stream``)
-        fire only for keys matching a subscribed key or prefix. Subscriptions are
-        per-connection and are re-established automatically after a resume."""
-        await self._data.subscribe(options)
-
-    async def unsubscribe_data(self, options: DataSubscribeOptions | None = None) -> None:
-        """Remove keys/prefixes from the data subscription set (§12.4). Passing
-        ``None`` clears all data subscriptions, restoring the firehose."""
-        await self._data.unsubscribe(options)
+    def state(self) -> State:
+        """The durable shared-state store (§12): ``client.state.set(...)``,
+        ``client.state.get(...)``, ``client.state.subscribe(...)``,
+        ``client.state.changed``, and ``client.state.key_stream(...)``."""
+        return self._state
 
     # --- Pool ---
 

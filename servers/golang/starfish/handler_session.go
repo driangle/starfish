@@ -81,13 +81,13 @@ func (h *Handler) handleSessionJoin(c *Client, f *Frame) {
 	}
 	c.mu.Unlock()
 
-	// Send session join response, with the opt-in data snapshot when requested.
+	// Send session join response, with the opt-in state snapshot when requested.
 	respPayload := map[string]any{
 		"status":   "ok",
 		"clientId": c.id,
 		"clients":  clients,
 	}
-	if snap := buildJoinSnapshot(sess, payload.Snapshot.Data); snap != nil {
+	if snap := buildJoinSnapshot(sess, payload.Snapshot.State); snap != nil {
 		respPayload["snapshot"] = snap
 	}
 	c.SendFrame(&Frame{

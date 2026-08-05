@@ -21,17 +21,17 @@ function setPresence(hub: StarfishServer, client: TC, payload: Record<string, un
   });
 }
 
-function save(hub: StarfishServer, client: TC, key: string, scope: string, data: unknown): void {
+function setState(hub: StarfishServer, client: TC, key: string, scope: string, value: unknown): void {
   hub.handler.dispatch(client, {
-    header: { id: "sv", resource: "data", method: "save", kind: "request", session: "room1" },
-    payload: { key, scope, op: "replace", data },
+    header: { id: "sv", resource: "state", method: "set", kind: "request", session: "room1" },
+    payload: { key, scope, op: "replace", value },
   });
 }
 
-type SnapshotEntry = { key: string; version: number; data?: unknown };
+type SnapshotEntry = { key: string; version: number; value?: unknown };
 
 function snapshotOf(frame: StarfishFrame): SnapshotEntry[] | undefined {
-  return (frame.payload as { snapshot?: { data: SnapshotEntry[] } }).snapshot?.data;
+  return (frame.payload as { snapshot?: { state: SnapshotEntry[] } }).snapshot?.state;
 }
 
 function clientsOf(frame: StarfishFrame): ClientInfo[] {
@@ -67,30 +67,30 @@ describe("join snapshot (§6.5)", () => {
     expect(snapshotOf(response)).toBeUndefined();
   });
 
-  it("returns a values snapshot of session-scoped keys with inline data", () => {
-    save(hub, a, "score", "session", { home: 1 });
-    const response = join(hub, b, "room1", { snapshot: { data: "values" } });
+  it("returns a values snapshot of session-scoped keys with inline value", () => {
+    setState(hub, a, "score", "session", { home: 1 });
+    const response = join(hub, b, "room1", { snapshot: { state: "values" } });
 
     const snap = snapshotOf(response)!;
     const score = snap.find((e) => e.key === "score")!;
     expect(score.version).toBe(1);
-    expect(score.data).toEqual({ home: 1 });
+    expect(score.value).toEqual({ home: 1 });
   });
 
   it("returns a manifest snapshot of key/version only", () => {
-    save(hub, a, "score", "session", { home: 1 });
-    const response = join(hub, b, "room1", { snapshot: { data: "manifest" } });
+    setState(hub, a, "score", "session", { home: 1 });
+    const response = join(hub, b, "room1", { snapshot: { state: "manifest" } });
 
     const snap = snapshotOf(response)!;
     const score = snap.find((e) => e.key === "score")!;
     expect(score.version).toBe(1);
-    expect(score).not.toHaveProperty("data");
+    expect(score).not.toHaveProperty("value");
   });
 
   it("never includes self-scoped values in the snapshot", () => {
-    save(hub, a, "secret", "self", { hidden: true });
-    save(hub, a, "shared", "session", { open: true });
-    const response = join(hub, b, "room1", { snapshot: { data: "values" } });
+    setState(hub, a, "secret", "self", { hidden: true });
+    setState(hub, a, "shared", "session", { open: true });
+    const response = join(hub, b, "room1", { snapshot: { state: "values" } });
 
     const snap = snapshotOf(response)!;
     expect(snap.map((e) => e.key)).toEqual(["shared"]);

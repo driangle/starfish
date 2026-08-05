@@ -21,7 +21,7 @@ The TypeScript and Python example sets each demonstrate the same five features:
 - **Connection** -- session join/leave and connection state
 - **Pub/Sub** -- topic subscription and publishing
 - **Presence** -- setting and observing peer presence data
-- **Shared Data** -- collaborative state with replace, merge, and counter operations
+- **Shared State** -- collaborative state with replace, merge, and counter operations
 - **Clock Sync** -- synchronized timing across clients
 
 ## Adapter Examples

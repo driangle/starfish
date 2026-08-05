@@ -3,9 +3,6 @@ import {
   type StarfishFrame,
   type StarfishClientOptions,
   type JoinOptions,
-  type SaveOptions,
-  type DataResult,
-  type DataSubscribeOptions,
   type EventFilter,
   type ClientInfo,
   type ConnectionState,
@@ -22,7 +19,7 @@ import { Session } from "./session.js";
 import { Topics } from "./topics.js";
 import { Messaging } from "./messaging.js";
 import { Presence } from "./presence.js";
-import { Data } from "./data.js";
+import { State } from "./state.js";
 import { RTC } from "./rtc.js";
 import { Media } from "./media.js";
 import { Pool } from "./pool.js";
@@ -39,7 +36,7 @@ export class StarfishClient {
   private _topics: Topics;
   private _messaging: Messaging;
   private _presence: Presence;
-  private _data: Data;
+  private _state: State;
   private _rtc: RTC | null;
   private _media: Media | null;
   private _pool: Pool;
@@ -58,7 +55,7 @@ export class StarfishClient {
     this._media = Media.create(this._rtc, this._session, this.connection, this._topics);
     this._messaging = new Messaging(this.connection, this._session, this._rtc);
     this._presence = new Presence(this.connection, this._session);
-    this._data = new Data(this.connection, this._session);
+    this._state = new State(this.connection, this._session);
     this._pool = new Pool(this.connection);
     // Route an inbound frame to internal controllers (in order) before user
     // listeners, so a handler reading reactive state sees this frame's effect (M16).
@@ -67,7 +64,7 @@ export class StarfishClient {
       this._topics.handleFrame(frame);
       this._messaging.handleFrame(frame);
       this._presence.handleFrame(frame);
-      this._data.handleFrame(frame);
+      this._state.handleFrame(frame);
       this._media?.handleFrame(frame);
       this._pool.handleFrame(frame);
       this._events.dispatch(frame);
@@ -151,23 +148,13 @@ export class StarfishClient {
   get presence$(): ReadonlyObservable<Map<string, any>> {
     return this._presence.presence$;
   }
-  async save(options: SaveOptions): Promise<DataResult> {
-    return this._data.save(options);
-  }
-  async get(options: { key: string; scope: "self" | "session" }): Promise<DataResult> {
-    return this._data.get(options);
-  }
-  get changed$(): EventStream<DataResult> {
-    return this._data.changed$;
-  }
-  key$(key: string): EventStream<DataResult> {
-    return this._data.key$(key);
-  }
-  async subscribeData(options: DataSubscribeOptions): Promise<void> {
-    return this._data.subscribe(options);
-  }
-  unsubscribeData(options?: DataSubscribeOptions): void {
-    this._data.unsubscribe(options);
+  /**
+   * The durable shared-state store (§12). Reach set/get, per-key subscriptions,
+   * and the `changed$` / `key$` streams through it: `client.state.set(...)`,
+   * `client.state.get(...)`, `client.state.subscribe(...)`.
+   */
+  get state(): State {
+    return this._state;
   }
   private rtcOrThrow(): RTC {
     if (this._rtc) return this._rtc;

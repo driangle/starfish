@@ -8,7 +8,7 @@ Server implementations of the Starfish protocol.
 | [typescript/](typescript/) | TypeScript | Implemented |
 | [python/](python/) | Python | Implemented |
 
-The Go, TypeScript, and Python servers implement the full protocol specification, including session management, presence, topic pub/sub (with publisher-interest registration), shared data operations, and WebRTC signaling. All three are tested against the same [integration test suite](../tests/integration/).
+The Go, TypeScript, and Python servers implement the full protocol specification, including session management, presence, topic pub/sub (with publisher-interest registration), shared state operations, and WebRTC signaling. All three are tested against the same [integration test suite](../tests/integration/).
 
 ## Quick Start
 

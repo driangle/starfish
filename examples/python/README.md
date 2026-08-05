@@ -38,11 +38,11 @@ Two clients set and update presence data, observing each other's changes in real
 
 **SDK features:** `presence_set()`, `presence`, `peers`
 
-### Shared Data (`python shared_data.py`)
+### Shared State (`python shared_state.py`)
 
 Collaborative state using replace, merge, and counter operations with version tracking.
 
-**SDK features:** `save()`, `get()`, `data_changed`, `data_key_stream()`
+**SDK features:** `state.set()`, `state.get()`, `state.changed`, `state.key_stream()`
 
 ### Clock Sync (`python clock_sync.py`)
 

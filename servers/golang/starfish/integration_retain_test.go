@@ -16,12 +16,12 @@ func publishRetain(t *testing.T, conn *websocket.Conn, session, topic string, pa
 	})
 }
 
-// syncBarrier waits for a data/get response, confirming (by same-connection frame
+// syncBarrier waits for a state/get response, confirming (by same-connection frame
 // ordering) that prior fire-and-forget frames on this connection are processed.
 func syncBarrier(t *testing.T, conn *websocket.Conn, session string) {
 	t.Helper()
 	sendFrame(t, conn, &starfish.Frame{
-		Header:  starfish.Header{ID: "barrier", Resource: "data", Method: "get", Kind: "request", Session: session},
+		Header:  starfish.Header{ID: "barrier", Resource: "state", Method: "get", Kind: "request", Session: session},
 		Payload: map[string]any{"key": "__barrier__", "scope": "session"},
 	})
 	_ = readFrame(t, conn)

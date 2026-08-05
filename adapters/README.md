@@ -8,4 +8,4 @@ Framework-specific integrations that wrap a Starfish SDK and expose an idiomatic
 | [threejs/](threejs/) | [Three.js](https://threejs.org/) | TypeScript SDK |
 | [touchdesigner/](touchdesigner/) | [TouchDesigner](https://derivative.ca/) | Python SDK |
 
-Each adapter handles connection lifecycle, presence, pub/sub, and shared data through a simplified API designed for its framework. See the [examples/](../examples/) directory for working demos using each adapter.
+Each adapter handles connection lifecycle, presence, pub/sub, and shared state through a simplified API designed for its framework. See the [examples/](../examples/) directory for working demos using each adapter.

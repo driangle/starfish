@@ -1,12 +1,12 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { StarfishTestClient } from "./helpers/client.js";
-import { unsubscribeFrame, presenceFrame, dataSaveFrame } from "./helpers/frames.js";
+import { unsubscribeFrame, presenceFrame, stateSetFrame } from "./helpers/frames.js";
 import { uniqueSession } from "./helpers/setup.js";
 
 // Coverage for the resource-specific error codes a default-config server
 // actually emits. Each test drives the failing path and asserts the exact
 // `payload.error.code`. (Auth codes are covered by the future auth work;
-// session.full / rate_limited / resume.* / data.forbidden were removed from the
+// session.full / rate_limited / resume.* / state.forbidden were removed from the
 // protocol as unreachable — see task 01kxjcjqg.)
 describe("error codes", () => {
   const clients: StarfishTestClient[] = [];
@@ -57,14 +57,14 @@ describe("error codes", () => {
     expect(errorCode(reply)).toBe("payload.too_large");
   });
 
-  it("data.invalid_op — data.save with an unknown operation", async () => {
+  it("state.invalid_op — state.set with an unknown operation", async () => {
     const { session, client } = await joined();
 
-    const save = dataSaveFrame(session, "score", { scope: "session", op: "bogus", data: {} });
-    await client.send(save);
+    const set = stateSetFrame(session, "score", { scope: "session", op: "bogus", value: {} });
+    await client.send(set);
 
-    const reply = await client.waitForReply(save.header.id);
+    const reply = await client.waitForReply(set.header.id);
     expect((reply.payload as any)?.status).toBe("error");
-    expect(errorCode(reply)).toBe("data.invalid_op");
+    expect(errorCode(reply)).toBe("state.invalid_op");
   });
 });

@@ -2,7 +2,7 @@
 
 TypeScript server implementation for the [Starfish](https://github.com/driangle/starfish) realtime protocol.
 
-Handles sessions, presence, topic pub/sub, direct and broadcast messaging, shared data operations, and event streams over WebSocket with optional WebRTC signaling.
+Handles sessions, presence, topic pub/sub, direct and broadcast messaging, shared state operations, and event streams over WebSocket with optional WebRTC signaling.
 
 ## Installation
 
@@ -57,7 +57,7 @@ The package exports the core building blocks for extending or embedding the serv
 - **`defaultConfig`** / **`StarfishConfig`** — configuration factory and type
 - **Handler functions** — `handleSessionJoin`, `handleTopicPublish`, `handlePresenceSet`, etc.
 - **Error codes** — `ERR_AUTH_REQUIRED`, `ERR_SESSION_FULL`, `ERR_PAYLOAD_TOO_LARGE`, etc.
-- **Limits** — `MAX_WS_MESSAGE_SIZE`, `MAX_PRESENCE_SIZE`, `MAX_DATA_VALUE_SIZE`, etc.
+- **Limits** — `MAX_WS_MESSAGE_SIZE`, `MAX_PRESENCE_SIZE`, `MAX_STATE_VALUE_SIZE`, etc.
 
 ## Development
 

@@ -85,14 +85,14 @@ describe("SDK: multi-client", () => {
       await b.connect();
       await b.join(session, { create: true });
 
-      await a.save({ key: "score", scope: "session", op: "replace", data: 42 });
+      await a.state.set({ key: "score", scope: "session", op: "replace", value: 42 });
 
       // A reads its own store; B's identically-named session in another
       // project has an independent (empty) store.
-      const aRead = await a.get({ key: "score", scope: "session" });
-      const bRead = await b.get({ key: "score", scope: "session" });
-      expect(aRead.data).toBe(42);
-      expect(bRead.data).toBeNull();
+      const aRead = await a.state.get({ key: "score", scope: "session" });
+      const bRead = await b.state.get({ key: "score", scope: "session" });
+      expect(aRead.value).toBe(42);
+      expect(bRead.value).toBeNull();
       expect(bRead.version).toBe(0);
     });
   });

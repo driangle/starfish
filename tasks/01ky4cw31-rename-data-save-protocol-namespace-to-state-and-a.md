@@ -2,11 +2,12 @@
 title: "Rename 'data'/'save' protocol namespace to 'state' and align presence verbs"
 id: "01ky4cw31"
 phase: mvp
-status: pending
+status: completed
 priority: medium
 type: feature
 tags: ["protocol", "naming", "breaking-change"]
 created_at: "2026-07-22"
+completed_at: 2026-08-05
 ---
 
 # Rename 'data'/'save' protocol namespace to 'state' and align presence verbs
@@ -23,18 +24,19 @@ This is a **breaking protocol change** and should ship as part of a protocol ver
 
 ## Tasks
 
-- [ ] Update the spec `protocol/spec/` (new `starfish-v0.2.md` or successor): rename resource `data` → `state`; rename methods `data/save` → `state/set`, `data/get` → `state/get`, event `data/changed` → `state/changed`. Update the glossary entry ("Data store" → "State store") and all examples.
-- [ ] Update SDK sugar in the spec: `starfish.save({...})` / `starfish.get({...})` → `starfish.state.set({...})` / `starfish.state.get({...})` (confirm final ergonomics).
-- [ ] TypeScript server: rename `handler_data.ts` → `handler_state.ts`, `data_store.ts` → `state_store.ts` (types `DataStore`/`DataEntry` → `StateStore`/`StateEntry`), and the routed method strings. Update `session.ts` field `data` → `state`.
-- [ ] Python server: mirror the rename in `handler_data.py`, `data_store.py`, `session.py`.
-- [ ] Go server: mirror the rename in `data_store.go`, `data_store_ops.go`, `handler_data.go`, `session.go`.
-- [ ] TypeScript SDK: rename `data.ts` module → `state.ts` (`Data` class → `State`), `save()` → `set()`, keep `get()`, `changed$`/`key$` renamed accordingly; update `client.ts` wiring and `types.ts` (`SaveOptions`/`DataResult` → `SetOptions`/`StateResult`).
-- [ ] Python SDK: mirror in `data.py`, `client.py`, `__init__.py`.
-- [ ] Go SDK: mirror in `data.go`, `client.go`.
-- [ ] Swift SDK: mirror in `DataModule.swift`, `Types.swift`, `StarfishClient.swift`.
-- [ ] Update all tests referencing `data`/`save` across servers and SDKs.
-- [ ] Update docs (`docs/`) and any scenarios/examples that reference `save`/`data`.
-- [ ] Decide and document migration/compat story: hard break at v0.2, or transitional aliasing of the old `data/*` methods during a deprecation window.
+- [x] Update the spec `protocol/spec/` (kept `starfish-v0.1.md`, updated in place): renamed resource `data` → `state`; methods `data/save` → `state/set`, `data/get` → `state/get`, subscribe/unsubscribe, event `data/changed` → `state/changed`, error codes `data.*` → `state.*`, value field `data` → `value`, `currentData` → `currentValue`, snapshot selector. Glossary ("Data store" → "State store"), all examples, and a v0.2 changelog/migration note added. Also updated `protocol/schema/` (vocabulary, error schema, samples, conformance vectors + `_build.mjs`) — `validate.mjs` passes.
+- [x] Update SDK sugar in the spec: `starfish.state.set({...})` / `starfish.state.get({...})` with value field `value`.
+- [x] TypeScript server: renamed `handler_data.ts`→`handler_state.ts`, `data_store.ts`→`state_store.ts`, subscription handler, method routing, `session.ts` field, errors/limits. 314 tests + build + lint green.
+- [x] Python server: mirrored in `handler_state.py`, `state_store.py`, `session.py`, `errors.py`, `limits.py`, `join_snapshot.py`, handler map. 157 tests green.
+- [x] Go server: mirrored in `state_store.go`, `state_store_ops.go`, `handler_state.go`, `session_state.go`, subscription handler, errors/limits. Full suite + 18 `TestState*` green.
+- [x] TypeScript SDK: `state.ts` (`State`, `set()`/`get()`), `state-types.ts`, `state-subscriptions.ts`, `types.ts` (`SetOptions`/`StateResult`), `client.ts` (flat sugar removed → single `client.state` getter). 384 tests green.
+- [x] Python SDK: mirrored in `state.py`, `client.py` (`state` property), `__init__.py`. 292 tests green.
+- [x] Go SDK: mirrored in `state.go`, `client.go` (flat `Set`/`Get`/`SubscribeState`/`OnStateChanged`, since `client.State()` already returns `ConnectionState`). build/vet/test green.
+- [x] Swift SDK: mirrored in `StateModule.swift`, `Types.swift`, `StarfishClient.swift` (`client.state`). 209 tests green.
+- [x] JVM/Kotlin SDK (not in original list, but required for wire coherence): renamed `DataModule.kt`→`StateModule.kt`, `Session.kt`, `Options.kt`, `Json.kt`, `Enums.kt`, `Limits.kt`, `Snapshot.kt`, `StarfishClient.kt` (`client.state`). Build + ktlint + unit tests green.
+- [x] Update all tests referencing `data`/`save` across servers and SDKs — done per project (unit tests renamed + green). Top-level `tests/integration/` renamed and run **live against the Go server: 18 files / 117 tests pass**.
+- [x] Update docs (`docs/`), scenarios/examples, and adapters that reference `save`/`data`: 9 docs pages (VitePress build passes), TS/Python/Go examples (build/compile green), p5js + threejs adapters (122 tests), and all SDK/top-level READMEs. Unified the pre-existing `client.save` vs `client.data.save` doc drift to `client.state.set(...)`.
+- [x] Migration/compat story documented: **hard break at v0.2, no transitional aliasing** (nothing released). Recorded in the spec's §29 Versioning changelog with the full old→new mapping; wire `version` integer stays `1`.
 
 ## Acceptance Criteria
 

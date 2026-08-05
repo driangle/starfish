@@ -55,8 +55,8 @@ function selectAuto(
 ): TransportDecision {
   const { resource, method } = frame.header;
 
-  // data, session, presence → always WS
-  if (resource === "data" || resource === "session" || resource === "presence") {
+  // state, session, presence → always WS
+  if (resource === "state" || resource === "session" || resource === "presence") {
     return { transport: "ws" };
   }
 

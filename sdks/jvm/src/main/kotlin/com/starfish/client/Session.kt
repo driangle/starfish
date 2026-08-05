@@ -28,9 +28,9 @@ class Session(
                 options?.instance?.let { put("instance", it) }
                 options?.meta?.let { put("meta", it) }
                 // Send snapshot only when the caller opts in; an omitted snapshot
-                // means no data snapshot (§6.5, server default "none").
+                // means no state snapshot (§6.5, server default "none").
                 options?.snapshot?.let { snap ->
-                    put("snapshot", buildJsonObject { put("data", snap.data.wire) })
+                    put("snapshot", buildJsonObject { put("state", snap.state.wire) })
                 }
             }
         val frame =

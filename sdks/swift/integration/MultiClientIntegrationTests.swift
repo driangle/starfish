@@ -81,15 +81,15 @@ final class MultiClientIntegrationTests: XCTestCase {
         _ = try await a.join(session: session, options: JoinOptions(create: true))
         _ = try await b.join(session: session, options: JoinOptions(create: true))
 
-        _ = try await a.data.save(SaveOptions(key: "score", scope: .session, op: .replace, data: AnyCodable(42)))
+        _ = try await a.state.set(SetOptions(key: "score", scope: .session, op: .replace, value: AnyCodable(42)))
 
-        let aRead = try await a.data.get(key: "score", scope: .session)
-        let bRead = try await b.data.get(key: "score", scope: .session)
-        XCTAssertEqual(aRead.data?.value as? Int, 42)
+        let aRead = try await a.state.get(key: "score", scope: .session)
+        let bRead = try await b.state.get(key: "score", scope: .session)
+        XCTAssertEqual(aRead.value?.value as? Int, 42)
         // b's identically-named session in another project has an independent,
         // empty store: the key is absent (version 0) and never sees a's value.
-        XCTAssertEqual(bRead.version, 0, "b's data store must be isolated")
-        XCTAssertNotEqual(bRead.data?.value as? Int, 42)
+        XCTAssertEqual(bRead.version, 0, "b's state store must be isolated")
+        XCTAssertNotEqual(bRead.value?.value as? Int, 42)
     }
 
     // MARK: - Session instances

@@ -11,25 +11,25 @@ describe("StarfishP5 shared data", () => {
     sf = createStarfishP5(mockClient);
   });
 
-  it("setShared saves session-scoped data", async () => {
+  it("setShared saves session-scoped state", async () => {
     await sf.start();
     await sf.setShared("color", "red");
 
-    expect(mockClient.save).toHaveBeenCalledWith({
+    expect(mockClient.state.set).toHaveBeenCalledWith({
       key: "color",
       scope: "session",
       op: "replace",
-      data: "red",
+      value: "red",
     });
   });
 
-  it("getShared returns cached data", async () => {
+  it("getShared returns cached value", async () => {
     await sf.start();
 
-    mockClient.changed$.emit({
+    mockClient.state.changed$.emit({
       key: "score",
       scope: "session",
-      data: 42,
+      value: 42,
       version: 1,
     });
 
@@ -44,7 +44,7 @@ describe("StarfishP5 shared data", () => {
     mockClient._keyStreams.get("bg")!.emit({
       key: "bg",
       scope: "session",
-      data: { r: 255, g: 0, b: 0 },
+      value: { r: 255, g: 0, b: 0 },
       version: 1,
     });
 
@@ -52,27 +52,27 @@ describe("StarfishP5 shared data", () => {
   });
 
   it("getShared hydrates keys that existed before join", async () => {
-    mockClient.get.mockResolvedValue({
+    mockClient.state.get.mockResolvedValue({
       key: "bg",
       scope: "session",
-      data: "blue",
+      value: "blue",
       version: 3,
     });
     await sf.start();
 
     // First read misses the empty cache but kicks off a hydration fetch.
     expect(sf.getShared("bg")).toBeUndefined();
-    expect(mockClient.get).toHaveBeenCalledWith({ key: "bg", scope: "session" });
+    expect(mockClient.state.get).toHaveBeenCalledWith({ key: "bg", scope: "session" });
 
     // A subsequent read (e.g. the next draw frame) sees the hydrated value.
     await vi.waitFor(() => expect(sf.getShared("bg")).toBe("blue"));
   });
 
   it("getShared only fetches a key once while a hydration is in flight", async () => {
-    mockClient.get.mockResolvedValue({
+    mockClient.state.get.mockResolvedValue({
       key: "bg",
       scope: "session",
-      data: "blue",
+      value: "blue",
       version: 3,
     });
     await sf.start();
@@ -81,14 +81,14 @@ describe("StarfishP5 shared data", () => {
     sf.getShared("bg");
     sf.getShared("bg");
 
-    expect(mockClient.get).toHaveBeenCalledTimes(1);
+    expect(mockClient.state.get).toHaveBeenCalledTimes(1);
   });
 
   it("onShared delivers a value that existed before join", async () => {
-    mockClient.get.mockResolvedValue({
+    mockClient.state.get.mockResolvedValue({
       key: "bg",
       scope: "session",
-      data: { r: 1, g: 2, b: 3 },
+      value: { r: 1, g: 2, b: 3 },
       version: 3,
     });
     await sf.start();
@@ -100,10 +100,10 @@ describe("StarfishP5 shared data", () => {
   });
 
   it("onShared registered before start delivers the pre-existing value after start", async () => {
-    mockClient.get.mockResolvedValue({
+    mockClient.state.get.mockResolvedValue({
       key: "bg",
       scope: "session",
-      data: "green",
+      value: "green",
       version: 3,
     });
 

@@ -5,7 +5,7 @@ import "fmt"
 const (
 	MaxWSMessageSize   = 64 * 1024
 	MaxPresenceSize    = 8 * 1024
-	MaxDataValueSize   = 256 * 1024
+	MaxStateValueSize  = 256 * 1024
 	MaxTopicNameLength = 128
 	MaxClientMetaSize  = 16 * 1024
 

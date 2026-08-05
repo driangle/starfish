@@ -251,11 +251,11 @@ final class SessionTests: XCTestCase {
             }
         }
 
-        _ = try await session.join(session: "show", options: JoinOptions(snapshot: SnapshotOptions(data: .values)))
+        _ = try await session.join(session: "show", options: JoinOptions(snapshot: SnapshotOptions(state: .values)))
 
         let joinFrame = mock.sentFrames.first { $0.header.method == "join" }
         let snapshot = joinFrame?.payloadValue("snapshot") as? [String: Any]
-        XCTAssertEqual(snapshot?["data"] as? String, "values")
+        XCTAssertEqual(snapshot?["state"] as? String, "values")
     }
 
     func testJoinOmitsSnapshotWhenUnset() async throws {
@@ -308,14 +308,14 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(camera?.presence?.dictValue?["y"]?.doubleValue, 0.8)
     }
 
-    func testJoinSnapshotParsesDataEntries() {
-        // The joinSnapshot accessor parses the response's typed shared-data
+    func testJoinSnapshotParsesStateEntries() {
+        // The joinSnapshot accessor parses the response's typed shared-state
         // snapshot (§6.5).
         let frame = StarfishFrame(
             header: StarfishHeader(id: "r", resource: "session", method: "joined", kind: .response),
             payload: ["snapshot": AnyCodable([
-                "data": [
-                    ["key": "score", "version": 3, "data": ["home": 1]],
+                "state": [
+                    ["key": "score", "version": 3, "value": ["home": 1]],
                     ["key": "scene", "version": 1],
                 ],
             ] as [String: Any])]
@@ -323,12 +323,12 @@ final class SessionTests: XCTestCase {
 
         let snapshot = frame.joinSnapshot
         XCTAssertNotNil(snapshot)
-        XCTAssertEqual(snapshot?.data.count, 2)
-        XCTAssertEqual(snapshot?.data.first?.key, "score")
-        XCTAssertEqual(snapshot?.data.first?.version, 3)
-        XCTAssertEqual(snapshot?.data.first?.data?.dictValue?["home"]?.intValue, 1)
-        // A manifest-style entry (no data) leaves data nil for explicit fetch.
-        XCTAssertNil(snapshot?.data.last?.data)
+        XCTAssertEqual(snapshot?.state.count, 2)
+        XCTAssertEqual(snapshot?.state.first?.key, "score")
+        XCTAssertEqual(snapshot?.state.first?.version, 3)
+        XCTAssertEqual(snapshot?.state.first?.value?.dictValue?["home"]?.intValue, 1)
+        // A manifest-style entry (no value) leaves value nil for explicit fetch.
+        XCTAssertNil(snapshot?.state.last?.value)
     }
 
     func testJoinSnapshotNilWhenAbsent() {

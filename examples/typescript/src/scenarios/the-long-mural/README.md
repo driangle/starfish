@@ -4,9 +4,9 @@ A single canvas, endlessly wide, that anyone can draw on and that never resets. 
 who never meet add strokes side by side over months. Whatever you add is still there
 when you come back.
 
-**Starfish features:** shared data, scopes, optimistic concurrency.
+**Starfish features:** shared state, scopes, optimistic concurrency.
 
-- **Shared data** stores strokes so they persist and merge cleanly.
+- **Shared state** stores strokes so they persist and merge cleanly.
 - **Scopes** keep the shared canvas separate from your private settings.
 - **Optimistic concurrency** protects the rare destructive edit.
 

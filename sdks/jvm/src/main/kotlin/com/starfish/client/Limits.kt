@@ -4,7 +4,7 @@ package com.starfish.client
 object Limits {
     const val MAX_WS_MESSAGE_SIZE = 64 * 1024
     const val MAX_PRESENCE_SIZE = 8 * 1024
-    const val MAX_DATA_VALUE_SIZE = 256 * 1024
+    const val MAX_STATE_VALUE_SIZE = 256 * 1024
     const val MAX_CLIENT_META_SIZE = 16 * 1024
     const val MAX_TOPIC_NAME_LENGTH = 128
     const val MAX_NAMESPACE_LENGTH = 128

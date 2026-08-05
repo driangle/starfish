@@ -102,10 +102,10 @@ class SessionTest {
             val client = clientWith(mock)
             client.connect()
 
-            client.join("room", JoinOptions(snapshot = SnapshotOptions(SnapshotDataMode.VALUES)))
+            client.join("room", JoinOptions(snapshot = SnapshotOptions(SnapshotStateMode.VALUES)))
 
             val snapshot = mock.sentWith("session", "join")!!.payload!!["snapshot"] as JsonObject
-            assertEquals("values", (snapshot["data"] as JsonPrimitive).content)
+            assertEquals("values", (snapshot["state"] as JsonPrimitive).content)
             client.disconnect()
         }
 
@@ -164,7 +164,7 @@ class SessionTest {
         }
 
     @Test
-    fun `join response exposes the typed data snapshot`() =
+    fun `join response exposes the typed state snapshot`() =
         runBlocking {
             val mock =
                 MockWebSocketTransport { req ->
@@ -181,13 +181,13 @@ class SessionTest {
                                             "snapshot",
                                             buildJsonObject {
                                                 put(
-                                                    "data",
+                                                    "state",
                                                     buildJsonArray {
                                                         add(
                                                             buildJsonObject {
                                                                 put("key", "score")
                                                                 put("version", 3)
-                                                                put("data", buildJsonObject { put("home", 1) })
+                                                                put("value", buildJsonObject { put("home", 1) })
                                                             },
                                                         )
                                                         add(
@@ -210,11 +210,11 @@ class SessionTest {
             client.connect()
 
             val snapshot = client.join("room").joinSnapshot!!
-            assertEquals(2, snapshot.data.size)
-            assertEquals("score", snapshot.data[0].key)
-            assertEquals(3, snapshot.data[0].version)
-            // A manifest-style entry (no data) leaves data null for explicit fetch.
-            assertNull(snapshot.data[1].data)
+            assertEquals(2, snapshot.state.size)
+            assertEquals("score", snapshot.state[0].key)
+            assertEquals(3, snapshot.state[0].version)
+            // A manifest-style entry (no value) leaves value null for explicit fetch.
+            assertNull(snapshot.state[1].value)
             client.disconnect()
         }
 

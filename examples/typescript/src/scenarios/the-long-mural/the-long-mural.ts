@@ -11,8 +11,8 @@
 // brush lives in the self scope, and a moderator clears a tile with an
 // optimistic-concurrency version check.
 //
-// SDK features: save() with list.add / counter.add / replace, get(), key$(),
-//               session vs self scope, expectedVersion
+// SDK features: state.set() with list.add / counter.add / replace, state.get(),
+//               state.key$(), session vs self scope, expectedVersion
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -40,12 +40,12 @@ async function main() {
   console.log("Both painters joined the mural.\n");
 
   // Watch the tile and the running total redraw as strokes land.
-  ada.key$(TILE).subscribe((result) => {
-    const strokes = (result.data as unknown[]) ?? [];
+  ada.state.key$(TILE).subscribe((result) => {
+    const strokes = (result.value as unknown[]) ?? [];
     console.log(`[ada] ${TILE} now has ${strokes.length} stroke(s)`);
   });
-  bo.key$("stroke-count").subscribe((result) => {
-    console.log(`[bo] total strokes: ${result.data}`);
+  bo.state.key$("stroke-count").subscribe((result) => {
+    console.log(`[bo] total strokes: ${result.value}`);
   });
 
   await sleep(200);
@@ -54,8 +54,8 @@ async function main() {
   const stroke = (from: string, n: number) => ({ from, points: [[n, n]], color: "#333" });
   const paint = (client: StarfishClient, from: string, n: number) =>
     Promise.all([
-      client.save({ key: TILE, scope: "session", op: "list.add", data: [stroke(from, n)] }),
-      client.save({ key: "stroke-count", scope: "session", op: "counter.add", data: 1 }),
+      client.state.set({ key: TILE, scope: "session", op: "list.add", value: [stroke(from, n)] }),
+      client.state.set({ key: "stroke-count", scope: "session", op: "counter.add", value: 1 }),
     ]);
 
   console.log("Both painters draw concurrently...");
@@ -63,23 +63,28 @@ async function main() {
   await Promise.all([paint(ada, "ada", 3), paint(bo, "bo", 4)]);
   await sleep(300);
 
-  const tile = await ada.get({ key: TILE, scope: "session" });
-  console.log(`\nTile holds ${(tile.data as unknown[]).length} strokes (v${tile.version}).`);
+  const tile = await ada.state.get({ key: TILE, scope: "session" });
+  console.log(`\nTile holds ${(tile.value as unknown[]).length} strokes (v${tile.version}).`);
 
   // Private per-painter settings live in the self scope.
-  await ada.save({ key: "my-brush", scope: "self", op: "replace", data: { color: "#c94f7c" } });
-  const brush = await ada.get({ key: "my-brush", scope: "self" });
-  console.log(`[ada] private brush: ${JSON.stringify(brush.data)}`);
+  await ada.state.set({
+    key: "my-brush",
+    scope: "self",
+    op: "replace",
+    value: { color: "#c94f7c" },
+  });
+  const brush = await ada.state.get({ key: "my-brush", scope: "self" });
+  console.log(`[ada] private brush: ${JSON.stringify(brush.value)}`);
 
   // A moderator clears the tile, but only if nobody has touched it since the
   // read. The version check makes the overwrite safe.
   console.log("\n[moderator] clearing the tile with a version check...");
-  const current = await bo.get({ key: TILE, scope: "session" });
-  await bo.save({
+  const current = await bo.state.get({ key: TILE, scope: "session" });
+  await bo.state.set({
     key: TILE,
     scope: "session",
     op: "replace",
-    data: [],
+    value: [],
     expectedVersion: current.version,
   });
   await sleep(300);

@@ -2,7 +2,7 @@
 
 TypeScript/JavaScript client library for the
 [Starfish](../../protocol/spec/starfish-v0.1.md) real-time communication protocol
-— sessions, pub/sub topics, direct messaging, presence, shared data, pool
+— sessions, pub/sub topics, direct messaging, presence, shared state, pool
 matchmaking, and an optional WebRTC data/media plane over a single WebSocket
 control plane. Runs in the browser and in Node.
 
@@ -166,23 +166,23 @@ client.presence.set({ role: "dancer", x: 0.4, y: 0.8 });
 client.presence$.subscribe((all) => render(all)); // Map<clientId, presence>
 ```
 
-## Shared data
+## Shared state
 
 Server-authoritative key/value state with optimistic concurrency:
 
 ```typescript
-const res = await client.save({
+const res = await client.state.set({
   key: "score",
   scope: "session", // or "self"
   op: "replace", // "merge", "counter.add", "set.add", …
-  data: 12,
+  value: 12,
 });
 // res.version is the new monotonic version.
 
-const got = await client.get({ key: "score", scope: "session" });
+const got = await client.state.get({ key: "score", scope: "session" });
 
-client.changed$.subscribe((r) => console.log(r.key, r.data));
-client.key$("score").subscribe((r) => console.log("score:", r.data));
+client.state.changed$.subscribe((r) => console.log(r.key, r.value));
+client.state.key$("score").subscribe((r) => console.log("score:", r.value));
 ```
 
 ## Pool matchmaking
@@ -252,7 +252,7 @@ fallback. See `client.connectRTC`, `client.rtcPeers$`, and the media-plane API o
 
 Requests reject with a `StarfishError` carrying a machine-readable `code`
 (e.g. `session.not_found`, `project.forbidden`, `project.lockdown`,
-`pool.policy_not_found`, `session.ambiguous_instance`, `data.conflict`). The
+`pool.policy_not_found`, `session.ambiguous_instance`, `state.conflict`). The
 `ServerErrorCode` union names the known server codes for type-safe branching:
 
 ```typescript

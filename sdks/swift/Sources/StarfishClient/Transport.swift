@@ -60,8 +60,8 @@ private func selectAuto(
     let resource = frame.header.resource
     let method = frame.header.method
 
-    // data.*, session.*, presence.* -> always WS
-    if resource == "data" || resource == "session" || resource == "presence" {
+    // state.*, session.*, presence.* -> always WS
+    if resource == "state" || resource == "session" || resource == "presence" {
         return .ws
     }
 

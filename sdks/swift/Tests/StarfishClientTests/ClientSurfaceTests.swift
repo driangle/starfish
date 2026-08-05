@@ -20,7 +20,7 @@ final class ClientSurfaceTests: XCTestCase {
         // Domain sub-objects are always available.
         XCTAssertNotNil(client.pool)
         XCTAssertNotNil(client.presence)
-        XCTAssertNotNil(client.data)
+        XCTAssertNotNil(client.state)
         XCTAssertNotNil(client.topics)
         XCTAssertNotNil(client.messaging)
     }

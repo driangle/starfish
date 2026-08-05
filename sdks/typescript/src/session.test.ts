@@ -227,16 +227,16 @@ describe("Session", () => {
     const session = new Session(conn);
     vi.mocked(conn.sendAndWait).mockResolvedValue(joinResponse({ clients: [] }));
 
-    await session.join("show", { snapshot: { data: "values" } });
+    await session.join("show", { snapshot: { state: "values" } });
 
     expect(conn.sendAndWait).toHaveBeenCalledWith(
       expect.objectContaining({
-        payload: expect.objectContaining({ snapshot: { data: "values" } }),
+        payload: expect.objectContaining({ snapshot: { state: "values" } }),
       }),
     );
   });
 
-  it("join() defaults a snapshot with no data to 'none'", async () => {
+  it("join() defaults a snapshot with no state mode to 'none'", async () => {
     const conn = mockConnection("me");
     const session = new Session(conn);
     vi.mocked(conn.sendAndWait).mockResolvedValue(joinResponse({ clients: [] }));
@@ -245,7 +245,7 @@ describe("Session", () => {
 
     expect(conn.sendAndWait).toHaveBeenCalledWith(
       expect.objectContaining({
-        payload: expect.objectContaining({ snapshot: { data: "none" } }),
+        payload: expect.objectContaining({ snapshot: { state: "none" } }),
       }),
     );
   });
@@ -279,20 +279,20 @@ describe("Session", () => {
     expect(camera?.presence).toEqual({ x: 0.4, y: 0.8 });
   });
 
-  it("join() returns the data snapshot on the response (§6.5)", async () => {
+  it("join() returns the state snapshot on the response (§6.5)", async () => {
     const conn = mockConnection("me");
     const session = new Session(conn);
     vi.mocked(conn.sendAndWait).mockResolvedValue(
       joinResponse({
         clients: [],
-        snapshot: { data: [{ key: "score", version: 3, data: { home: 1 } }] },
+        snapshot: { state: [{ key: "score", version: 3, value: { home: 1 } }] },
       }),
     );
 
-    const response = await session.join("show", { snapshot: { data: "values" } });
+    const response = await session.join("show", { snapshot: { state: "values" } });
 
     const snapshot = response.payload?.snapshot as JoinSnapshot;
-    expect(snapshot.data).toEqual([{ key: "score", version: 3, data: { home: 1 } }]);
+    expect(snapshot.state).toEqual([{ key: "score", version: 3, value: { home: 1 } }]);
   });
 
   it("leave() clears session and client state", async () => {

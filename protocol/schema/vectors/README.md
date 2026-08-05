@@ -42,8 +42,8 @@ decode(encoded)  ≟  decoded      // every field round-trips into the struct
 | Vector | Guards | How |
 | --- | --- | --- |
 | `session/join-request-create-unset.json` | **76525** | `create` is absent from the wire; an SDK defaulting `create:true` fails deep-equal. |
-| `data/changed-event.json` | **76523** | Pins `op` and `updatedBy`; an SDK dropping them on decode fails. |
-| `data/conflict-error-response.json` | **76524** | `details` sits at payload level (sibling of `error`) with the correct code and fields. |
+| `state/changed-event.json` | **76523** | Pins `op` and `updatedBy`; an SDK dropping them on decode fails. |
+| `state/conflict-error-response.json` | **76524** | `details` sits at payload level (sibling of `error`) with the correct code and fields. |
 | `client/hello-request.json` | **76501** | Pins the exact wire fields; a leaked local-only `transport` field fails deep-equal. |
 
 ## Regenerating

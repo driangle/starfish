@@ -1,0 +1,24 @@
+{
+  "header": {
+    "id": "err_060",
+    "resource": "state",
+    "method": "set",
+    "kind": "response",
+    "replyTo": "msg_060"
+  },
+  "payload": {
+    "status": "error",
+    "error": {
+      "code": "state.conflict",
+      "resource": "state",
+      "message": "Version mismatch.",
+      "retry": true
+    },
+    "details": {
+      "key": "score",
+      "expectedVersion": 2,
+      "actualVersion": 5,
+      "currentValue": 47
+    }
+  }
+}

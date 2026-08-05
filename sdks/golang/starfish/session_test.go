@@ -116,14 +116,14 @@ func TestSessionManager_IgnoresNonSessionFrames(t *testing.T) {
 }
 
 func TestJoinPayload_IncludesSnapshot(t *testing.T) {
-	payload := joinPayload(&JoinOptions{Snapshot: &SnapshotOptions{Data: SnapshotValues}})
+	payload := joinPayload(&JoinOptions{Snapshot: &SnapshotOptions{State: SnapshotValues}})
 
 	snap, ok := payload["snapshot"].(map[string]any)
 	if !ok {
 		t.Fatalf("snapshot missing or wrong type: %v", payload["snapshot"])
 	}
-	if snap["data"] != "values" {
-		t.Errorf("snapshot.data = %v, want values", snap["data"])
+	if snap["state"] != "values" {
+		t.Errorf("snapshot.state = %v, want values", snap["state"])
 	}
 }
 
@@ -131,8 +131,8 @@ func TestJoinPayload_SnapshotDefaultsToNone(t *testing.T) {
 	payload := joinPayload(&JoinOptions{Snapshot: &SnapshotOptions{}})
 
 	snap := payload["snapshot"].(map[string]any)
-	if snap["data"] != "none" {
-		t.Errorf("snapshot.data = %v, want none", snap["data"])
+	if snap["state"] != "none" {
+		t.Errorf("snapshot.state = %v, want none", snap["state"])
 	}
 }
 
@@ -168,12 +168,12 @@ func TestParseJoinResult_PresenceOnClientList(t *testing.T) {
 	}
 }
 
-func TestParseJoinResult_DataSnapshot(t *testing.T) {
+func TestParseJoinResult_StateSnapshot(t *testing.T) {
 	result := parseJoinResult(map[string]any{
 		"clients": []any{},
 		"snapshot": map[string]any{
-			"data": []any{
-				map[string]any{"key": "score", "version": float64(3), "data": map[string]any{"home": float64(1)}},
+			"state": []any{
+				map[string]any{"key": "score", "version": float64(3), "value": map[string]any{"home": float64(1)}},
 				map[string]any{"key": "scene", "version": float64(1)},
 			},
 		},
@@ -182,18 +182,18 @@ func TestParseJoinResult_DataSnapshot(t *testing.T) {
 	if result.Snapshot == nil {
 		t.Fatal("Snapshot should be present when the response carries one")
 	}
-	if len(result.Snapshot.Data) != 2 {
-		t.Fatalf("expected 2 snapshot entries, got %d", len(result.Snapshot.Data))
+	if len(result.Snapshot.State) != 2 {
+		t.Fatalf("expected 2 snapshot entries, got %d", len(result.Snapshot.State))
 	}
-	score := result.Snapshot.Data[0]
+	score := result.Snapshot.State[0]
 	if score.Key != "score" || score.Version != 3 {
 		t.Errorf("entry[0] = %+v, want key=score version=3", score)
 	}
-	if m, ok := score.Data.(map[string]any); !ok || m["home"] != float64(1) {
-		t.Errorf("entry[0].Data = %v, want {home:1}", score.Data)
+	if m, ok := score.Value.(map[string]any); !ok || m["home"] != float64(1) {
+		t.Errorf("entry[0].Value = %v, want {home:1}", score.Value)
 	}
-	// A manifest-style entry (no data) leaves Data nil for explicit fetch.
-	if result.Snapshot.Data[1].Data != nil {
-		t.Errorf("entry[1].Data = %v, want nil", result.Snapshot.Data[1].Data)
+	// A manifest-style entry (no value) leaves Value nil for explicit fetch.
+	if result.Snapshot.State[1].Value != nil {
+		t.Errorf("entry[1].Value = %v, want nil", result.Snapshot.State[1].Value)
 	}
 }

@@ -24,7 +24,7 @@ Practical recipes for building with Starfish. Each recipe solves a specific prob
 - [Re-pairing When a Peer Disconnects](./pool-repaired-on-disconnect) — find a new partner when yours leaves
 
 ### Data & State
-- [Store and Sync Shared State](./shared-state) — use data operations for collaborative state
+- [Store and Sync Shared State](./shared-state) — use state operations for collaborative state
 
 ### Advanced
 - [Filter Events by Type or Topic](./event-filtering) — selectively handle events

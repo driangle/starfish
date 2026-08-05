@@ -5,7 +5,7 @@ public enum Limits {
     public static let maxRTCControlSize = 64 * 1024
     public static let maxRTCStreamSize = 16 * 1024
     public static let maxPresenceSize = 8 * 1024
-    public static let maxDataValueSize = 256 * 1024
+    public static let maxStateValueSize = 256 * 1024
     public static let maxTopicNameLength = 128
     public static let maxClientMetaSize = 16 * 1024
 }

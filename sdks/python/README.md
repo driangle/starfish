@@ -104,7 +104,7 @@ reference policies by name.
 
 Requests raise a `StarfishRequestError` carrying a machine-readable `code`
 (e.g. `session.not_found`, `project.forbidden`, `project.lockdown`,
-`pool.policy_not_found`, `pool.policy_required`, `data.conflict`). The
+`pool.policy_not_found`, `pool.policy_required`, `state.conflict`). The
 `ServerErrorCode` alias names the known server codes.
 
 ```python

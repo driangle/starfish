@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-// Wire-protocol enums (Reliability, Ordering, Priority, DataOp, …) and the
+// Wire-protocol enums (Reliability, Ordering, Priority, StateOp, …) and the
 // ConnectionState lifecycle enum live in Enums.kt.
 
 @Serializable
@@ -69,7 +69,7 @@ data class JoinOptions(
     val create: Boolean? = null,
     val instance: String? = null,
     /**
-     * Opt-in join-time state snapshot (§6.5). Null omits it (no data snapshot);
+     * Opt-in join-time state snapshot (§6.5). Null omits it (no state snapshot);
      * peer presence comes back on the client list either way.
      */
     val snapshot: SnapshotOptions? = null,
@@ -88,18 +88,18 @@ data class ClientInfo(
     val presence: JsonObject? = null,
 )
 
-data class SaveOptions(
+data class SetOptions(
     val key: String,
-    val scope: DataScope,
-    val op: DataOp,
-    val data: JsonElement? = null,
+    val scope: StateScope,
+    val op: StateOp,
+    val value: JsonElement? = null,
     val expectedVersion: Int? = null,
 )
 
-data class DataResult(
+data class StateResult(
     val key: String,
-    val scope: DataScope,
-    val data: JsonElement? = null,
+    val scope: StateScope,
+    val value: JsonElement? = null,
     val version: Int,
 )
 

@@ -19,7 +19,7 @@ class TestRetainAndSnapshot:
         self.hub.register_client(client)
         payload = {"create": True}
         if snapshot is not None:
-            payload["snapshot"] = {"data": snapshot}
+            payload["snapshot"] = {"state": snapshot}
         self.hub.handler.dispatch(client, make_frame("session", "join", session="room1", payload=payload))
         return client
 
@@ -101,10 +101,10 @@ class TestRetainAndSnapshot:
     def _set_presence(self, client: Client, payload: dict) -> None:
         self.hub.handler.dispatch(client, make_frame("presence", "set", session="room1", payload=payload))
 
-    def _save(self, client: Client, key: str, scope: str, data) -> None:
+    def _set(self, client: Client, key: str, scope: str, value) -> None:
         self.hub.handler.dispatch(
             client,
-            make_frame("data", "save", session="room1", payload={"key": key, "scope": scope, "op": "replace", "data": data}),
+            make_frame("state", "set", session="room1", payload={"key": key, "scope": scope, "op": "replace", "value": value}),
         )
 
     def test_join_includes_peer_presence(self):
@@ -120,27 +120,27 @@ class TestRetainAndSnapshot:
 
     def test_join_values_snapshot(self):
         a = self._joined_client("a")
-        self._save(a, "score", "session", {"home": 1})
+        self._set(a, "score", "session", {"home": 1})
 
         b = self._joined_client("b", snapshot="values")
-        entries = self._next(b)["payload"]["snapshot"]["data"]
-        assert entries == [{"key": "score", "version": 1, "data": {"home": 1}}]
+        entries = self._next(b)["payload"]["snapshot"]["state"]
+        assert entries == [{"key": "score", "version": 1, "value": {"home": 1}}]
 
     def test_join_manifest_snapshot(self):
         a = self._joined_client("a")
-        self._save(a, "score", "session", {"home": 1})
+        self._set(a, "score", "session", {"home": 1})
 
         b = self._joined_client("b", snapshot="manifest")
-        entries = self._next(b)["payload"]["snapshot"]["data"]
+        entries = self._next(b)["payload"]["snapshot"]["state"]
         assert entries == [{"key": "score", "version": 1}]
 
     def test_join_snapshot_excludes_self_scope(self):
         a = self._joined_client("a")
-        self._save(a, "secret", "self", {"hidden": True})
-        self._save(a, "shared", "session", {"open": True})
+        self._set(a, "secret", "self", {"hidden": True})
+        self._set(a, "shared", "session", {"open": True})
 
         b = self._joined_client("b", snapshot="values")
-        entries = self._next(b)["payload"]["snapshot"]["data"]
+        entries = self._next(b)["payload"]["snapshot"]["state"]
         assert [e["key"] for e in entries] == ["shared"]
 
     def test_join_omits_snapshot_by_default(self):

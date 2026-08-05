@@ -3,7 +3,7 @@
 End-to-end conformance for the multi-client feature (protocol §3.5 Projects,
 §6.1 session instances, §25 rule 10), exercised through the public Python SDK
 against a running server. Isolation is asserted through client-observable state
-(session membership, presence, data, pool matches) — the SDK runs over the wire
+(session membership, presence, state, pool matches) — the SDK runs over the wire
 and cannot inspect server internals.
 
 The authenticator scenario (Project override / ``project.forbidden``) needs a
@@ -21,7 +21,7 @@ import pytest
 from starfish import (
     JoinOptions,
     PoolEnterOptions,
-    SaveOptions,
+    SetOptions,
     StarfishClient,
     StarfishRequestError,
 )
@@ -81,7 +81,7 @@ class TestProjectIsolation:
 
         assert len(b.presence.value) == 0
 
-    async def test_data_does_not_leak(self, clients: list[StarfishClient]):
+    async def test_state_does_not_leak(self, clients: list[StarfishClient]):
         session = unique_session()
 
         a = create_client("a", project=unique_project())
@@ -94,12 +94,12 @@ class TestProjectIsolation:
         await b.connect()
         await b.join(session, JoinOptions(create=True))
 
-        await a.save(SaveOptions(key="score", scope="session", op="replace", data=42))
+        await a.state.set(SetOptions(key="score", scope="session", op="replace", value=42))
 
-        a_read = await a.get("score", "session")
-        b_read = await b.get("score", "session")
-        assert a_read.data == 42
-        assert b_read.data is None
+        a_read = await a.state.get("score", "session")
+        b_read = await b.state.get("score", "session")
+        assert a_read.value == 42
+        assert b_read.value is None
         assert b_read.version == 0
 
 

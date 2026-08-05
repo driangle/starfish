@@ -1,6 +1,6 @@
 # StarfishClient — Swift SDK
 
-Native Swift client library for the Starfish realtime protocol. Provides async/await APIs for connection management, sessions, pub/sub topics, direct messaging, presence, shared data, clock synchronization, and events.
+Native Swift client library for the Starfish realtime protocol. Provides async/await APIs for connection management, sessions, pub/sub topics, direct messaging, presence, shared state, clock synchronization, and events.
 
 ## Requirements
 
@@ -179,23 +179,23 @@ for await presenceMap in client.presence.presenceUpdates {
 }
 ```
 
-### Shared Data
+### Shared State
 
 ```swift
-// Save data
-let result = try await client.data.save(SaveOptions(
+// Set state
+let result = try await client.state.set(SetOptions(
     key: "game-state",
     scope: .session,
     op: .merge,
-    data: AnyCodable(["score": 100])
+    value: AnyCodable(["score": 100])
 ))
 
-// Get data
-let data = try await client.data.get(key: "game-state", scope: .session)
+// Get state
+let current = try await client.state.get(key: "game-state", scope: .session)
 
 // Observe changes
-for await change in client.data.changes(forKey: "game-state") {
-    print("Version \(change.version): \(change.data)")
+for await change in client.state.changes(forKey: "game-state") {
+    print("Version \(change.version): \(change.value)")
 }
 ```
 
@@ -268,9 +268,9 @@ public protocol WebSocketTransport: Sendable {
 }
 ```
 
-## Data Operations
+## State Operations
 
-The `DataOp` enum supports these operations on shared data:
+The `StateOp` enum supports these operations on shared state:
 
 | Operation | Description |
 |-----------|-------------|

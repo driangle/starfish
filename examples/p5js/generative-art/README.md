@@ -1,6 +1,6 @@
 # Collaborative Generative Art
 
-All peers see the same evolving generative pattern. Any peer can tweak parameters (speed, hue, shape count) and the changes sync to everyone instantly. Demonstrates shared data driving a render loop.
+All peers see the same evolving generative pattern. Any peer can tweak parameters (speed, hue, shape count) and the changes sync to everyone instantly. Demonstrates shared state driving a render loop.
 
 ## Controls
 

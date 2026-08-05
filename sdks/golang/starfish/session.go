@@ -6,39 +6,39 @@ import (
 	"time"
 )
 
-// SnapshotDataMode selects the shared-data snapshot returned on join (§6.5).
-// SnapshotNone (the default) omits the data snapshot; SnapshotManifest returns
+// SnapshotStateMode selects the shared-state snapshot returned on join (§6.5).
+// SnapshotNone (the default) omits the state snapshot; SnapshotManifest returns
 // {key, version} per session-scoped key; SnapshotValues returns the full
 // current state inline.
-type SnapshotDataMode string
+type SnapshotStateMode string
 
 const (
-	SnapshotNone     SnapshotDataMode = "none"
-	SnapshotManifest SnapshotDataMode = "manifest"
-	SnapshotValues   SnapshotDataMode = "values"
+	SnapshotNone     SnapshotStateMode = "none"
+	SnapshotManifest SnapshotStateMode = "manifest"
+	SnapshotValues   SnapshotStateMode = "values"
 )
 
 // SnapshotOptions requests an opt-in join-time state snapshot (§6.5).
 type SnapshotOptions struct {
-	// Data selects the shared-data snapshot mode. The zero value ("") is sent as
+	// State selects the shared-state snapshot mode. The zero value ("") is sent as
 	// "none". Peer presence is always returned on the client list regardless.
-	Data SnapshotDataMode
+	State SnapshotStateMode
 }
 
 // JoinSnapshotEntry is one session-scoped key in the join snapshot (§6.5).
 type JoinSnapshotEntry struct {
 	Key     string
 	Version int
-	// Data is the current value. Present only for a SnapshotValues snapshot; nil
+	// Value is the current value. Present only for a SnapshotValues snapshot; nil
 	// for a manifest entry, or for a values entry the server capped down to a
 	// manifest entry (§6.5), which the client must fetch explicitly via Get.
-	Data any
+	Value any
 }
 
-// JoinSnapshot is the join response's shared-data snapshot, present only when
+// JoinSnapshot is the join response's shared-state snapshot, present only when
 // requested (§6.5).
 type JoinSnapshot struct {
-	Data []JoinSnapshotEntry
+	State []JoinSnapshotEntry
 }
 
 // JoinOptions configures a session join request.
@@ -54,7 +54,7 @@ type JoinOptions struct {
 	Name     string
 	Role     string
 	Meta     map[string]any
-	// Snapshot opts into a join-time state snapshot (§6.5). Nil omits it (no data
+	// Snapshot opts into a join-time state snapshot (§6.5). Nil omits it (no state
 	// snapshot); peer presence comes back on the client list either way.
 	Snapshot *SnapshotOptions
 }
@@ -63,7 +63,7 @@ type JoinOptions struct {
 type JoinResult struct {
 	ClientID string
 	Clients  []ClientInfo
-	// Snapshot is the shared-data snapshot, present only when requested via
+	// Snapshot is the shared-state snapshot, present only when requested via
 	// JoinOptions.Snapshot and returned by the server (§6.5).
 	Snapshot *JoinSnapshot
 }
@@ -107,13 +107,13 @@ func joinPayload(opts *JoinOptions) map[string]any {
 		payload["meta"] = opts.Meta
 	}
 	// Send snapshot only when the caller opts in; an omitted snapshot means no
-	// data snapshot (§6.5, server default "none").
+	// state snapshot (§6.5, server default "none").
 	if opts.Snapshot != nil {
-		data := opts.Snapshot.Data
-		if data == "" {
-			data = SnapshotNone
+		state := opts.Snapshot.State
+		if state == "" {
+			state = SnapshotNone
 		}
-		payload["snapshot"] = map[string]any{"data": string(data)}
+		payload["snapshot"] = map[string]any{"state": string(state)}
 	}
 	return payload
 }
@@ -174,7 +174,7 @@ func parseClientInfo(cm map[string]any) ClientInfo {
 }
 
 // parseJoinResult extracts the client list (with presence), the assigned client
-// ID, and the optional data snapshot from a session/join response payload (§6.5).
+// ID, and the optional state snapshot from a session/join response payload (§6.5).
 func parseJoinResult(payload map[string]any) *JoinResult {
 	result := &JoinResult{}
 	if v, ok := payload["clientId"].(string); ok {
@@ -191,7 +191,7 @@ func parseJoinResult(payload map[string]any) *JoinResult {
 	return result
 }
 
-// parseJoinSnapshot extracts the shared-data snapshot from a join response, or
+// parseJoinSnapshot extracts the shared-state snapshot from a join response, or
 // returns nil when the response carries none (§6.5).
 func parseJoinSnapshot(payload map[string]any) *JoinSnapshot {
 	snapRaw, ok := payload["snapshot"].(map[string]any)
@@ -199,7 +199,7 @@ func parseJoinSnapshot(payload map[string]any) *JoinSnapshot {
 		return nil
 	}
 	snapshot := &JoinSnapshot{}
-	if entries, ok := snapRaw["data"].([]any); ok {
+	if entries, ok := snapRaw["state"].([]any); ok {
 		for _, e := range entries {
 			em, ok := e.(map[string]any)
 			if !ok {
@@ -212,8 +212,8 @@ func parseJoinSnapshot(payload map[string]any) *JoinSnapshot {
 			if v, ok := em["version"].(float64); ok {
 				entry.Version = int(v)
 			}
-			entry.Data = em["data"]
-			snapshot.Data = append(snapshot.Data, entry)
+			entry.Value = em["value"]
+			snapshot.State = append(snapshot.State, entry)
 		}
 	}
 	return snapshot

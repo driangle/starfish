@@ -20,19 +20,19 @@ export interface JoinOptions {
    */
   instance?: string;
   /**
-   * Opt-in join-time state snapshot (§6.5). `data` selects the shared-data
+   * Opt-in join-time state snapshot (§6.5). `state` selects the shared-state
    * snapshot mode; peer presence is always returned on the client list
-   * regardless. Omit for no data snapshot (the server default, `"none"`).
+   * regardless. Omit for no state snapshot (the server default, `"none"`).
    */
-  snapshot?: { data?: SnapshotDataMode };
+  snapshot?: { state?: SnapshotStateMode };
 }
 
 /**
- * Shared-data snapshot mode requested on join (§6.5). `"none"` (default) omits
- * the data snapshot; `"manifest"` returns `{ key, version }` per session-scoped
- * key; `"values"` returns the full current state inline (`{ key, version, data }`).
+ * Shared-state snapshot mode requested on join (§6.5). `"none"` (default) omits
+ * the state snapshot; `"manifest"` returns `{ key, version }` per session-scoped
+ * key; `"values"` returns the full current state inline (`{ key, version, value }`).
  */
-export type SnapshotDataMode = "none" | "manifest" | "values";
+export type SnapshotStateMode = "none" | "manifest" | "values";
 
 export interface JoinSnapshotEntry {
   key: string;
@@ -42,12 +42,12 @@ export interface JoinSnapshotEntry {
    * `"manifest"` entry — and for a `"values"` entry the server capped down to a
    * manifest entry (§6.5), which the client must fetch explicitly via `get`.
    */
-  data?: unknown;
+  value?: unknown;
 }
 
-/** The join response's shared-data snapshot, present only when requested (§6.5). */
+/** The join response's shared-state snapshot, present only when requested (§6.5). */
 export interface JoinSnapshot {
-  data?: JoinSnapshotEntry[];
+  state?: JoinSnapshotEntry[];
 }
 
 export interface ClientInfo {

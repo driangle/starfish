@@ -39,7 +39,7 @@ final class LimitsTests: XCTestCase {
         XCTAssertEqual(Limits.maxRTCControlSize, 64 * 1024)
         XCTAssertEqual(Limits.maxRTCStreamSize, 16 * 1024)
         XCTAssertEqual(Limits.maxPresenceSize, 8 * 1024)
-        XCTAssertEqual(Limits.maxDataValueSize, 256 * 1024)
+        XCTAssertEqual(Limits.maxStateValueSize, 256 * 1024)
         XCTAssertEqual(Limits.maxTopicNameLength, 128)
         XCTAssertEqual(Limits.maxClientMetaSize, 16 * 1024)
     }

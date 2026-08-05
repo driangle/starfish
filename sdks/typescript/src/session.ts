@@ -56,10 +56,10 @@ export class Session {
       payload.instance = options.instance;
     }
     // Send snapshot only when the caller opts in; an omitted snapshot means no
-    // data snapshot (§6.5, server default "none"). Peer presence comes back on
+    // state snapshot (§6.5, server default "none"). Peer presence comes back on
     // the client list regardless.
     if (options?.snapshot !== undefined) {
-      payload.snapshot = { data: options.snapshot.data ?? "none" };
+      payload.snapshot = { state: options.snapshot.state ?? "none" };
     }
 
     const frame: StarfishFrame = {

@@ -17,19 +17,19 @@ type Client struct {
 	project     string
 	resumeToken string
 
-	conn      *connection
-	idg       *idGenerator
-	bus       *eventBus
-	hb        *heartbeat
-	session   *sessionManager
-	topics    *topicManager
-	messaging *messagingManager
-	presence  *presenceManager
-	data      *dataManager
-	clock     *clockManager
-	scheduled *scheduledDelivery
-	rtc       *rtcManager
-	pool      *Pool
+	conn       *connection
+	idg        *idGenerator
+	bus        *eventBus
+	hb         *heartbeat
+	session    *sessionManager
+	topics     *topicManager
+	messaging  *messagingManager
+	presence   *presenceManager
+	stateStore *stateManager
+	clock      *clockManager
+	scheduled  *scheduledDelivery
+	rtc        *rtcManager
+	pool       *Pool
 
 	// Media is the realtime media-plane API (spec §18, RFC 0001). It is nil when
 	// RTC is not enabled, mirroring PeerConnection's nil behavior.
@@ -64,7 +64,7 @@ func NewClient(opts ClientOptions) *Client {
 	}
 	c.messaging = newMessagingManager(conn, idg, c.session.currentSession, c.rtc)
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
-	c.data = newDataManager(conn, idg, c.session.currentSession)
+	c.stateStore = newStateManager(conn, idg, c.session.currentSession)
 	c.clock = newClockManager(conn, idg)
 	c.scheduled = newScheduledDelivery(c.clock, bus.dispatch)
 	conn.onFrame = c.scheduled.handle
@@ -75,7 +75,7 @@ func NewClient(opts ClientOptions) *Client {
 	bus.on(EventFilter{Resource: "presence"}, c.presence.handleFrame)
 	bus.on(EventFilter{Resource: "topic"}, c.topics.handleFrame)
 	bus.on(EventFilter{Resource: "pool"}, c.pool.handleFrame)
-	bus.on(EventFilter{Resource: "data", Method: "changed"}, c.data.handleChanged)
+	bus.on(EventFilter{Resource: "state", Method: "changed"}, c.stateStore.handleChanged)
 
 	if c.rtc != nil {
 		c.rtc.onFrame = c.dispatchRTCFrame
@@ -260,32 +260,32 @@ func (c *Client) SetPresence(ctx context.Context, payload map[string]any) error 
 	return c.presence.set(ctx, payload)
 }
 
-// Save writes a value to the shared data store.
-func (c *Client) Save(ctx context.Context, opts *SaveOptions) (*DataResult, error) {
-	return c.data.save(ctx, opts)
+// Set writes a value to the shared state store.
+func (c *Client) Set(ctx context.Context, opts *SetOptions) (*StateResult, error) {
+	return c.stateStore.set(ctx, opts)
 }
 
-// Get reads a value from the shared data store.
-func (c *Client) Get(ctx context.Context, opts *GetOptions) (*DataResult, error) {
-	return c.data.get(ctx, opts)
+// Get reads a value from the shared state store.
+func (c *Client) Get(ctx context.Context, opts *GetOptions) (*StateResult, error) {
+	return c.stateStore.get(ctx, opts)
 }
 
-// SubscribeData registers a per-key/prefix subscription for session-scoped data
+// SubscribeState registers a per-key/prefix subscription for session-scoped state
 // changes (§12.4). It is additive: repeated calls union with the existing set. At
 // least one key or prefix must be present, else it returns ErrInvalidSubscription.
-// Once any subscription is active, OnDataChanged handlers fire only for matching
+// Once any subscription is active, OnStateChanged handlers fire only for matching
 // keys; with no subscription they receive every change (the firehose).
 // Subscriptions are per-connection and are re-established automatically on
 // reconnect.
-func (c *Client) SubscribeData(ctx context.Context, opts *DataSubscribeOptions) error {
-	return c.data.subscribe(ctx, opts)
+func (c *Client) SubscribeState(ctx context.Context, opts *StateSubscribeOptions) error {
+	return c.stateStore.subscribe(ctx, opts)
 }
 
-// UnsubscribeData removes specific keys and/or prefixes from the data
-// subscription set (§12.4). Passing nil or an empty value clears all data
+// UnsubscribeState removes specific keys and/or prefixes from the state
+// subscription set (§12.4). Passing nil or an empty value clears all state
 // subscriptions for the connection. Idempotent.
-func (c *Client) UnsubscribeData(ctx context.Context, opts *DataSubscribeOptions) error {
-	return c.data.unsubscribe(ctx, opts)
+func (c *Client) UnsubscribeState(ctx context.Context, opts *StateSubscribeOptions) error {
+	return c.stateStore.unsubscribe(ctx, opts)
 }
 
 // ClockSync synchronizes the clock with the server.
@@ -324,12 +324,12 @@ func (c *Client) OnPresence(handler Handler) Unsubscribe {
 	return c.bus.on(EventFilter{Resource: "presence", Method: "updated"}, handler)
 }
 
-// OnDataChanged registers a handler for data change notifications. Delivery
-// respects the active data subscription set (§12.4): with a subscription, the
+// OnStateChanged registers a handler for state change notifications. Delivery
+// respects the active state subscription set (§12.4): with a subscription, the
 // handler fires only for matching keys/prefixes; with none, it receives every
 // session-scoped change.
-func (c *Client) OnDataChanged(handler Handler) Unsubscribe {
-	return c.data.onChanged(handler)
+func (c *Client) OnStateChanged(handler Handler) Unsubscribe {
+	return c.stateStore.onChanged(handler)
 }
 
 // OnConnectionChange registers a handler for connection state changes.
@@ -573,9 +573,9 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 		c.clock.resume()
 		c.setState(Connected)
 
-		// Data subscriptions are per-connection (§12.4) and must be re-established
+		// State subscriptions are per-connection (§12.4) and must be re-established
 		// after a reconnect/resume. Best-effort: a failure does not abort recovery.
-		c.data.resubscribe(ctx)
+		c.stateStore.resubscribe(ctx)
 
 		c.setupReconnection(ctx)
 		return

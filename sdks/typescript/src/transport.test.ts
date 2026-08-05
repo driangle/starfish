@@ -102,10 +102,10 @@ describe("selectTransport", () => {
   });
 
   describe('preferTransport: "auto"', () => {
-    it("routes data.* to ws", () => {
+    it("routes state.* to ws", () => {
       const rtc = mockRTCState(["alice"]);
       const result = selectTransport(
-        frame({ resource: "data", method: "save", to: "alice" }),
+        frame({ resource: "state", method: "set", to: "alice" }),
         undefined,
         rtc,
       );

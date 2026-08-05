@@ -20,7 +20,7 @@ All implemented SDKs support:
 - Presence tracking
 - Topic pub/sub messaging
 - Direct and broadcast messaging
-- Shared data operations (replace, merge, counters)
+- Shared state operations (replace, merge, counters)
 - Clock synchronization
 - Automatic reconnection
 

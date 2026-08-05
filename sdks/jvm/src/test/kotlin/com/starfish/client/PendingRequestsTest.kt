@@ -30,11 +30,11 @@ class PendingRequestsTest {
     fun `error status surfaces as an exception`() =
         runBlocking {
             val pending = PendingRequests()
-            val request = StarfishFrame(StarfishHeader(id = "req_2", resource = "data", method = "save", kind = FrameKind.REQUEST))
+            val request = StarfishFrame(StarfishHeader(id = "req_2", resource = "state", method = "set", kind = FrameKind.REQUEST))
             val deferred = pending.register("req_2")
-            pending.resolve(errorResponse(request, "data.conflict", "version mismatch", retry = true))
+            pending.resolve(errorResponse(request, "state.conflict", "version mismatch", retry = true))
             val ex = assertFailsWith<StarfishException> { pending.await("req_2", deferred, 1000) }
-            assertEquals("data.conflict", ex.code)
+            assertEquals("state.conflict", ex.code)
             assertEquals(true, ex.retry)
         }
 

@@ -9,7 +9,7 @@ Creative coding projects often need realtime communication between multiple part
 - **Sessions** group participants together
 - **Topics** provide pub/sub messaging channels
 - **Presence** shares live state (cursor positions, tool selections, status)
-- **Shared data** persists key-value state across the session with conflict-free operations
+- **Shared state** persists key-value state across the session with conflict-free operations
 - **WebRTC** enables low-latency peer-to-peer communication when you need it
 
 ## SDK Support
@@ -24,7 +24,7 @@ Starfish provides client SDKs for multiple languages with consistent APIs:
 
 ## How It Works
 
-A Starfish application connects to a server over WebSocket, joins a session, and communicates with other clients through topics, direct messages, or shared data. The SDK handles connection management, reconnection, clock synchronization, and transport selection automatically.
+A Starfish application connects to a server over WebSocket, joins a session, and communicates with other clients through topics, direct messages, or shared state. The SDK handles connection management, reconnection, clock synchronization, and transport selection automatically.
 
 ::: code-group
 
@@ -80,10 +80,10 @@ for await frame in client.topics.messages(forTopic: "cursor") {
 |------|-------------------|
 | [Installation](./installation) | Install the SDK and set up your environment |
 | [Quick Start](./quick-start) | Build a minimal working example |
-| [Core Concepts](./core-concepts) | Sessions, topics, presence, data, frames, and delivery |
+| [Core Concepts](./core-concepts) | Sessions, topics, presence, state, frames, and delivery |
 | [Configuration](./configuration) | All client options and how to tune them |
 | [API Overview](./api-overview) | Every method, observable, and type at a glance |
 | [Architecture](./architecture) | How connections, frames, transports, and reconnection work |
-| [Common Workflows](./workflows) | Patterns for messaging, presence, shared data, and more |
+| [Common Workflows](./workflows) | Patterns for messaging, presence, shared state, and more |
 | [Best Practices](./best-practices) | Error handling, delivery tradeoffs, and resource cleanup |
 | [Troubleshooting](./troubleshooting) | Common errors and how to fix them |

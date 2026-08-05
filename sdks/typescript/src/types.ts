@@ -2,7 +2,7 @@ import type { RTCOptions } from "./rtc-types.js";
 
 export type * from "./media-types.js";
 export type * from "./rtc-types.js";
-export type * from "./data-types.js";
+export type * from "./state-types.js";
 export type * from "./session-types.js";
 
 /**
@@ -31,9 +31,9 @@ export type ServerErrorCode =
   | "topic.not_subscribed"
   | "transport.unavailable"
   | "rtc.failed"
-  | "data.invalid_op"
-  | "data.conflict"
-  | "data.invalid_subscription"
+  | "state.invalid_op"
+  | "state.conflict"
+  | "state.invalid_subscription"
   | "pool.not_found"
   | "pool.not_member"
   | "pool.target_not_found"

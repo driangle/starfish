@@ -60,7 +60,7 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
             info["presence"] = presence
 
     response_payload = {"status": "ok", "clientId": client.id, "clients": clients}
-    snapshot = build_join_snapshot(session, (payload.get("snapshot") or {}).get("data"))
+    snapshot = build_join_snapshot(session, (payload.get("snapshot") or {}).get("state"))
     if snapshot is not None:
         response_payload["snapshot"] = snapshot
 

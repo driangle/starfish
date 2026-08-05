@@ -16,9 +16,9 @@ ERR_TOPIC_INVALID = "topic.invalid"
 ERR_TOPIC_NOT_SUBSCRIBED = "topic.not_subscribed"
 ERR_TRANSPORT_UNAVAILABLE = "transport.unavailable"
 ERR_RTC_FAILED = "rtc.failed"
-ERR_DATA_INVALID_OP = "data.invalid_op"
-ERR_DATA_CONFLICT = "data.conflict"
-ERR_DATA_INVALID_SUBSCRIPTION = "data.invalid_subscription"
+ERR_STATE_INVALID_OP = "state.invalid_op"
+ERR_STATE_CONFLICT = "state.conflict"
+ERR_STATE_INVALID_SUBSCRIPTION = "state.invalid_subscription"
 ERR_PAYLOAD_TOO_LARGE = "payload.too_large"
 ERR_PROTOCOL_INVALID_FRAME = "protocol.invalid_frame"
 ERR_PROTOCOL_UNSUPPORTED_VERSION = "protocol.unsupported_version"
@@ -44,9 +44,9 @@ ERROR_MESSAGES: dict[str, str] = {
     ERR_TOPIC_NOT_SUBSCRIBED: "Client not subscribed to topic.",
     ERR_TRANSPORT_UNAVAILABLE: "Requested transport not available.",
     ERR_RTC_FAILED: "RTC connection failed.",
-    ERR_DATA_INVALID_OP: "Invalid data operation.",
-    ERR_DATA_CONFLICT: "Version mismatch.",
-    ERR_DATA_INVALID_SUBSCRIPTION: "A subscription must name at least one key or prefix.",
+    ERR_STATE_INVALID_OP: "Invalid state operation.",
+    ERR_STATE_CONFLICT: "Version mismatch.",
+    ERR_STATE_INVALID_SUBSCRIPTION: "A subscription must name at least one key or prefix.",
     ERR_PAYLOAD_TOO_LARGE: "Payload exceeds size limit.",
     ERR_PROTOCOL_INVALID_FRAME: "Malformed frame.",
     ERR_PROTOCOL_UNSUPPORTED_VERSION: "None of the requested versions are supported.",
@@ -73,9 +73,9 @@ ERROR_RESOURCES: dict[str, str] = {
     ERR_TOPIC_NOT_SUBSCRIBED: "topic",
     ERR_TRANSPORT_UNAVAILABLE: "rtc",
     ERR_RTC_FAILED: "rtc",
-    ERR_DATA_INVALID_OP: "data",
-    ERR_DATA_CONFLICT: "data",
-    ERR_DATA_INVALID_SUBSCRIPTION: "data",
+    ERR_STATE_INVALID_OP: "state",
+    ERR_STATE_CONFLICT: "state",
+    ERR_STATE_INVALID_SUBSCRIPTION: "state",
     ERR_PAYLOAD_TOO_LARGE: "client",
     ERR_PROTOCOL_INVALID_FRAME: "client",
     ERR_PROTOCOL_UNSUPPORTED_VERSION: "client",
@@ -93,7 +93,7 @@ ERROR_RESOURCES: dict[str, str] = {
 RETRYABLE_CODES: set[str] = {
     ERR_TRANSPORT_UNAVAILABLE,
     ERR_RTC_FAILED,
-    ERR_DATA_CONFLICT,
+    ERR_STATE_CONFLICT,
     ERR_INTERNAL_ERROR,
 }
 

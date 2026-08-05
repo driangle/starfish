@@ -36,7 +36,7 @@ public struct StarfishError: Error, Sendable, CustomStringConvertible {
     /// ```swift
     /// if let error = error as? StarfishError {
     ///     switch error.serverErrorCode {
-    ///     case .dataConflict: … // optimistic-concurrency conflict
+    ///     case .stateConflict: … // optimistic-concurrency conflict
     ///     case .projectLockdown: …
     ///     default: …
     ///     }
@@ -88,9 +88,9 @@ public enum ServerErrorCode: String, Sendable, CaseIterable {
     case topicNotSubscribed = "topic.not_subscribed"
     case transportUnavailable = "transport.unavailable"
     case rtcFailed = "rtc.failed"
-    case dataInvalidOp = "data.invalid_op"
-    case dataInvalidSubscription = "data.invalid_subscription"
-    case dataConflict = "data.conflict"
+    case stateInvalidOp = "state.invalid_op"
+    case stateInvalidSubscription = "state.invalid_subscription"
+    case stateConflict = "state.conflict"
     case poolNotFound = "pool.not_found"
     case poolNotMember = "pool.not_member"
     case poolTargetNotFound = "pool.target_not_found"

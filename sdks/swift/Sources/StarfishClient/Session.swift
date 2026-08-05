@@ -43,7 +43,7 @@ final class Session: @unchecked Sendable {
         // Send snapshot only when the caller opts in; an omitted snapshot means
         // no data snapshot (§6.5, server default "none").
         if let snapshot = options?.snapshot {
-            payload["snapshot"] = AnyCodable(["data": snapshot.data.rawValue])
+            payload["snapshot"] = AnyCodable(["state": snapshot.state.rawValue])
         }
         let frame = StarfishFrame(
             header: StarfishHeader(

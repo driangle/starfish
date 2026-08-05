@@ -2,7 +2,7 @@
 
 Go client library for the [Starfish](../../protocol/spec/starfish-v0.1.md) real-time
 communication protocol — sessions, pub/sub topics, direct messaging, presence,
-shared data, and an optional WebRTC data/media plane over a single WebSocket
+shared state, and an optional WebRTC data/media plane over a single WebSocket
 control plane.
 
 ## Installation
@@ -254,22 +254,22 @@ client.Presence("client_b912") // one peer's presence
 client.PresenceAll()           // everyone's
 ```
 
-## Shared data
+## Shared state
 
 Server-authoritative key/value state with optimistic concurrency:
 
 ```go
-res, err := client.Save(ctx, &starfish.SaveOptions{
+res, err := client.Set(ctx, &starfish.SetOptions{
 	Key:   "score",
 	Scope: starfish.ScopeSession, // or ScopeSelf
 	Op:    starfish.OpReplace,    // OpMerge, OpCounterAdd, OpSetAdd, …
-	Data:  12,
+	Value: 12,
 })
 // res.Version is the new monotonic version.
 
 got, err := client.Get(ctx, &starfish.GetOptions{Key: "score", Scope: starfish.ScopeSession})
 
-client.OnDataChanged(func(f *starfish.Frame) { /* a value changed */ })
+client.OnStateChanged(func(f *starfish.Frame) { /* a value changed */ })
 ```
 
 ## Events
@@ -312,7 +312,7 @@ fallback. See `ConnectRTC`, `RTCSend`, `RTCPeers`, and the media-plane API on
 
 Protocol errors are returned as `*starfish.Error` with a machine-readable `Code`
 (e.g. `session.not_found`, `project.forbidden`, `session.ambiguous_instance`,
-`data.conflict`). The Project control-plane conditions are exported as sentinel
+`state.conflict`). The Project control-plane conditions are exported as sentinel
 errors you match with `errors.Is` — `starfish.ErrProjectForbidden`,
 `ErrProjectNotFound`, `ErrProjectLockdown`, `ErrPoolPolicyNotFound`,
 `ErrPoolPolicyRequired` — and the corresponding `Code*` constants

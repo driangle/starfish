@@ -2,7 +2,7 @@
 
 Three.js integration for [Starfish](https://github.com/driangle/starfish), built on the TypeScript SDK.
 
-Adds realtime presence, peer lifecycle callbacks, topic messaging, shared data, and peer-to-peer communication to Three.js scenes.
+Adds realtime presence, peer lifecycle callbacks, topic messaging, shared state, and peer-to-peer communication to Three.js scenes.
 
 ## Installation
 

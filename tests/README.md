@@ -14,7 +14,7 @@ tests/
       topics.test.ts        # Topic pub/sub
       messaging.test.ts     # Direct and broadcast messaging
       ack.test.ts           # Acknowledgements (ack/nack routing)
-      data.test.ts          # Shared data operations
+      state.test.ts          # Shared state operations
       broadcast.test.ts     # Broadcast messaging
       rtc-signaling.test.ts # WebRTC signaling
       errors.test.ts        # Error handling

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://starfish.dev/schema/error.schema.json",
   "title": "StarfishError",
-  "description": "Structured error object (spec §20.1). Carried in payload.error of an error response; the response payload also sets status=\"error\". Operation-specific context (e.g. currentData for a data.conflict) is NOT part of this object — it lives in payload.details, a sibling of payload.error (spec §12.2).",
+  "description": "Structured error object (spec §20.1). Carried in payload.error of an error response; the response payload also sets status=\"error\". Operation-specific context (e.g. currentValue for a state.conflict) is NOT part of this object — it lives in payload.details, a sibling of payload.error (spec §12.2).",
   "type": "object",
   "properties": {
     "code": {
@@ -42,9 +42,9 @@
         "topic.not_subscribed",
         "transport.unavailable",
         "rtc.failed",
-        "data.invalid_op",
-        "data.conflict",
-        "data.invalid_subscription",
+        "state.invalid_op",
+        "state.conflict",
+        "state.invalid_subscription",
         "pool.not_found",
         "pool.not_member",
         "pool.target_not_found",

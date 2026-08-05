@@ -1,6 +1,6 @@
 from starfish_server.errors import (
     ERR_AUTH_REQUIRED,
-    ERR_DATA_CONFLICT,
+    ERR_STATE_CONFLICT,
     ERR_PROTOCOL_INVALID_FRAME,
     create_error_frame,
 )
@@ -18,7 +18,7 @@ class TestErrors:
 
     def test_create_error_frame_retryable(self):
         gen = IDGenerator()
-        frame = create_error_frame(gen, "msg_1", ERR_DATA_CONFLICT)
+        frame = create_error_frame(gen, "msg_1", ERR_STATE_CONFLICT)
         assert frame["payload"]["error"]["retry"] is True
 
     def test_create_error_frame_with_resource_and_method(self):
@@ -29,5 +29,5 @@ class TestErrors:
 
     def test_create_error_frame_with_details(self):
         gen = IDGenerator()
-        frame = create_error_frame(gen, "msg_1", ERR_DATA_CONFLICT, details={"key": "x"})
+        frame = create_error_frame(gen, "msg_1", ERR_STATE_CONFLICT, details={"key": "x"})
         assert frame["payload"]["details"] == {"key": "x"}

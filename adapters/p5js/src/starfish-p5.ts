@@ -12,7 +12,7 @@ import { hookRemove } from "./p5-lifecycle.js";
 import { StarfishMedia } from "./media.js";
 import { resolveRtcOptions } from "./rtc-options.js";
 import { PresenceThrottle } from "./presence-throttle.js";
-import { SharedData } from "./shared-data.js";
+import { SharedState } from "./shared-state.js";
 import { PoolManager } from "./pool-manager.js";
 
 const DEFAULT_THROTTLE_MS = 50;
@@ -28,7 +28,7 @@ export class StarfishP5 {
     cb: (payload: any, from: string) => void;
   }> = [];
   private readonly presence: PresenceThrottle;
-  private readonly shared: SharedData;
+  private readonly shared: SharedState;
   private readonly pools: PoolManager;
   private readonly _media: StarfishMedia | null;
 
@@ -52,7 +52,7 @@ export class StarfishP5 {
         : null;
 
     this.presence = new PresenceThrottle(throttleMs, (data) => this.client.presence.set(data));
-    this.shared = new SharedData(
+    this.shared = new SharedState(
       () => this.client,
       () => this._connected,
     );
@@ -149,8 +149,8 @@ export class StarfishP5 {
     this.client.publish(topic, payload);
   }
 
-  async setShared(key: string, data: unknown): Promise<void> {
-    await this.client.save({ key, scope: "session", op: "replace", data });
+  async setShared(key: string, value: unknown): Promise<void> {
+    await this.client.state.set({ key, scope: "session", op: "replace", value });
   }
 
   getShared(key: string): unknown {

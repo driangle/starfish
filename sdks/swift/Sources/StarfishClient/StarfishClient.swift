@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Composes all domain modules and provides a unified API for
 /// connection management, sessions, topics, messaging, presence,
-/// shared data, clock synchronization, and events.
+/// shared state, clock synchronization, and events.
 public final class StarfishClient: @unchecked Sendable {
     private let connection: Connection
     private let heartbeat: Heartbeat
@@ -13,7 +13,7 @@ public final class StarfishClient: @unchecked Sendable {
     private let _topics: Topics
     private let _messaging: Messaging
     private let _presence: Presence
-    private let _data: DataModule
+    private let _state: StateModule
     private let _pool: Pool
     private let _rtc: RTCManager?
     private let _rtcFacade: RTC?
@@ -49,7 +49,7 @@ public final class StarfishClient: @unchecked Sendable {
         self._topics = topics
         self._messaging = Messaging(connection: connection, session: session, rtc: _rtc)
         self._presence = Presence(connection: connection, session: session)
-        self._data = DataModule(connection: connection, session: session)
+        self._state = StateModule(connection: connection, session: session)
         self._pool = Pool(connection: connection, session: session)
 
         // The media plane rides on the RTC data plane, so it exists only when RTC
@@ -104,17 +104,17 @@ public final class StarfishClient: @unchecked Sendable {
         _session.handleFrame(frame)
         _topics.handleFrame(frame)
         _presence.handleFrame(frame)
-        _data.handleFrame(frame)
+        _state.handleFrame(frame)
         _pool.handleFrame(frame)
         _media?.handleFrame(frame)
     }
 
     /// Runs after every successful handshake (initial and reconnect): feeds
     /// server-provided ICE servers into the RTC manager, and — on a successful
-    /// resume — re-establishes data subscriptions.
+    /// resume — re-establishes state subscriptions.
     ///
     /// A successful resume (`resumed: true`) restores session/pool/topic
-    /// memberships server-side, but per-key data subscriptions are per-connection
+    /// memberships server-side, but per-key state subscriptions are per-connection
     /// and are dropped even across a resume (§12.4), so they must be replayed.
     /// On a fresh welcome or a failed/expired resume (`resumed` absent or false)
     /// there is no prior session membership to subscribe against — the caller must
@@ -124,7 +124,7 @@ public final class StarfishClient: @unchecked Sendable {
             rtc.setICEServers(parseICEServers(welcome.payloadValue("iceServers")))
         }
         if welcome.payloadBool("resumed") == true {
-            _data.resubscribe()
+            _state.resubscribe()
         }
     }
 
@@ -220,8 +220,8 @@ public final class StarfishClient: @unchecked Sendable {
     /// Client presence (spec §11).
     public var presence: Presence { _presence }
 
-    /// Shared, versioned key/value data (spec §8).
-    public var data: DataModule { _data }
+    /// Shared, versioned key/value state (spec §12).
+    public var state: StateModule { _state }
 
     /// Pool matchmaking (spec §7).
     public var pool: Pool { _pool }

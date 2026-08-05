@@ -15,7 +15,7 @@ Starfish supports:
 - Topic publish/subscribe
 - Direct messaging
 - Broadcast messaging
-- Shared data operations
+- Shared state operations
 - Event streams
 - WebSocket routing
 - Optional WebRTC peer-to-peer data channels
@@ -54,7 +54,7 @@ A Starfish network contains:
 | Topic      | Named pub/sub channel scoped to a session.             |
 | Peer       | Another client in the same session.                    |
 | Transport  | `"ws"` or `"rtc"`.                                     |
-| Data store | Scoped key-value state maintained by the server.       |
+| State store | Scoped key-value state maintained by the server.      |
 
 ### 2.1 Transport Responsibilities
 
@@ -66,7 +66,7 @@ A Starfish network contains:
 - Presence
 - Subscription management
 - WebRTC signaling
-- Server-backed data operations
+- Server-backed state operations
 - Fallback routing
 - Reliable control messages
 
@@ -520,7 +520,7 @@ entirely in implicit mode with the same zero-config behavior as before.
 
 #### 3.5.4 Isolation guarantees
 
-Servers MUST resolve every session, pool, topic, and data-store lookup within
+Servers MUST resolve every session, pool, topic, and state-store lookup within
 the connection's effective Project. A client MUST NOT be able to observe,
 join, or address any session or pool in another Project. Pool matchmaking
 pairs members only within the same Project, and the sessions it mints belong
@@ -575,7 +575,7 @@ All frames MUST include in the header:
 | Field      | Description                                          |
 | ---------- | ---------------------------------------------------- |
 | `id`       | Unique message identifier.                           |
-| `resource` | The resource being acted on (e.g. `"session"`, `"topic"`, `"data"`). |
+| `resource` | The resource being acted on (e.g. `"session"`, `"topic"`, `"state"`). |
 | `method`   | The action or event name (e.g. `"join"`, `"publish"`, `"changed"`). |
 | `kind`     | Frame direction: `"request"`, `"response"`, or `"event"`. |
 
@@ -594,7 +594,7 @@ The `kind` field makes frame direction unambiguous:
 Together, `resource` and `method` identify the operation: `resource` names the
 entity, `method` names the action.
 
-Resources: `client`, `session`, `topic`, `message`, `presence`, `data`, `pool`,
+Resources: `client`, `session`, `topic`, `message`, `presence`, `state`, `pool`,
 `rtc`, `heartbeat`, `clock`, `ack`. The optional media plane
 ([18](#18-media-plane)) adds one more, `media`, on servers that advertise media
 support.
@@ -825,7 +825,7 @@ non-lockdown declared Projects, `create: true` works as described.
       "color": "red"
     },
     "snapshot": {
-      "data": "manifest"
+      "state": "manifest"
     }
   }
 }
@@ -838,7 +838,7 @@ non-lockdown declared Projects, `create: true` works as described.
 | `name`     | This client's display name within the session (not the session name). |
 | `role`     | This client's role within the session.                              |
 | `meta`     | Opaque per-client metadata for the session.                         |
-| `snapshot` | Opt-in join-time state snapshot ([6.5](#65-join-snapshot)). Controls whether the response carries a shared-data snapshot. Peer presence is always included. Default: no data snapshot. |
+| `snapshot` | Opt-in join-time state snapshot ([6.5](#65-join-snapshot)). Controls whether the response carries a shared-state snapshot. Peer presence is always included. Default: no state snapshot. |
 
 The session's own name is `header.session`; `payload.name` is the joining
 client's name. `instance` combines with `header.session` and the connection
@@ -875,7 +875,7 @@ Response:
       }
     ],
     "snapshot": {
-      "data": [
+      "state": [
         { "key": "score", "version": 3 },
         { "key": "scene", "version": 1 }
       ]
@@ -959,29 +959,29 @@ instead of forcing the client to poll.
 carries that peer's current `presence` when set ([6.2](#62-join-session)). No
 opt-in is required — presence is small and this is the sync-on-join pattern.
 
-**Shared data** is opt-in via the request's `snapshot.data` field, because a
-session's data can be large and many clients do not need all of it:
+**Shared state** is opt-in via the request's `snapshot.state` field, because a
+session's state can be large and many clients do not need all of it:
 
-| `snapshot.data` | Response `snapshot.data`                                          |
-| --------------- | ---------------------------------------------------------------- |
-| `"none"` (default) | Omitted. The join carries no data snapshot.                   |
-| `"manifest"`    | An array of `{ key, version }` for every `session`-scoped key. The client learns which keys exist and their versions, then `data/get`s ([12.3](#123-get)) only the ones it wants. |
-| `"values"`      | An array of `{ key, version, data }` for every `session`-scoped key — the full current state inline, no follow-up gets. |
+| `snapshot.state` | Response `snapshot.state`                                        |
+| ---------------- | --------------------------------------------------------------- |
+| `"none"` (default) | Omitted. The join carries no state snapshot.                  |
+| `"manifest"`    | An array of `{ key, version }` for every `session`-scoped key. The client learns which keys exist and their versions, then `state/get`s ([12.3](#123-get)) only the ones it wants. |
+| `"values"`      | An array of `{ key, version, value }` for every `session`-scoped key — the full current state inline, no follow-up gets. |
 
 Only `session`-scoped values appear in the snapshot. `self`-scoped values are
-private to the client that wrote them ([12.1](#121-save)) and are never included.
+private to the client that wrote them ([12.1](#121-set)) and are never included.
 The manifest/values distinction lets a client trade a round-trip against payload
 size: `"manifest"` bounds the response to key names and versions; `"values"`
 front-loads everything.
 
 A server MAY cap an inline `"values"` snapshot (by count or byte size) and
-downgrade the overflow to manifest entries (`{ key, version }` with no `data`),
+downgrade the overflow to manifest entries (`{ key, version }` with no `value`),
 so a large session cannot produce an unbounded join response. Clients MUST treat
-a missing `data` on a `"values"` request as "fetch this key explicitly."
+a missing `value` on a `"values"` request as "fetch this key explicitly."
 
 **Retained topic values** are *not* part of the join snapshot: a joiner does not
 yet know which topics it cares about. Those are delivered per-topic at subscribe
-time via retained messages ([8.4](#84-retained-messages)). Presence + data
+time via retained messages ([8.4](#84-retained-messages)). Presence + state
 snapshot + retained-on-subscribe together give a late joiner the full current
 state.
 
@@ -989,7 +989,7 @@ state.
 subscriptions but not the *values* behind them. A resuming client that needs the
 current state re-requests it the same way a fresh joiner would: retained values
 arrive as its restored subscriptions are re-established, and it can re-issue a
-snapshot request if it needs the data manifest again.
+snapshot request if it needs the state manifest again.
 
 ---
 
@@ -1796,7 +1796,7 @@ retention, and is **not specified in this revision**. The seam is reserved:
   topics and the join snapshot can land first.
 
 Until then, clients needing scrollback should model it explicitly as
-`session`-scoped shared data ([12](#12-shared-data-operations)) rather than
+`session`-scoped shared state ([12](#12-shared-state-operations)) rather than
 relying on topic history.
 
 ---
@@ -1983,18 +1983,18 @@ delivery for presence.
 
 ---
 
-## 12. Shared Data Operations
+## 12. Shared State Operations
 
-Data operations are server-authoritative and MUST use WebSocket.
+State operations are server-authoritative and MUST use WebSocket.
 
-### 12.1 Save
+### 12.1 Set
 
 ```json
 {
   "header": {
     "id": "msg_060",
-    "resource": "data",
-    "method": "save",
+    "resource": "state",
+    "method": "set",
     "kind": "request",
     "session": "show-abc"
   },
@@ -2002,7 +2002,7 @@ Data operations are server-authoritative and MUST use WebSocket.
     "key": "score",
     "scope": "session",
     "op": "replace",
-    "data": 12
+    "value": 12
   }
 }
 ```
@@ -2013,8 +2013,8 @@ Response:
 {
   "header": {
     "id": "msg_061",
-    "resource": "data",
-    "method": "save",
+    "resource": "state",
+    "method": "set",
     "kind": "response",
     "session": "show-abc",
     "replyTo": "msg_060"
@@ -2023,7 +2023,7 @@ Response:
     "status": "ok",
     "key": "score",
     "scope": "session",
-    "data": 12,
+    "value": 12,
     "version": 3
   }
 }
@@ -2055,21 +2055,21 @@ The default conflict strategy is **last-write-wins**. Clients that need
 stronger guarantees can use **optimistic concurrency** via `expectedVersion`.
 
 The `version` field is a monotonically increasing integer per key, maintained
-by the server. It is returned in save responses, get responses, and
-data changed events.
+by the server. It is returned in set responses, get responses, and
+state changed events.
 
 **Last-write-wins** (default): omit `expectedVersion`. The server accepts
 the write unconditionally.
 
-**Optimistic concurrency**: include `expectedVersion` in the save payload.
+**Optimistic concurrency**: include `expectedVersion` in the set payload.
 The server rejects the write if the key's current version does not match.
 
 ```json
 {
   "header": {
     "id": "msg_060",
-    "resource": "data",
-    "method": "save",
+    "resource": "state",
+    "method": "set",
     "kind": "request",
     "session": "show-abc"
   },
@@ -2077,7 +2077,7 @@ The server rejects the write if the key's current version does not match.
     "key": "score",
     "scope": "session",
     "op": "replace",
-    "data": 12,
+    "value": 12,
     "expectedVersion": 2
   }
 }
@@ -2089,16 +2089,16 @@ If the version does not match, the server responds with a conflict error:
 {
   "header": {
     "id": "err_060",
-    "resource": "data",
-    "method": "save",
+    "resource": "state",
+    "method": "set",
     "kind": "response",
     "replyTo": "msg_060"
   },
   "payload": {
     "status": "error",
     "error": {
-      "code": "data.conflict",
-      "resource": "data",
+      "code": "state.conflict",
+      "resource": "state",
       "message": "Version mismatch.",
       "retry": true
     },
@@ -2106,13 +2106,13 @@ If the version does not match, the server responds with a conflict error:
       "key": "score",
       "expectedVersion": 2,
       "actualVersion": 5,
-      "currentData": 47
+      "currentValue": 47
     }
   }
 }
 ```
 
-The `details.currentData` field returns the current value so the client can
+The `details.currentValue` field returns the current value so the client can
 retry without an extra get round-trip.
 
 For a new key that does not yet exist, use `"expectedVersion": 0`.
@@ -2123,7 +2123,7 @@ For a new key that does not yet exist, use `"expectedVersion": 0`.
 {
   "header": {
     "id": "msg_062",
-    "resource": "data",
+    "resource": "state",
     "method": "get",
     "kind": "request",
     "session": "show-abc"
@@ -2141,7 +2141,7 @@ Response:
 {
   "header": {
     "id": "msg_063",
-    "resource": "data",
+    "resource": "state",
     "method": "get",
     "kind": "response",
     "session": "show-abc",
@@ -2151,7 +2151,7 @@ Response:
     "status": "ok",
     "key": "score",
     "scope": "session",
-    "data": 12,
+    "value": 12,
     "version": 3
   }
 }
@@ -2159,17 +2159,17 @@ Response:
 
 ### 12.4 Per-Key Subscription
 
-By default, `data/changed` events (§12.5) fan out every `session`-scoped
+By default, `state/changed` events (§12.5) fan out every `session`-scoped
 mutation to every client in the session. A client that cares about only a few
 keys can narrow this to a per-key (or per-prefix) subscription.
 
-`data/subscribe` request:
+`state/subscribe` request:
 
 ```json
 {
   "header": {
     "id": "msg_064",
-    "resource": "data",
+    "resource": "state",
     "method": "subscribe",
     "kind": "request",
     "session": "show-abc"
@@ -2188,7 +2188,7 @@ Response:
 {
   "header": {
     "id": "msg_065",
-    "resource": "data",
+    "resource": "state",
     "method": "subscribe",
     "kind": "response",
     "session": "show-abc",
@@ -2201,17 +2201,17 @@ Response:
 ```
 
 At least one of `keys` or `prefixes` MUST be present. A request naming neither is
-rejected with `data.invalid_subscription`. Repeated subscribes are additive: the
+rejected with `state.invalid_subscription`. Repeated subscribes are additive: the
 connection's subscription set is the union of all keys and prefixes it has
 registered.
 
-`data/unsubscribe` removes specific keys and/or prefixes:
+`state/unsubscribe` removes specific keys and/or prefixes:
 
 ```json
 {
   "header": {
     "id": "msg_066",
-    "resource": "data",
+    "resource": "state",
     "method": "unsubscribe",
     "kind": "request",
     "session": "show-abc"
@@ -2223,15 +2223,15 @@ registered.
 }
 ```
 
-Omitting both `keys` and `prefixes` clears **all** data subscriptions for the
+Omitting both `keys` and `prefixes` clears **all** state subscriptions for the
 connection. Unsubscribe is idempotent — removing a key or prefix that was never
 subscribed is a no-op that still responds `{ "status": "ok" }`.
 
 **Semantics:**
 
-- **Opt-in filtering.** A client with **no** data subscriptions receives every
-  `session`-scoped `data/changed` event (the default firehose). Once it registers
-  at least one subscription, it receives `data/changed` **only** for keys that
+- **Opt-in filtering.** A client with **no** state subscriptions receives every
+  `session`-scoped `state/changed` event (the default firehose). Once it registers
+  at least one subscription, it receives `state/changed` **only** for keys that
   exactly match a subscribed key **or** start with a subscribed prefix.
 - **Prefix matching** is a literal string prefix: prefix `p` matches key `k` when
   `k` starts with `p`. The protocol imposes no delimiter convention.
@@ -2244,14 +2244,14 @@ subscribed is a no-op that still responds `{ "status": "ok" }`.
   expired resume (`resumed: false`) it must first re-join the session, then
   re-subscribe.
 
-### 12.5 Data Change Event
+### 12.5 State Change Event
 
 Delivered to session clients when a `session`-scoped value changes, **including
-the client that made the change** (it receives its own `data/changed`, subject to
-its subscription filter). `self`-scoped writes never emit a `data/changed` event
+the client that made the change** (it receives its own `state/changed`, subject to
+its subscription filter). `self`-scoped writes never emit a `state/changed` event
 to anyone.
 
-A client with no data subscriptions receives every change; a client with an active
+A client with no state subscriptions receives every change; a client with an active
 subscription (§12.4) receives only changes whose key matches one of its subscribed
 keys or prefixes. This filter is **enforced by the server**; clients MAY filter
 again locally but are not required to for correctness:
@@ -2260,7 +2260,7 @@ again locally but are not required to for correctness:
 {
   "header": {
     "id": "evt_060",
-    "resource": "data",
+    "resource": "state",
     "method": "changed",
     "kind": "event",
     "session": "show-abc"
@@ -2269,7 +2269,7 @@ again locally but are not required to for correctness:
     "key": "score",
     "scope": "session",
     "op": "replace",
-    "data": 12,
+    "value": 12,
     "version": 3,
     "updatedBy": "client_a7f3"
   }
@@ -2545,7 +2545,7 @@ Recommended default routing:
 
 | Message                                            | Default transport                    |
 | -------------------------------------------------- | ------------------------------------ |
-| `data/*`                                           | WebSocket only                       |
+| `state/*`                                          | WebSocket only                       |
 | `session/*`                                        | WebSocket only                       |
 | `pool/*`                                           | WebSocket only                       |
 | `presence/*`                                       | WebSocket                            |
@@ -3032,7 +3032,7 @@ The `error.resource` field identifies which resource produced the error. The
 `error.retry` field hints whether the client should retry the request.
 
 Error responses may include an additional `details` field in `payload` with
-operation-specific context (e.g. `currentData` for conflict errors).
+operation-specific context (e.g. `currentValue` for conflict errors).
 
 ### 20.2 Error Codes
 
@@ -3050,9 +3050,9 @@ operation-specific context (e.g. `currentData` for conflict errors).
 | `topic.not_subscribed`         | `topic`   | false | Client not subscribed to topic.           |
 | `transport.unavailable`        | `rtc`     | true  | Requested transport not available.        |
 | `rtc.failed`                   | `rtc`     | true  | RTC connection failed.                    |
-| `data.invalid_op`              | `data`    | false | Invalid data operation.                   |
-| `data.conflict`                | `data`    | true  | Version mismatch (optimistic concurrency).|
-| `data.invalid_subscription`    | `data`    | false | Subscribe request names neither keys nor prefixes, or an invalid key/prefix. |
+| `state.invalid_op`             | `state`   | false | Invalid state operation.                  |
+| `state.conflict`               | `state`   | true  | Version mismatch (optimistic concurrency).|
+| `state.invalid_subscription`   | `state`   | false | Subscribe request names neither keys nor prefixes, or an invalid key/prefix. |
 | `pool.not_found`               | `pool`    | false | Pool does not exist.                      |
 | `pool.not_member`              | `pool`    | false | Client is not in this pool.               |
 | `pool.target_not_found`        | `pool`    | false | Claim target is not in the pool.          |
@@ -3259,7 +3259,7 @@ starfish.events$({ from: "client_a7f3" })
 | `topic`     | `peers`         | Subscription map updated.            |
 | `message`   | `message`       | Direct message received.             |
 | `presence`  | `updated`       | Client presence changed.             |
-| `data`      | `changed`       | Shared data value changed.           |
+| `state`     | `changed`       | Shared state value changed.          |
 | `pool`      | `enter`         | This client entered a pool (response). |
 | `pool`      | `member-joined` | Member entered the pool.             |
 | `pool`      | `member-left`   | Member left the pool.                |
@@ -3339,9 +3339,9 @@ await starfish.pool.enter("lobby", { mode: "delegated", role: "matchmaker" })
 starfish.pool.assign("lobby", [["client_a7f3", "client_b912"]])
 
 // Session — join snapshot (§6.5)
-const s = await starfish.join("show-abc", { snapshot: { data: "values" } })
+const s = await starfish.join("show-abc", { snapshot: { state: "values" } })
 s.clients                    // peers, each with current .presence (§6.5)
-s.snapshot.data              // [{ key, version, data }] session-scoped values
+s.snapshot.state             // [{ key, version, value }] session-scoped values
 
 // Topics
 starfish.subscribe("lights", msg => { /* msg.retained === true on catch-up */ })
@@ -3361,9 +3361,9 @@ starfish.messagesFrom$("client_b912") // messages from a specific peer
 starfish.broadcast({ cue: "start" }, { includeSelf: false })
 starfish.broadcast({ cue: "start" }, { execAt: t })  // scheduled cue (§22.3)
 
-// Shared data
-await starfish.save({ key: "score", data: 12, op: "replace", scope: "session" })
-const score = await starfish.get({ key: "score", scope: "session" })
+// Shared state
+await starfish.state.set({ key: "score", value: 12, op: "replace", scope: "session" })
+const score = await starfish.state.get({ key: "score", scope: "session" })
 
 // Media (mesh now, SFU-ready -- see §18)
 const pub = await starfish.media.share(cameraStream)                 // session (default)
@@ -3411,8 +3411,8 @@ Servers MUST enforce the following:
    overwrites `from` with the authenticated `clientId`.
 4. RTC receivers MUST validate `from`, `session`, and `topic` fields against
    known state. Drop invalid messages silently.
-5. Data operations are server-authoritative. Clients cannot bypass the server
-   for data mutations.
+5. State operations are server-authoritative. Clients cannot bypass the server
+   for state mutations.
 6. WebRTC signaling is only allowed between clients in the same session.
    **Media-plane carve-out:** a signaling target MAY also be an SFU/media-node
    endpoint advertised in `welcome.media` (§18.5) for the client's session. The
@@ -3431,7 +3431,7 @@ Servers MUST enforce the following:
    `pool/assign`. The server MUST reject `pool/assign` from non-matchmaker
    clients. The server MUST reject `pool/claim` from any client in an auto
    or delegated pool.
-10. Every session, pool, topic, and data-store lookup MUST be resolved within
+10. Every session, pool, topic, and state-store lookup MUST be resolved within
     the connection's effective Project ([3.5](#35-projects)). A client MUST
     NOT be able to observe, join, or address a session or pool in another
     Project. The Project is fixed at the handshake and MUST NOT be derived
@@ -3624,7 +3624,7 @@ Recommended defaults:
 | RTC control channel  | 64 KB      |
 | RTC stream channel   | 16 KB      |
 | Presence payload     | 8 KB       |
-| Data value           | 256 KB     |
+| State value          | 256 KB     |
 | Topic name length    | 128 chars  |
 | Pool name length     | 128 chars  |
 | Project id length    | 128 chars  |
@@ -3724,10 +3724,35 @@ minor revision for late-join / reconnect state recovery. They add the optional
 (§4.6, §8.4), the optional `session/join` `snapshot` request field and its
 `snapshot`/`clients[].presence` response fields (§6.2, §6.5), and the optional
 `welcome.topics` capability block (§3.1). All default such that a client that
-omits them sees exactly the prior behavior — no retained cache, no data snapshot,
+omits them sees exactly the prior behavior — no retained cache, no state snapshot,
 the same `clients` list — so the change is fully backwards compatible and does
 **not** increment `v`. Bounded per-topic **message history** (§8.5) is reserved
 as an optional, not-yet-specified capability seam (`welcome.topics.history`).
+
+**v0.2 — `data` → `state` rename (breaking, no `v` bump).** The durable store's
+resource was renamed from `data` to `state` so it reads as the sibling of
+`presence` on the ephemeral-vs-durable axis, and its write verb was aligned to
+`set` to match `presence/set`. This is a **breaking** wire change with no
+transitional aliasing — a hard cut, appropriate because no implementation is
+released yet. The renames:
+
+| Old | New |
+| --- | --- |
+| resource `data` | resource `state` |
+| `data/save` | `state/set` |
+| `data/get` | `state/get` |
+| `data/subscribe` / `data/unsubscribe` | `state/subscribe` / `state/unsubscribe` |
+| `data/changed` (event) | `state/changed` (event) |
+| error codes `data.invalid_op` / `data.conflict` / `data.invalid_subscription` | `state.invalid_op` / `state.conflict` / `state.invalid_subscription` |
+| payload value field `data` | `value` |
+| conflict detail `currentData` | `currentValue` |
+| join `snapshot.data` selector and `{ key, version, data }` entries | `snapshot.state` and `{ key, version, value }` |
+
+The semantic separation between `presence` (ephemeral, live, per-client,
+full-replace) and `state` (durable, keyed, versioned, partial-update) is
+**unchanged** — this is a naming/namespace change only, not a merge. Because
+nothing negotiates on a `data`-vs-`state` capability, the wire version `v`
+stays `1`; a client and server simply must agree on the same vocabulary.
 
 ---
 
@@ -3737,7 +3762,7 @@ as an optional, not-yet-specified capability seam (`welcome.topics.history`).
    regardless of whether it travels over WebSocket or WebRTC.
 
 2. **WebSocket provides correctness.** Session state, subscriptions, pool
-   matching, data operations, and signaling are always routed through the
+   matching, state operations, and signaling are always routed through the
    reliable control plane.
 
 3. **WebRTC provides speed.** Low-latency, high-frequency data can bypass the

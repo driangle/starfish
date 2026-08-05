@@ -55,12 +55,12 @@ real time.
 
 **SDK features:** `SetPresence`, `OnPresence`, `PresenceAll`, `Presence`
 
-### Shared Data (`go run ./shareddata`)
+### Shared State (`go run ./sharedstate`)
 
 Collaborative state using replace, merge, and counter operations with version
 tracking, plus optimistic concurrency via expected-version checks.
 
-**SDK features:** `Save`, `Get`, `OnDataChanged`, `SaveOptions.ExpectedVersion`,
+**SDK features:** `Set`, `Get`, `OnStateChanged`, `SetOptions.ExpectedVersion`,
 `OpReplace` / `OpMerge` / `OpCounterAdd`
 
 ### Clock Sync (`go run ./clocksync`)

@@ -37,10 +37,10 @@ class Handler:
 
     def _register_handlers(self) -> None:
         from .handler_connection import handle_client_hello
-        from .handler_data import handle_data_get, handle_data_save
-        from .handler_data_subscription import (
-            handle_data_subscribe,
-            handle_data_unsubscribe,
+        from .handler_state import handle_state_get, handle_state_set
+        from .handler_state_subscription import (
+            handle_state_subscribe,
+            handle_state_unsubscribe,
         )
         from .handler_messaging import handle_client_send, handle_session_broadcast
         from .handler_pool import handle_pool_enter, handle_pool_leave
@@ -103,17 +103,17 @@ class Handler:
         self._handlers["presence/set"] = self._require_auth(
             self._require_session(lambda c, f: handle_presence_set(hub, c, f))
         )
-        self._handlers["data/save"] = self._require_auth(
-            self._require_session(lambda c, f: handle_data_save(hub, c, f))
+        self._handlers["state/set"] = self._require_auth(
+            self._require_session(lambda c, f: handle_state_set(hub, c, f))
         )
-        self._handlers["data/get"] = self._require_auth(
-            self._require_session(lambda c, f: handle_data_get(hub, c, f))
+        self._handlers["state/get"] = self._require_auth(
+            self._require_session(lambda c, f: handle_state_get(hub, c, f))
         )
-        self._handlers["data/subscribe"] = self._require_auth(
-            self._require_session(lambda c, f: handle_data_subscribe(hub, c, f))
+        self._handlers["state/subscribe"] = self._require_auth(
+            self._require_session(lambda c, f: handle_state_subscribe(hub, c, f))
         )
-        self._handlers["data/unsubscribe"] = self._require_auth(
-            self._require_session(lambda c, f: handle_data_unsubscribe(hub, c, f))
+        self._handlers["state/unsubscribe"] = self._require_auth(
+            self._require_session(lambda c, f: handle_state_unsubscribe(hub, c, f))
         )
         self._handlers["rtc/connect"] = self._require_auth(
             self._require_session(lambda c, f: handle_rtc_connect(hub, c, f))

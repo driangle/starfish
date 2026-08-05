@@ -1,27 +1,47 @@
 import { vi } from "vitest";
 import { StarfishThree } from "../starfish-three.js";
 import { Observable, EventStream } from "@driangle/starfish-client";
-import type { StarfishFrame, DataResult, PoolMatchedEvent } from "@driangle/starfish-client";
+import type { StarfishFrame, StateResult, PoolMatchedEvent } from "@driangle/starfish-client";
 
 export function createMockClient() {
   const connection$ = new Observable<string>("disconnected");
   const presence$ = new Observable<Map<string, any>>(new Map());
-  const changed$ = new EventStream<DataResult>();
+  const changed$ = new EventStream<StateResult>();
   const clients$ = new Observable<any[]>([]);
   const peers$ = new Observable<any[]>([]);
   const presence = { set: vi.fn(), clear: vi.fn() } as any;
 
   const topicStreams = new Map<string, EventStream<StarfishFrame>>();
-  const keyStreams = new Map<string, EventStream<DataResult>>();
+  const keyStreams = new Map<string, EventStream<StateResult>>();
   const poolMatched$ = new EventStream<PoolMatchedEvent>();
+
+  const state = {
+    changed$,
+    set: vi.fn(async () => ({
+      key: "",
+      scope: "session",
+      value: null,
+      version: 1,
+    })),
+    get: vi.fn(async () => ({
+      key: "",
+      scope: "session",
+      value: undefined,
+      version: 0,
+    })),
+    key$: vi.fn((key: string) => {
+      if (!keyStreams.has(key)) keyStreams.set(key, new EventStream());
+      return keyStreams.get(key)!;
+    }),
+  };
 
   return {
     connection$,
     presence$,
-    changed$,
     clients$,
     peers$,
     presence,
+    state,
     clientId: "test-client-id",
     connect: vi.fn(async () => {
       connection$.set("connected");
@@ -41,22 +61,6 @@ export function createMockClient() {
     }),
     send: vi.fn(),
     broadcast: vi.fn(),
-    save: vi.fn(async () => ({
-      key: "",
-      scope: "session",
-      data: null,
-      version: 1,
-    })),
-    get: vi.fn(async () => ({
-      key: "",
-      scope: "session",
-      data: undefined,
-      version: 0,
-    })),
-    key$: vi.fn((key: string) => {
-      if (!keyStreams.has(key)) keyStreams.set(key, new EventStream());
-      return keyStreams.get(key)!;
-    }),
     on: vi.fn(() => () => {}),
     pool: {
       enter: vi.fn(async () => ({})),
@@ -88,7 +92,7 @@ export function createStarfishThree(mockClient: MockClient) {
     }),
   );
   // Shared-data change tracking and pool subscriptions are owned by the
-  // SharedData / PoolManager collaborators, which read the client lazily and
+  // SharedState / PoolManager collaborators, which read the client lazily and
   // subscribe in `start()` / `joinPool()`.
   return sf;
 }

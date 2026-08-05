@@ -1,0 +1,54 @@
+{
+  "description": "Optimistic-concurrency failure. `details` sits at PAYLOAD level (sibling of `error`), carrying key/expectedVersion/actualVersion/currentValue (guards 76524: wrong code or misplaced details fail).",
+  "spec": "§12.2, §20.1",
+  "decoded": {
+    "header": {
+      "id": "err_060",
+      "resource": "state",
+      "method": "set",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_060"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "state.conflict",
+        "resource": "state",
+        "message": "Version mismatch.",
+        "retry": true
+      },
+      "details": {
+        "key": "score",
+        "expectedVersion": 2,
+        "actualVersion": 5,
+        "currentValue": 47
+      }
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "err_060",
+      "resource": "state",
+      "method": "set",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_060"
+    },
+    "payload": {
+      "status": "error",
+      "error": {
+        "code": "state.conflict",
+        "resource": "state",
+        "message": "Version mismatch.",
+        "retry": true
+      },
+      "details": {
+        "key": "score",
+        "expectedVersion": 2,
+        "actualVersion": 5,
+        "currentValue": 47
+      }
+    }
+  }
+}

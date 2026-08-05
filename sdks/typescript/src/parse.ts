@@ -3,7 +3,7 @@ import { StarfishError, type StarfishFrame } from "./types.js";
 /**
  * Typed extractors for untrusted server response payloads. The server contract
  * is not enforced by the type system, so casting `response.payload!.x as T`
- * yields silently-wrong `DataResult`s (or a raw `TypeError` from the `!`) when a
+ * yields silently-wrong `StateResult`s (or a raw `TypeError` from the `!`) when a
  * frame is malformed. These helpers validate the shape and surface a typed
  * `MALFORMED_RESPONSE` `StarfishError` instead.
  */

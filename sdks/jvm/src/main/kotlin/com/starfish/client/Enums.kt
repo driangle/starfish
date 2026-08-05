@@ -59,9 +59,9 @@ enum class Priority {
     CRITICAL,
 }
 
-/** Shared-data mutation operations (§12.1). Raw values carry dots on the wire. */
+/** Shared-state mutation operations (§12.1). Raw values carry dots on the wire. */
 @Serializable
-enum class DataOp {
+enum class StateOp {
     @SerialName("replace")
     REPLACE,
 
@@ -87,9 +87,9 @@ enum class DataOp {
     DELETE,
 }
 
-/** Scope of a shared-data key: private to this client, or shared in the session. */
+/** Scope of a shared-state key: private to this client, or shared in the session. */
 @Serializable
-enum class DataScope {
+enum class StateScope {
     @SerialName("self")
     SELF,
 

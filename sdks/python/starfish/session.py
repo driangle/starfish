@@ -8,19 +8,19 @@ from .emitter import Observable
 from .id import next_id
 from .types import StarfishFrame, StarfishHeader
 
-# Shared-data snapshot mode requested on join (§6.5). "none" (default) omits the
-# data snapshot; "manifest" returns {key, version} per session-scoped key;
+# Shared-state snapshot mode requested on join (§6.5). "none" (default) omits the
+# state snapshot; "manifest" returns {key, version} per session-scoped key;
 # "values" returns the full current state inline.
-SnapshotDataMode = Literal["none", "manifest", "values"]
+SnapshotStateMode = Literal["none", "manifest", "values"]
 
 
 @dataclass
 class SnapshotOptions:
     """Requests an opt-in join-time state snapshot (§6.5)."""
 
-    # Selects the shared-data snapshot mode. Peer presence is always returned on
+    # Selects the shared-state snapshot mode. Peer presence is always returned on
     # the client list regardless.
-    data: SnapshotDataMode = "none"
+    state: SnapshotStateMode = "none"
 
 
 @dataclass
@@ -32,14 +32,14 @@ class JoinSnapshotEntry:
     # The current value. Present only for a "values" snapshot; None for a
     # manifest entry, or for a "values" entry the server capped down to a
     # manifest entry (§6.5), which the client must fetch explicitly via get().
-    data: Any = None
+    value: Any = None
 
 
 @dataclass
 class JoinSnapshot:
-    """The join response's shared-data snapshot, present only when requested (§6.5)."""
+    """The join response's shared-state snapshot, present only when requested (§6.5)."""
 
-    data: list[JoinSnapshotEntry] = field(default_factory=list)
+    state: list[JoinSnapshotEntry] = field(default_factory=list)
 
 
 def _client_info_from_dict(c: dict[str, Any]) -> ClientInfo:
@@ -55,7 +55,7 @@ def _client_info_from_dict(c: dict[str, Any]) -> ClientInfo:
 
 
 def parse_join_snapshot(payload: dict[str, Any] | None) -> JoinSnapshot | None:
-    """Extract the typed shared-data snapshot from a join response payload (§6.5).
+    """Extract the typed shared-state snapshot from a join response payload (§6.5).
 
     Returns ``None`` when the response carries no snapshot.
     """
@@ -63,11 +63,11 @@ def parse_join_snapshot(payload: dict[str, Any] | None) -> JoinSnapshot | None:
     if not isinstance(snap, dict):
         return None
     entries = [
-        JoinSnapshotEntry(key=e["key"], version=e["version"], data=e.get("data"))
-        for e in snap.get("data", [])
+        JoinSnapshotEntry(key=e["key"], version=e["version"], value=e.get("value"))
+        for e in snap.get("state", [])
         if isinstance(e, dict)
     ]
-    return JoinSnapshot(data=entries)
+    return JoinSnapshot(state=entries)
 
 
 @dataclass
@@ -82,7 +82,7 @@ class JoinOptions:
     # session name be reused for distinct rooms over time. None means the
     # "default" instance.
     instance: str | None = None
-    # Opt-in join-time state snapshot (§6.5). None omits it (no data snapshot);
+    # Opt-in join-time state snapshot (§6.5). None omits it (no state snapshot);
     # peer presence comes back on the client list either way.
     snapshot: SnapshotOptions | None = None
 
@@ -132,9 +132,9 @@ class Session:
         if opts.instance is not None:
             payload["instance"] = opts.instance
         # Send snapshot only when the caller opts in; an omitted snapshot means
-        # no data snapshot (§6.5, server default "none").
+        # no state snapshot (§6.5, server default "none").
         if opts.snapshot is not None:
-            payload["snapshot"] = {"data": opts.snapshot.data or "none"}
+            payload["snapshot"] = {"state": opts.snapshot.state or "none"}
         frame = StarfishFrame(
             header=StarfishHeader(
                 id=next_id("join"),

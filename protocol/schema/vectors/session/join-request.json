@@ -15,7 +15,7 @@
       "role": "performer",
       "meta": {},
       "snapshot": {
-        "data": "manifest"
+        "state": "manifest"
       }
     }
   },
@@ -33,7 +33,7 @@
       "role": "performer",
       "meta": {},
       "snapshot": {
-        "data": "manifest"
+        "state": "manifest"
       }
     }
   }

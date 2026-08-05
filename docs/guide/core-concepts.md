@@ -2,7 +2,7 @@
 
 ## Sessions
 
-A **session** is a named room that groups clients together. All communication — topics, presence, data, and direct messaging — happens within a session. A client must join a session before using any of these features.
+A **session** is a named room that groups clients together. All communication — topics, presence, state, and direct messaging — happens within a session. A client must join a session before using any of these features.
 
 ::: code-group
 
@@ -277,95 +277,95 @@ Task {
 
 Presence data is limited to 8 KB per client.
 
-## Data Operations
+## Shared State
 
-**Shared data** provides persistent key-value storage within a session. Unlike presence, data persists for the lifetime of the session and supports structured operations for conflict-free updates.
+**Shared state** provides persistent key-value storage within a session. Unlike presence, state persists for the lifetime of the session and supports structured operations for conflict-free updates.
 
 ::: code-group
 
 ```ts [TypeScript]
-// Save data
-await client.save({
+// Set state
+await client.state.set({
   key: "score",
   scope: "session",
   op: "replace",
-  data: { points: 42 },
+  value: { points: 42 },
 });
 
-// Read data
-const result = await client.get({ key: "score", scope: "session" });
-console.log(result.data, result.version);
+// Read state
+const result = await client.state.get({ key: "score", scope: "session" });
+console.log(result.value, result.version);
 
 // Listen for changes to a specific key
-client.key$("score").subscribe((result) => {
-  console.log("Score updated:", result.data);
+client.state.key$("score").subscribe((result) => {
+  console.log("Score updated:", result.value);
 });
 
-// Listen for all data changes
-client.changed$.subscribe((result) => {
-  console.log(result.key, result.data);
+// Listen for all state changes
+client.state.changed$.subscribe((result) => {
+  console.log(result.key, result.value);
 });
 ```
 
 ```python [Python]
-from starfish import SaveOptions
+from starfish import SetOptions
 
-# Save data
-await client.data.save(SaveOptions(
+# Set state
+await client.state.set(SetOptions(
     key="score",
     scope="session",
     op="replace",
-    data={"points": 42},
+    value={"points": 42},
 ))
 
-# Read data
-result = await client.get("score", scope="session")
-print(result.data, result.version)
+# Read state
+result = await client.state.get("score", scope="session")
+print(result.value, result.version)
 
 # Listen for changes to a specific key
-client.data_key_stream("score").subscribe(
-    lambda result: print("Score updated:", result.data)
+client.state.key_stream("score").subscribe(
+    lambda result: print("Score updated:", result.value)
 )
 
-# Listen for all data changes
-client.data_changed.subscribe(
-    lambda result: print(result.key, result.data)
+# Listen for all state changes
+client.state.changed.subscribe(
+    lambda result: print(result.key, result.value)
 )
 ```
 
 ```swift [Swift]
-// Save data
-let result = try await client.data.save(SaveOptions(
+// Set state
+let result = try await client.state.set(SetOptions(
     key: "score",
     scope: .session,
     op: .replace,
-    data: ["points": 42]
+    value: ["points": 42]
 ))
 
-// Read data
-let current = try await client.data.get(key: "score", scope: .session)
-print(current.data, current.version)
+// Read state
+let current = try await client.state.get(key: "score", scope: .session)
+print(current.value, current.version)
 
 // Listen for changes to a specific key
 Task {
-    for await result in client.data.changes(forKey: "score") {
-        print("Score updated:", result.data)
+    for await result in client.state.changes(forKey: "score") {
+        print("Score updated:", result.value)
     }
 }
 
-// Listen for all data changes
+// Listen for all state changes
 Task {
-    for await result in client.data.changes {
-        print(result.key, result.data)
+    for await result in client.state.changes {
+        print(result.key, result.value)
     }
 }
 ```
 
 :::
 
-### Data Operations
+### State Operations
 
-The `op` field determines how the data is applied:
+The `op` field determines how the state is applied:
 
 | Operation | Description |
 |-----------|-------------|
@@ -390,44 +390,44 @@ Use `expectedVersion` to prevent conflicting writes:
 ::: code-group
 
 ```ts [TypeScript]
-const current = await client.get({ key: "score", scope: "session" });
+const current = await client.state.get({ key: "score", scope: "session" });
 
-await client.save({
+await client.state.set({
   key: "score",
   scope: "session",
   op: "replace",
-  data: { points: current.data.points + 1 },
+  value: { points: current.value.points + 1 },
   expectedVersion: current.version,
 });
 ```
 
 ```python [Python]
-current = await client.get("score", scope="session")
+current = await client.state.get("score", scope="session")
 
-await client.data.save(SaveOptions(
+await client.state.set(SetOptions(
     key="score",
     scope="session",
     op="replace",
-    data={"points": current.data["points"] + 1},
+    value={"points": current.value["points"] + 1},
     expected_version=current.version,
 ))
 ```
 
 ```swift [Swift]
-let current = try await client.data.get(key: "score", scope: .session)
+let current = try await client.state.get(key: "score", scope: .session)
 
-try await client.data.save(SaveOptions(
+try await client.state.set(SetOptions(
     key: "score",
     scope: .session,
     op: .replace,
-    data: ["points": (current.data?.intValue ?? 0) + 1],
+    value: ["points": (current.value?.intValue ?? 0) + 1],
     expectedVersion: current.version
 ))
 ```
 
 :::
 
-If another client has modified the data since you read it, the save will fail, allowing you to re-read and retry.
+If another client has modified the state since you read it, the set will fail, allowing you to re-read and retry.
 
 ## Frames
 
@@ -439,8 +439,8 @@ A **frame** is the fundamental message unit in the Starfish protocol. Every mess
 |-------|------|-------------|
 | `v` | `number` | Protocol version (`2`), optional after handshake |
 | `id` | `string` | Unique frame identifier |
-| `resource` | `string` | Target resource (e.g. `topic`, `session`, `data`) |
-| `method` | `string` | Operation (e.g. `publish`, `join`, `save`) |
+| `resource` | `string` | Target resource (e.g. `topic`, `session`, `state`) |
+| `method` | `string` | Operation (e.g. `publish`, `join`, `set`) |
 | `kind` | `string` | Message role: `"request"`, `"response"`, or `"event"` |
 | `ts` | `number` | Timestamp (optional) |
 | `session` | `string` | Session name (optional) |
@@ -461,9 +461,9 @@ The `kind` field describes the role of each frame:
 
 | Kind | Description | Examples |
 |------|-------------|----------|
-| `request` | A method invocation that expects a response | `join`, `subscribe`, `save`, `get` |
+| `request` | A method invocation that expects a response | `join`, `subscribe`, `set`, `get` |
 | `response` | A reply to a request (matched via `replyTo`) | Join confirmation, get result |
-| `event` | An unsolicited notification — fire-and-forget | `publish`, `presence.set`, `data.changed` |
+| `event` | An unsolicited notification — fire-and-forget | `publish`, `presence.set`, `state.changed` |
 
 ### `header.meta` Extensibility
 

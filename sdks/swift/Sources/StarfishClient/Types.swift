@@ -249,9 +249,9 @@ public enum Priority: String, Sendable, Codable {
     case critical
 }
 
-/// A shared-data mutation operation (spec §8). Set/list/counter variants apply
+/// A shared-state mutation operation (spec §12). Set/list/counter variants apply
 /// a CRDT-style delta rather than replacing the whole value.
-public enum DataOp: String, Sendable, Codable {
+public enum StateOp: String, Sendable, Codable {
     /// Replace the value wholesale.
     case replace
     /// Deep-merge into the existing object.
@@ -270,9 +270,9 @@ public enum DataOp: String, Sendable, Codable {
     case delete
 }
 
-/// The visibility scope of a shared-data key (spec §8): private to this client
+/// The visibility scope of a shared-state key (spec §12): private to this client
 /// or shared across the session.
-public enum DataScope: String, Sendable, Codable {
+public enum StateScope: String, Sendable, Codable {
     /// Visible only to the owning client.
     case `self`
     /// Shared with every client in the session.
@@ -441,10 +441,10 @@ public struct StarfishClientOptions: Sendable {
 
 // MARK: - Session types
 
-/// Shared-data snapshot mode requested on join (§6.5). `.none` (default) omits
-/// the data snapshot; `.manifest` returns `{key, version}` per session-scoped
+/// Shared-state snapshot mode requested on join (§6.5). `.none` (default) omits
+/// the state snapshot; `.manifest` returns `{key, version}` per session-scoped
 /// key; `.values` returns the full current state inline.
-public enum SnapshotDataMode: String, Sendable, Codable {
+public enum SnapshotStateMode: String, Sendable, Codable {
     case none
     case manifest
     case values
@@ -452,12 +452,12 @@ public enum SnapshotDataMode: String, Sendable, Codable {
 
 /// Requests an opt-in join-time state snapshot (§6.5).
 public struct SnapshotOptions: Sendable {
-    /// Selects the shared-data snapshot mode. Peer presence is always returned on
+    /// Selects the shared-state snapshot mode. Peer presence is always returned on
     /// the client list regardless.
-    public var data: SnapshotDataMode
+    public var state: SnapshotStateMode
 
-    public init(data: SnapshotDataMode = .none) {
-        self.data = data
+    public init(state: SnapshotStateMode = .none) {
+        self.state = state
     }
 }
 
@@ -468,21 +468,21 @@ public struct JoinSnapshotEntry: Sendable, Equatable {
     /// The current value. Present only for a `.values` snapshot; `nil` for a
     /// manifest entry, or for a `.values` entry the server capped down to a
     /// manifest entry (§6.5), which the client must fetch explicitly via `get`.
-    public var data: AnyCodable?
+    public var value: AnyCodable?
 
-    public init(key: String, version: Int, data: AnyCodable? = nil) {
+    public init(key: String, version: Int, value: AnyCodable? = nil) {
         self.key = key
         self.version = version
-        self.data = data
+        self.value = value
     }
 }
 
-/// The join response's shared-data snapshot, present only when requested (§6.5).
+/// The join response's shared-state snapshot, present only when requested (§6.5).
 public struct JoinSnapshot: Sendable, Equatable {
-    public var data: [JoinSnapshotEntry]
+    public var state: [JoinSnapshotEntry]
 
-    public init(data: [JoinSnapshotEntry] = []) {
-        self.data = data
+    public init(state: [JoinSnapshotEntry] = []) {
+        self.state = state
     }
 }
 
@@ -498,7 +498,7 @@ public struct JoinOptions: Sendable {
     /// stable session name be reused for distinct rooms over time. `nil` means
     /// the `"default"` instance.
     public var instance: String?
-    /// Opt-in join-time state snapshot (§6.5). `nil` omits it (no data snapshot);
+    /// Opt-in join-time state snapshot (§6.5). `nil` omits it (no state snapshot);
     /// peer presence comes back on the client list either way.
     public var snapshot: SnapshotOptions?
 
@@ -544,29 +544,29 @@ public struct ClientInfo: Sendable, Codable, Identifiable, Equatable {
     }
 }
 
-// MARK: - Data types
+// MARK: - State types
 
-public struct SaveOptions: Sendable {
+public struct SetOptions: Sendable {
     public var key: String
-    public var scope: DataScope
-    public var op: DataOp
-    public var data: AnyCodable?
+    public var scope: StateScope
+    public var op: StateOp
+    public var value: AnyCodable?
     public var expectedVersion: Int?
 
-    public init(key: String, scope: DataScope, op: DataOp, data: AnyCodable? = nil, expectedVersion: Int? = nil) {
+    public init(key: String, scope: StateScope, op: StateOp, value: AnyCodable? = nil, expectedVersion: Int? = nil) {
         self.key = key
         self.scope = scope
         self.op = op
-        self.data = data
+        self.value = value
         self.expectedVersion = expectedVersion
     }
 }
 
-/// Selects the keys and/or prefixes for a per-key data subscription (§12.4).
+/// Selects the keys and/or prefixes for a per-key state subscription (§12.4).
 /// At least one key or prefix must be present when passed to
-/// ``DataModule/subscribe(_:)``; ``DataModule/unsubscribe(_:)`` with an empty
+/// ``StateModule/subscribe(_:)``; ``StateModule/unsubscribe(_:)`` with an empty
 /// value clears all subscriptions.
-public struct DataSubscribeOptions: Sendable {
+public struct StateSubscribeOptions: Sendable {
     public var keys: [String]
     public var prefixes: [String]
 
@@ -576,16 +576,16 @@ public struct DataSubscribeOptions: Sendable {
     }
 }
 
-public struct DataResult: Sendable, Codable {
+public struct StateResult: Sendable, Codable {
     public var key: String
-    public var scope: DataScope
-    public var data: AnyCodable?
+    public var scope: StateScope
+    public var value: AnyCodable?
     public var version: Int
 
-    public init(key: String, scope: DataScope, data: AnyCodable? = nil, version: Int) {
+    public init(key: String, scope: StateScope, value: AnyCodable? = nil, version: Int) {
         self.key = key
         self.scope = scope
-        self.data = data
+        self.value = value
         self.version = version
     }
 }
@@ -871,16 +871,16 @@ extension StarfishFrame {
         payload?[key]?.value
     }
 
-    /// The join-response shared-data snapshot (§6.5), or `nil` when the response
+    /// The join-response shared-state snapshot (§6.5), or `nil` when the response
     /// carries none. Peer presence is surfaced separately on the client list.
     public var joinSnapshot: JoinSnapshot? {
         guard let snap = payloadValue("snapshot") as? [String: Any] else { return nil }
-        let entries = (snap["data"] as? [[String: Any]] ?? []).compactMap { entry -> JoinSnapshotEntry? in
+        let entries = (snap["state"] as? [[String: Any]] ?? []).compactMap { entry -> JoinSnapshotEntry? in
             guard let key = entry["key"] as? String, let version = entry["version"] as? Int else {
                 return nil
             }
-            return JoinSnapshotEntry(key: key, version: version, data: entry["data"].map(AnyCodable.init))
+            return JoinSnapshotEntry(key: key, version: version, value: entry["value"].map(AnyCodable.init))
         }
-        return JoinSnapshot(data: entries)
+        return JoinSnapshot(state: entries)
     }
 }

@@ -11,7 +11,7 @@ import { createClient, wireClientState } from "./create-client.js";
 import { PeerManager } from "./peer-manager.js";
 import { StarfishMedia } from "./media.js";
 import { PresenceThrottle } from "./presence-throttle.js";
-import { SharedData } from "./shared-data.js";
+import { SharedState } from "./shared-state.js";
 import { PoolManager } from "./pool-manager.js";
 import { TopicRouter } from "./topic-router.js";
 
@@ -30,7 +30,7 @@ export class StarfishThree {
   private started = false;
   private subscriptions: Unsubscribe[] = [];
   private readonly presence: PresenceThrottle;
-  private readonly shared: SharedData;
+  private readonly shared: SharedState;
   private readonly pools: PoolManager;
   private readonly topics: TopicRouter;
   private readonly _media: StarfishMedia | null;
@@ -45,7 +45,7 @@ export class StarfishThree {
 
     this.peerManager = new PeerManager(options.peers ?? {});
     this.presence = new PresenceThrottle(throttleMs, (data) => this.client.presence.set(data));
-    this.shared = new SharedData(
+    this.shared = new SharedState(
       () => this.client,
       () => this._connected,
     );
@@ -144,8 +144,8 @@ export class StarfishThree {
   }
 
   /** Replace a session-scoped shared value (whole-value replace, not merge). */
-  async setShared(key: string, data: unknown): Promise<void> {
-    await this.client.save({ key, scope: "session", op: "replace", data });
+  async setShared(key: string, value: unknown): Promise<void> {
+    await this.client.state.set({ key, scope: "session", op: "replace", value });
   }
 
   /** Read a session-scoped shared value (cached; hydrated on first access). */

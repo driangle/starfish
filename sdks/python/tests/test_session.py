@@ -121,10 +121,10 @@ class TestSession:
         )
 
         session = Session(conn)
-        await session.join("show", JoinOptions(snapshot=SnapshotOptions(data="values")))
+        await session.join("show", JoinOptions(snapshot=SnapshotOptions(state="values")))
 
         sent_frame = conn.send_and_wait.call_args[0][0]
-        assert sent_frame.payload["snapshot"] == {"data": "values"}
+        assert sent_frame.payload["snapshot"] == {"state": "values"}
 
     @pytest.mark.asyncio
     async def test_join_omits_snapshot_when_unset(self):
@@ -323,17 +323,17 @@ class TestParseJoinSnapshot:
         snap = parse_join_snapshot(
             {
                 "snapshot": {
-                    "data": [
-                        {"key": "score", "version": 3, "data": {"home": 1}},
+                    "state": [
+                        {"key": "score", "version": 3, "value": {"home": 1}},
                         {"key": "scene", "version": 1},
                     ]
                 }
             }
         )
         assert snap is not None
-        assert len(snap.data) == 2
-        assert snap.data[0].key == "score"
-        assert snap.data[0].version == 3
-        assert snap.data[0].data == {"home": 1}
-        # A manifest-style entry (no data) leaves data None for explicit fetch.
-        assert snap.data[1].data is None
+        assert len(snap.state) == 2
+        assert snap.state[0].key == "score"
+        assert snap.state[0].version == 3
+        assert snap.state[0].value == {"home": 1}
+        # A manifest-style entry (no value) leaves value None for explicit fetch.
+        assert snap.state[1].value is None

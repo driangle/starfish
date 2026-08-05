@@ -19,7 +19,7 @@ type JoinPayload = {
   name?: string;
   role?: string;
   meta?: unknown;
-  snapshot?: { data?: "none" | "manifest" | "values" };
+  snapshot?: { state?: "none" | "manifest" | "values" };
 };
 
 export function requireSession(
@@ -97,7 +97,7 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
     clientId: client.id,
     clients,
   };
-  const snapshot = buildJoinSnapshot(session, payload.snapshot?.data);
+  const snapshot = buildJoinSnapshot(session, payload.snapshot?.state);
   if (snapshot) responsePayload.snapshot = snapshot;
 
   client.sendFrame({

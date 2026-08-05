@@ -178,17 +178,17 @@ final class TypesTests: XCTestCase {
         XCTAssertNil(frame.payloadString("missing"))
     }
 
-    // MARK: - DataOp
+    // MARK: - StateOp
 
-    func testDataOpRawValues() {
-        XCTAssertEqual(DataOp.replace.rawValue, "replace")
-        XCTAssertEqual(DataOp.merge.rawValue, "merge")
-        XCTAssertEqual(DataOp.setAdd.rawValue, "set.add")
-        XCTAssertEqual(DataOp.setRemove.rawValue, "set.remove")
-        XCTAssertEqual(DataOp.listAdd.rawValue, "list.add")
-        XCTAssertEqual(DataOp.listRemove.rawValue, "list.remove")
-        XCTAssertEqual(DataOp.counterAdd.rawValue, "counter.add")
-        XCTAssertEqual(DataOp.delete.rawValue, "delete")
+    func testStateOpRawValues() {
+        XCTAssertEqual(StateOp.replace.rawValue, "replace")
+        XCTAssertEqual(StateOp.merge.rawValue, "merge")
+        XCTAssertEqual(StateOp.setAdd.rawValue, "set.add")
+        XCTAssertEqual(StateOp.setRemove.rawValue, "set.remove")
+        XCTAssertEqual(StateOp.listAdd.rawValue, "list.add")
+        XCTAssertEqual(StateOp.listRemove.rawValue, "list.remove")
+        XCTAssertEqual(StateOp.counterAdd.rawValue, "counter.add")
+        XCTAssertEqual(StateOp.delete.rawValue, "delete")
     }
 
     // MARK: - ClientInfo

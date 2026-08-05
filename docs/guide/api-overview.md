@@ -45,14 +45,14 @@
 | `presence.set(payload)` | `void` | Set your presence data |
 | `presence$` | `Observable<Map<string, any>>` | All clients' presence data |
 
-### Data
+### State
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `save(options)` | `Promise<DataResult>` | Write data with an operation |
-| `get({ key, scope })` | `Promise<DataResult>` | Read data |
-| `changed$` | `EventStream<DataResult>` | All data change events |
-| `key$(key)` | `EventStream<DataResult>` | Changes for a specific key |
+| `state.set(options)` | `Promise<StateResult>` | Write state with an operation |
+| `state.get({ key, scope })` | `Promise<StateResult>` | Read state |
+| `state.changed$` | `EventStream<StateResult>` | All state change events |
+| `state.key$(key)` | `EventStream<StateResult>` | Changes for a specific key |
 
 ### WebRTC
 
@@ -66,7 +66,7 @@
 ### Media
 
 Share and receive live WebRTC `MediaStream`s (camera, mic, screen, canvas) over the
-peer-to-peer mesh, with the same broadcast/direct/topic addressing as data.
+peer-to-peer mesh, with the same broadcast/direct/topic addressing as state.
 **Browser-only** (TypeScript SDK). `client.media` throws if RTC is not enabled. See the
 [Share Realtime Media](../cookbook/realtime-media) recipe and the
 [Realtime Media reference](../reference/media) for the full API.
@@ -131,7 +131,7 @@ The SDKs share the same concepts but adapt to each language's conventions:
 | Unsubscribe | Call returned function | Call returned function | Call returned closure |
 | Errors | `StarfishError` thrown | `StarfishError` raised | `StarfishError` thrown |
 | Topic stream | `topic$(name)` | `topic_stream(name)` | `topics.messages(forTopic:)` |
-| Data key stream | `key$(name)` | `data_key_stream(name)` | `data.changes(forKey:)` |
+| State key stream | `state.key$(name)` | `state.key_stream(name)` | `state.changes(forKey:)` |
 | Presence observable | `presence$` | `presence` | `presence.presenceUpdates` |
 | Connection observable | `connection$` | `connection_state` | `connectionState` |
 
@@ -186,20 +186,20 @@ unsub()
 ::: code-group
 
 ```ts [TypeScript]
-const unsub = client.changed$.subscribe((result) => {
-  console.log("Data changed:", result.key, result.data);
+const unsub = client.state.changed$.subscribe((result) => {
+  console.log("State changed:", result.key, result.value);
 });
 ```
 
 ```python [Python]
-unsub = client.data_changed.subscribe(
-    lambda result: print("Data changed:", result.key, result.data)
+unsub = client.state.changed.subscribe(
+    lambda result: print("State changed:", result.key, result.value)
 )
 ```
 
 ```swift [Swift]
-for await result in client.data.changes {
-    print("Data changed:", result.key, result.data)
+for await result in client.state.changes {
+    print("State changed:", result.key, result.value)
 }
 ```
 
@@ -249,13 +249,13 @@ interface ClientInfo {
 }
 ```
 
-### DataResult
+### StateResult
 
 ```ts
-interface DataResult {
+interface StateResult {
   key: string;
   scope: "self" | "session";
-  data: unknown;
+  value: unknown;
   version: number;
 }
 ```

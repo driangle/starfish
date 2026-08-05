@@ -34,9 +34,9 @@ final class TransportTests: XCTestCase {
 
     // MARK: - Auto mode
 
-    func testAutoDataFrameAlwaysWS() throws {
+    func testAutoStateFrameAlwaysWS() throws {
         let frame = StarfishFrame(
-            header: StarfishHeader(id: "1", resource: "data", method: "save", kind: .request)
+            header: StarfishHeader(id: "1", resource: "state", method: "set", kind: .request)
         )
         let result = try selectTransport(frame: frame, delivery: nil, rtcState: nil)
         XCTAssertEqual(result, .ws)

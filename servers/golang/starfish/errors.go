@@ -16,9 +16,9 @@ const (
 	ErrTopicNotSubscribed     = "topic.not_subscribed"
 	ErrTransportUnavailable   = "transport.unavailable"
 	ErrRTCFailed              = "rtc.failed"
-	ErrDataInvalidOp          = "data.invalid_op"
-	ErrDataConflict           = "data.conflict"
-	ErrDataInvalidSub         = "data.invalid_subscription"
+	ErrStateInvalidOp         = "state.invalid_op"
+	ErrStateConflict          = "state.conflict"
+	ErrStateInvalidSub        = "state.invalid_subscription"
 	ErrPayloadTooLarge        = "payload.too_large"
 	ErrProtocolInvalidFrame   = "protocol.invalid_frame"
 	ErrProtocolUnsupportedVer = "protocol.unsupported_version"
@@ -56,9 +56,9 @@ var errorRegistry = map[string]errorInfo{
 	ErrTopicNotSubscribed:     {"Client not subscribed to topic.", "topic", false},
 	ErrTransportUnavailable:   {"Requested transport not available.", "rtc", true},
 	ErrRTCFailed:              {"RTC connection failed.", "rtc", true},
-	ErrDataInvalidOp:          {"Invalid data operation.", "data", false},
-	ErrDataConflict:           {"Version mismatch.", "data", true},
-	ErrDataInvalidSub:         {"Subscribe request names neither keys nor prefixes, or an invalid key/prefix.", "data", false},
+	ErrStateInvalidOp:         {"Invalid state operation.", "state", false},
+	ErrStateConflict:          {"Version mismatch.", "state", true},
+	ErrStateInvalidSub:        {"Subscribe request names neither keys nor prefixes, or an invalid key/prefix.", "state", false},
 	ErrPayloadTooLarge:        {"Payload exceeds size limit.", "", false},
 	ErrProtocolInvalidFrame:   {"Malformed frame.", "", false},
 	ErrProtocolUnsupportedVer: {"Unsupported protocol version.", "client", false},

@@ -1,0 +1,38 @@
+{
+  "description": "Read response with value and version.",
+  "spec": "§12.3",
+  "decoded": {
+    "header": {
+      "id": "msg_063",
+      "resource": "state",
+      "method": "get",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_062"
+    },
+    "payload": {
+      "status": "ok",
+      "key": "score",
+      "scope": "session",
+      "value": 12,
+      "version": 3
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_063",
+      "resource": "state",
+      "method": "get",
+      "kind": "response",
+      "session": "show-abc",
+      "replyTo": "msg_062"
+    },
+    "payload": {
+      "status": "ok",
+      "key": "score",
+      "scope": "session",
+      "value": 12,
+      "version": 3
+    }
+  }
+}

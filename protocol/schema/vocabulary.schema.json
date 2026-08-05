@@ -20,14 +20,14 @@
       "minLength": 1
     },
     "KnownResource": {
-      "description": "Documented resource names. The eleven from spec §4.3 (client, session, topic, message, presence, data, pool, rtc, heartbeat, clock, ack) plus `media` (spec §18, the media plane). Reference only — not enforced by envelope.schema.json.",
+      "description": "Documented resource names. The eleven from spec §4.3 (client, session, topic, message, presence, state, pool, rtc, heartbeat, clock, ack) plus `media` (spec §18, the media plane). Reference only — not enforced by envelope.schema.json.",
       "enum": [
         "client",
         "session",
         "topic",
         "message",
         "presence",
-        "data",
+        "state",
         "pool",
         "rtc",
         "heartbeat",
@@ -45,7 +45,7 @@
         "topic": { "const": ["subscribe", "unsubscribe", "publish", "message", "register", "peers"] },
         "message": { "const": ["send", "message"] },
         "presence": { "const": ["set", "updated"] },
-        "data": { "const": ["save", "get", "subscribe", "unsubscribe", "changed"] },
+        "state": { "const": ["set", "get", "subscribe", "unsubscribe", "changed"] },
         "pool": { "const": ["enter", "leave", "claim", "accept", "reject", "propose", "assign", "matched", "member-joined", "member-left", "claim-rejected", "proposal"] },
         "rtc": { "const": ["offer", "answer", "ice", "connect", "connected", "disconnected"] },
         "heartbeat": { "const": ["ping", "pong"] },

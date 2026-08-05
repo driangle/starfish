@@ -4,17 +4,17 @@ import {
   subscribeFrame,
   publishFrame,
   presenceFrame,
-  dataSaveFrame,
-  dataGetFrame,
+  stateSetFrame,
+  stateGetFrame,
 } from "./helpers/frames.js";
 import { uniqueSession, SHORT_TIMEOUT } from "./helpers/setup.js";
 import type { StarfishFrame } from "./helpers/types.js";
 
-// A data/get always draws a response, so awaiting it guarantees (by
+// A state/get always draws a response, so awaiting it guarantees (by
 // same-connection ordering) that a prior fire-and-forget frame on this
 // connection was processed server-side before another connection proceeds.
 async function barrier(client: StarfishTestClient, session: string): Promise<void> {
-  const get = dataGetFrame(session, "__barrier__", "session");
+  const get = stateGetFrame(session, "__barrier__", "session");
   await client.send(get);
   await client.waitForReply(get.header.id);
 }
@@ -128,22 +128,22 @@ describe("retained topics and join snapshot", () => {
     const a = await track();
     await a.hello({ name: "a" });
     await a.join(session);
-    const save = dataSaveFrame(session, "score", {
+    const set = stateSetFrame(session, "score", {
       scope: "session",
       op: "replace",
-      data: { home: 1 },
+      value: { home: 1 },
     });
-    await a.send(save);
-    await a.waitForReply(save.header.id);
+    await a.send(set);
+    await a.waitForReply(set.header.id);
 
     const b = await track();
     await b.hello({ name: "b" });
-    const joinResp = await b.join(session, { snapshot: { data: "values" } });
+    const joinResp = await b.join(session, { snapshot: { state: "values" } });
 
     const entries = snapshotEntries(joinResp);
     const score = entries.find((e) => e.key === "score")!;
     expect(score.version).toBe(1);
-    expect(score.data).toEqual({ home: 1 });
+    expect(score.value).toEqual({ home: 1 });
   });
 
   it("returns a manifest snapshot of key/version only", async () => {
@@ -152,21 +152,21 @@ describe("retained topics and join snapshot", () => {
     const a = await track();
     await a.hello({ name: "a" });
     await a.join(session);
-    const save = dataSaveFrame(session, "score", {
+    const set = stateSetFrame(session, "score", {
       scope: "session",
       op: "replace",
-      data: { home: 1 },
+      value: { home: 1 },
     });
-    await a.send(save);
-    await a.waitForReply(save.header.id);
+    await a.send(set);
+    await a.waitForReply(set.header.id);
 
     const b = await track();
     await b.hello({ name: "b" });
-    const joinResp = await b.join(session, { snapshot: { data: "manifest" } });
+    const joinResp = await b.join(session, { snapshot: { state: "manifest" } });
 
     const score = snapshotEntries(joinResp).find((e) => e.key === "score")!;
     expect(score.version).toBe(1);
-    expect(score.data).toBeUndefined();
+    expect(score.value).toBeUndefined();
   });
 
   it("excludes self-scoped values from the snapshot", async () => {
@@ -175,24 +175,24 @@ describe("retained topics and join snapshot", () => {
     const a = await track();
     await a.hello({ name: "a" });
     await a.join(session);
-    const secret = dataSaveFrame(session, "secret", {
+    const secret = stateSetFrame(session, "secret", {
       scope: "self",
       op: "replace",
-      data: { hidden: true },
+      value: { hidden: true },
     });
     await a.send(secret);
     await a.waitForReply(secret.header.id);
-    const shared = dataSaveFrame(session, "shared", {
+    const shared = stateSetFrame(session, "shared", {
       scope: "session",
       op: "replace",
-      data: { open: true },
+      value: { open: true },
     });
     await a.send(shared);
     await a.waitForReply(shared.header.id);
 
     const b = await track();
     await b.hello({ name: "b" });
-    const joinResp = await b.join(session, { snapshot: { data: "values" } });
+    const joinResp = await b.join(session, { snapshot: { state: "values" } });
 
     const keys = snapshotEntries(joinResp).map((e) => e.key);
     expect(keys).toEqual(["shared"]);
@@ -206,10 +206,10 @@ describe("retained topics and join snapshot", () => {
   });
 });
 
-type SnapshotEntry = { key: string; version: number; data?: unknown };
+type SnapshotEntry = { key: string; version: number; value?: unknown };
 
 function snapshotEntries(joinResp: StarfishFrame): SnapshotEntry[] {
-  const snapshot = (joinResp.payload as { snapshot?: { data: SnapshotEntry[] } }).snapshot;
+  const snapshot = (joinResp.payload as { snapshot?: { state: SnapshotEntry[] } }).snapshot;
   expect(snapshot).toBeDefined();
-  return snapshot!.data;
+  return snapshot!.state;
 }

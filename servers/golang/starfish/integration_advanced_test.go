@@ -9,19 +9,19 @@ import (
 	"nhooyr.io/websocket"
 )
 
-func TestDataSaveGet(t *testing.T) {
+func TestStateSetGet(t *testing.T) {
 	env := newTestEnv(t)
 
 	conn := env.connect(t)
-	hello(t, conn, "data-client")
+	hello(t, conn, "state-client")
 	joinSession(t, conn, "s1")
 
-	// Save data
+	// Set state
 	sendFrame(t, conn, &starfish.Frame{
 		Header: starfish.Header{
-			ID:       "save_1",
-			Resource: "data",
-			Method:   "save",
+			ID:       "set_1",
+			Resource: "state",
+			Method:   "set",
 			Kind:     "request",
 			Session:  "s1",
 		},
@@ -29,26 +29,26 @@ func TestDataSaveGet(t *testing.T) {
 			"key":   "score",
 			"scope": "session",
 			"op":    "replace",
-			"data":  42,
+			"value": 42,
 		},
 	})
 
-	saved := readFrame(t, conn)
-	if saved.Header.Resource != "data" || saved.Header.Method != "save" || saved.Header.Kind != "response" {
-		t.Fatalf("expected data/save/response, got %s/%s/%s", saved.Header.Resource, saved.Header.Method, saved.Header.Kind)
+	set := readFrame(t, conn)
+	if set.Header.Resource != "state" || set.Header.Method != "set" || set.Header.Kind != "response" {
+		t.Fatalf("expected state/set/response, got %s/%s/%s", set.Header.Resource, set.Header.Method, set.Header.Kind)
 	}
 
-	// Also read data/changed event (broadcast to all including sender)
+	// Also read state/changed event (broadcast to all including sender)
 	changed := readFrame(t, conn)
-	if changed.Header.Resource != "data" || changed.Header.Method != "changed" || changed.Header.Kind != "event" {
-		t.Fatalf("expected data/changed/event, got %s/%s/%s", changed.Header.Resource, changed.Header.Method, changed.Header.Kind)
+	if changed.Header.Resource != "state" || changed.Header.Method != "changed" || changed.Header.Kind != "event" {
+		t.Fatalf("expected state/changed/event, got %s/%s/%s", changed.Header.Resource, changed.Header.Method, changed.Header.Kind)
 	}
 
-	// Get data
+	// Get state
 	sendFrame(t, conn, &starfish.Frame{
 		Header: starfish.Header{
 			ID:       "get_1",
-			Resource: "data",
+			Resource: "state",
 			Method:   "get",
 			Kind:     "request",
 			Session:  "s1",
@@ -59,34 +59,34 @@ func TestDataSaveGet(t *testing.T) {
 		},
 	})
 
-	value := readFrame(t, conn)
-	if value.Header.Resource != "data" || value.Header.Method != "get" || value.Header.Kind != "response" {
-		t.Fatalf("expected data/get/response, got %s/%s/%s", value.Header.Resource, value.Header.Method, value.Header.Kind)
+	got := readFrame(t, conn)
+	if got.Header.Resource != "state" || got.Header.Method != "get" || got.Header.Kind != "response" {
+		t.Fatalf("expected state/get/response, got %s/%s/%s", got.Header.Resource, got.Header.Method, got.Header.Kind)
 	}
 
-	data, _ := value.Payload["data"].(float64)
-	if data != 42 {
-		t.Fatalf("expected data 42, got %v", data)
+	value, _ := got.Payload["value"].(float64)
+	if value != 42 {
+		t.Fatalf("expected value 42, got %v", value)
 	}
-	version, _ := value.Payload["version"].(float64)
+	version, _ := got.Payload["version"].(float64)
 	if version != 1 {
 		t.Fatalf("expected version 1, got %v", version)
 	}
 }
 
-func TestDataConflict(t *testing.T) {
+func TestStateConflict(t *testing.T) {
 	env := newTestEnv(t)
 
 	conn := env.connect(t)
-	hello(t, conn, "data-client")
+	hello(t, conn, "state-client")
 	joinSession(t, conn, "s1")
 
-	// Save with replace
+	// Set with replace
 	sendFrame(t, conn, &starfish.Frame{
 		Header: starfish.Header{
 			ID:       "s1",
-			Resource: "data",
-			Method:   "save",
+			Resource: "state",
+			Method:   "set",
 			Kind:     "request",
 			Session:  "s1",
 		},
@@ -94,18 +94,18 @@ func TestDataConflict(t *testing.T) {
 			"key":   "score",
 			"scope": "session",
 			"op":    "replace",
-			"data":  10,
+			"value": 10,
 		},
 	})
-	readFrame(t, conn) // data/save response
-	readFrame(t, conn) // data/changed event
+	readFrame(t, conn) // state/set response
+	readFrame(t, conn) // state/changed event
 
-	// Try to save with wrong expectedVersion
+	// Try to set with wrong expectedVersion
 	sendFrame(t, conn, &starfish.Frame{
 		Header: starfish.Header{
 			ID:       "s2",
-			Resource: "data",
-			Method:   "save",
+			Resource: "state",
+			Method:   "set",
 			Kind:     "request",
 			Session:  "s1",
 		},
@@ -113,7 +113,7 @@ func TestDataConflict(t *testing.T) {
 			"key":             "score",
 			"scope":           "session",
 			"op":              "replace",
-			"data":            20,
+			"value":           20,
 			"expectedVersion": 0, // Wrong - actual is 1
 		},
 	})
@@ -128,8 +128,8 @@ func TestDataConflict(t *testing.T) {
 	}
 	errObj, _ := errFrame.Payload["error"].(map[string]any)
 	code, _ := errObj["code"].(string)
-	if code != "data.conflict" {
-		t.Fatalf("expected data.conflict, got %s", code)
+	if code != "state.conflict" {
+		t.Fatalf("expected state.conflict, got %s", code)
 	}
 }
 

@@ -153,7 +153,7 @@ async def test_topic_pubsub(server):
 
 
 @pytest.mark.asyncio
-async def test_data_store(server):
+async def test_state_store(server):
     ws = await connect(server.config.port)
     try:
         await hello(ws)
@@ -163,27 +163,27 @@ async def test_data_store(server):
         }))
         await ws.recv()
 
-        # Save data
+        # Set state
         await ws.send(json.dumps({
-            "header": {"id": "d1", "resource": "data", "method": "save", "kind": "request", "session": "room"},
-            "payload": {"key": "score", "scope": "session", "op": "replace", "data": 100},
+            "header": {"id": "d1", "resource": "state", "method": "set", "kind": "request", "session": "room"},
+            "payload": {"key": "score", "scope": "session", "op": "replace", "value": 100},
         }))
         resp = json.loads(await ws.recv())
         assert resp["payload"]["status"] == "ok"
         assert resp["payload"]["version"] == 1
-        assert resp["payload"]["data"] == 100
+        assert resp["payload"]["value"] == 100
 
-        # data.changed broadcast
+        # state.changed broadcast
         changed = json.loads(await ws.recv())
         assert changed["header"]["method"] == "changed"
 
-        # Get data
+        # Get state
         await ws.send(json.dumps({
-            "header": {"id": "d2", "resource": "data", "method": "get", "kind": "request", "session": "room"},
+            "header": {"id": "d2", "resource": "state", "method": "get", "kind": "request", "session": "room"},
             "payload": {"key": "score", "scope": "session"},
         }))
         resp = json.loads(await ws.recv())
-        assert resp["payload"]["data"] == 100
+        assert resp["payload"]["value"] == 100
         assert resp["payload"]["version"] == 1
     finally:
         await ws.close()

@@ -368,9 +368,9 @@ Task {
 
 :::
 
-## Shared Data
+## Shared State
 
-Use shared data for state that needs to persist within the session and support structured updates.
+Use shared state for values that need to persist within the session and support structured updates.
 
 ### Counter Pattern
 
@@ -378,45 +378,45 @@ Use shared data for state that needs to persist within the session and support s
 
 ```ts [TypeScript]
 // Increment a shared counter
-await client.save({
+await client.state.set({
   key: "likes",
   scope: "session",
   op: "counter.add",
-  data: 1,
+  value: 1,
 });
 
 // Watch counter changes
-client.key$("likes").subscribe((result) => {
-  document.getElementById("likes").textContent = result.data;
+client.state.key$("likes").subscribe((result) => {
+  document.getElementById("likes").textContent = result.value;
 });
 ```
 
 ```python [Python]
-from starfish import SaveOptions
+from starfish import SetOptions
 
-await client.data.save(SaveOptions(
+await client.state.set(SetOptions(
     key="likes",
     scope="session",
     op="counter.add",
-    data=1,
+    value=1,
 ))
 
-client.data_key_stream("likes").subscribe(
-    lambda result: print("Likes:", result.data)
+client.state.key_stream("likes").subscribe(
+    lambda result: print("Likes:", result.value)
 )
 ```
 
 ```swift [Swift]
-try await client.data.save(SaveOptions(
+try await client.state.set(SetOptions(
     key: "likes",
     scope: .session,
     op: .counterAdd,
-    data: 1
+    value: 1
 ))
 
 Task {
-    for await result in client.data.changes(forKey: "likes") {
-        print("Likes:", result.data)
+    for await result in client.state.changes(forKey: "likes") {
+        print("Likes:", result.value)
     }
 }
 ```
@@ -427,19 +427,19 @@ Task {
 
 ```ts
 // Add a tag
-await client.save({
+await client.state.set({
   key: "tags",
   scope: "session",
   op: "set.add",
-  data: ["creative-coding", "music"],
+  value: ["creative-coding", "music"],
 });
 
 // Remove a tag
-await client.save({
+await client.state.set({
   key: "tags",
   scope: "session",
   op: "set.remove",
-  data: ["music"],
+  value: ["music"],
 });
 ```
 
@@ -447,11 +447,11 @@ await client.save({
 
 ```ts
 // Append to a log
-await client.save({
+await client.state.set({
   key: "chat-history",
   scope: "session",
   op: "list.add",
-  data: [{ user: "Alice", text: "Hello!" }],
+  value: [{ user: "Alice", text: "Hello!" }],
 });
 ```
 
@@ -459,11 +459,11 @@ await client.save({
 
 ```ts
 // Partially update an object (shallow merge)
-await client.save({
+await client.state.set({
   key: "settings",
   scope: "session",
   op: "merge",
-  data: { volume: 0.8 },
+  value: { volume: 0.8 },
 });
 ```
 

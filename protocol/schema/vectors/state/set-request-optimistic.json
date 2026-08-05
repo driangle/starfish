@@ -1,0 +1,36 @@
+{
+  "description": "Optimistic-concurrency set with expectedVersion.",
+  "spec": "§12.2",
+  "decoded": {
+    "header": {
+      "id": "msg_061",
+      "resource": "state",
+      "method": "set",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "value": 12,
+      "expectedVersion": 2
+    }
+  },
+  "encoded": {
+    "header": {
+      "id": "msg_061",
+      "resource": "state",
+      "method": "set",
+      "kind": "request",
+      "session": "show-abc"
+    },
+    "payload": {
+      "key": "score",
+      "scope": "session",
+      "op": "replace",
+      "value": 12,
+      "expectedVersion": 2
+    }
+  }
+}

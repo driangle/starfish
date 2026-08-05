@@ -28,9 +28,9 @@ const (
 	// CodePoolPolicyRequired is sent when no policy is named and the Project
 	// declares no default policy (§7.3).
 	CodePoolPolicyRequired ErrorCode = "pool.policy_required"
-	// CodeDataInvalidSubscription is sent when a data.subscribe request names
+	// CodeStateInvalidSubscription is sent when a state.subscribe request names
 	// neither keys nor prefixes, or carries an invalid key/prefix (§12.4).
-	CodeDataInvalidSubscription ErrorCode = "data.invalid_subscription"
+	CodeStateInvalidSubscription ErrorCode = "state.invalid_subscription"
 )
 
 // Error is a structured protocol error returned in response payloads.
@@ -64,10 +64,10 @@ var (
 	ErrProjectLockdown    error = &Error{Code: CodeProjectLockdown}
 	ErrPoolPolicyNotFound error = &Error{Code: CodePoolPolicyNotFound}
 	ErrPoolPolicyRequired error = &Error{Code: CodePoolPolicyRequired}
-	// ErrInvalidSubscription is returned locally when SubscribeData is called with
+	// ErrInvalidSubscription is returned locally when SubscribeState is called with
 	// neither keys nor prefixes (§12.4). It carries the same code the server would
 	// send, so errors.Is matches either the local or the wire error.
-	ErrInvalidSubscription error = &Error{Code: CodeDataInvalidSubscription}
+	ErrInvalidSubscription error = &Error{Code: CodeStateInvalidSubscription}
 )
 
 // RequestError wraps an Error with the frame ID that triggered it.

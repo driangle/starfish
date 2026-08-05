@@ -2,7 +2,7 @@
 
 Kotlin client library for the Starfish realtime protocol. Provides coroutine- and
 `Flow`-based APIs for connection management, sessions, pub/sub topics, direct
-messaging, presence, shared data, clock synchronization, and events over
+messaging, presence, shared state, clock synchronization, and events over
 WebSocket.
 
 Interoperates with Java consumers. Covers the WebSocket data plane; the
@@ -110,22 +110,22 @@ client.presenceSet(buildJsonObject { put("status", "online") })
 client.presenceStream                  // StateFlow<Map<String, JsonObject>>
 ```
 
-### Shared Data
+### Shared State
 
 ```kotlin
-val result = client.save(SaveOptions(
+val result = client.state.set(SetOptions(
     key = "game-state",
-    scope = DataScope.SESSION,
-    op = DataOp.MERGE,
-    data = buildJsonObject { put("score", 100) },
+    scope = StateScope.SESSION,
+    op = StateOp.MERGE,
+    value = buildJsonObject { put("score", 100) },
 ))
-val current = client.get("game-state", DataScope.SESSION)
-client.key("game-state")               // SharedFlow<DataResult>
+val current = client.state.get("game-state", StateScope.SESSION)
+client.state.flow("game-state")        // SharedFlow<StateResult>
 ```
 
 Operations: `REPLACE`, `MERGE`, `SET_ADD`, `SET_REMOVE`, `LIST_ADD`,
 `LIST_REMOVE`, `COUNTER_ADD`, `DELETE`. Pass `expectedVersion` for optimistic
-concurrency; a mismatch throws a `StarfishException` with code `data.conflict`.
+concurrency; a mismatch throws a `StarfishException` with code `state.conflict`.
 
 ### Clock
 

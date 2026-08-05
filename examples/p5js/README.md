@@ -41,8 +41,8 @@ All users draw on the same canvas collaboratively. Press any key to change the b
 **Adapter features demonstrated:**
 - `sf.on(topic, cb)` — subscribing to topic messages
 - `sf.emit(topic, payload)` — publishing stroke data
-- `sf.setShared(key, data)` — setting session-wide shared data
-- `sf.onShared(key, cb)` — reacting to shared data changes
+- `sf.setShared(key, data)` — setting session-wide shared state
+- `sf.onShared(key, cb)` — reacting to shared state changes
 
 ### Collaborative Generative Art (`generative-art/`)
 

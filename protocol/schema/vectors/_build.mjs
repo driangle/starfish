@@ -67,7 +67,7 @@ const vectors = [
     description: "Join an existing/new session with create:true explicitly set.",
     frame: {
       header: { id: "msg_010", resource: "session", method: "join", kind: "request", session: "show-abc" },
-      payload: { create: true, name: "dancer-1", role: "performer", meta: {}, snapshot: { data: "manifest" } },
+      payload: { create: true, name: "dancer-1", role: "performer", meta: {}, snapshot: { state: "manifest" } },
     },
   },
   {
@@ -95,7 +95,7 @@ const vectors = [
           { id: "client_b912", name: "camera", role: "sensor" },
           { id: "client_a7f3", name: "dancer-1", role: "performer" },
         ],
-        snapshot: { data: [{ key: "score", version: 3 }, { key: "scene", version: 1 }] },
+        snapshot: { state: [{ key: "score", version: 3 }, { key: "scene", version: 1 }] },
       },
     },
   },
@@ -308,80 +308,80 @@ const vectors = [
     },
   },
 
-  // ---- shared data ------------------------------------------------------
+  // ---- shared state -----------------------------------------------------
   {
-    dir: "data",
-    name: "save-request",
+    dir: "state",
+    name: "set-request",
     spec: "§12.1",
-    description: "Last-write-wins save (no expectedVersion).",
+    description: "Last-write-wins set (no expectedVersion).",
     frame: {
-      header: { id: "msg_060", resource: "data", method: "save", kind: "request", session: "show-abc" },
-      payload: { key: "score", scope: "session", op: "replace", data: 12 },
+      header: { id: "msg_060", resource: "state", method: "set", kind: "request", session: "show-abc" },
+      payload: { key: "score", scope: "session", op: "replace", value: 12 },
     },
   },
   {
-    dir: "data",
-    name: "save-request-optimistic",
+    dir: "state",
+    name: "set-request-optimistic",
     spec: "§12.2",
-    description: "Optimistic-concurrency save with expectedVersion.",
+    description: "Optimistic-concurrency set with expectedVersion.",
     frame: {
-      header: { id: "msg_061", resource: "data", method: "save", kind: "request", session: "show-abc" },
-      payload: { key: "score", scope: "session", op: "replace", data: 12, expectedVersion: 2 },
+      header: { id: "msg_061", resource: "state", method: "set", kind: "request", session: "show-abc" },
+      payload: { key: "score", scope: "session", op: "replace", value: 12, expectedVersion: 2 },
     },
   },
   {
-    dir: "data",
-    name: "save-response",
+    dir: "state",
+    name: "set-response",
     spec: "§12.1",
-    description: "Save acknowledgement echoing the committed key/version.",
+    description: "Set acknowledgement echoing the committed key/version.",
     frame: {
-      header: { id: "msg_061", resource: "data", method: "save", kind: "response", session: "show-abc", replyTo: "msg_060" },
-      payload: { status: "ok", key: "score", scope: "session", data: 12, version: 3 },
+      header: { id: "msg_061", resource: "state", method: "set", kind: "response", session: "show-abc", replyTo: "msg_060" },
+      payload: { status: "ok", key: "score", scope: "session", value: 12, version: 3 },
     },
   },
   {
-    dir: "data",
+    dir: "state",
     name: "get-request",
     spec: "§12.3",
     description: "Read a single scoped key.",
     frame: {
-      header: { id: "msg_062", resource: "data", method: "get", kind: "request", session: "show-abc" },
+      header: { id: "msg_062", resource: "state", method: "get", kind: "request", session: "show-abc" },
       payload: { key: "score", scope: "session" },
     },
   },
   {
-    dir: "data",
+    dir: "state",
     name: "get-response",
     spec: "§12.3",
     description: "Read response with value and version.",
     frame: {
-      header: { id: "msg_063", resource: "data", method: "get", kind: "response", session: "show-abc", replyTo: "msg_062" },
-      payload: { status: "ok", key: "score", scope: "session", data: 12, version: 3 },
+      header: { id: "msg_063", resource: "state", method: "get", kind: "response", session: "show-abc", replyTo: "msg_062" },
+      payload: { status: "ok", key: "score", scope: "session", value: 12, version: 3 },
     },
   },
   {
-    dir: "data",
+    dir: "state",
     name: "changed-event",
     spec: "§12.5",
     description:
-      "Data-change event. MUST carry `op` and `updatedBy` (guards 76523: SDKs that drop these on decode fail).",
+      "State-change event. MUST carry `op` and `updatedBy` (guards 76523: SDKs that drop these on decode fail).",
     frame: {
-      header: { id: "evt_060", resource: "data", method: "changed", kind: "event", session: "show-abc" },
-      payload: { key: "score", scope: "session", op: "replace", data: 12, version: 3, updatedBy: "client_a7f3" },
+      header: { id: "evt_060", resource: "state", method: "changed", kind: "event", session: "show-abc" },
+      payload: { key: "score", scope: "session", op: "replace", value: 12, version: 3, updatedBy: "client_a7f3" },
     },
   },
   {
-    dir: "data",
+    dir: "state",
     name: "conflict-error-response",
     spec: "§12.2, §20.1",
     description:
-      "Optimistic-concurrency failure. `details` sits at PAYLOAD level (sibling of `error`), carrying key/expectedVersion/actualVersion/currentData (guards 76524: wrong code or misplaced details fail).",
+      "Optimistic-concurrency failure. `details` sits at PAYLOAD level (sibling of `error`), carrying key/expectedVersion/actualVersion/currentValue (guards 76524: wrong code or misplaced details fail).",
     frame: {
-      header: { id: "err_060", resource: "data", method: "save", kind: "response", session: "show-abc", replyTo: "msg_060" },
+      header: { id: "err_060", resource: "state", method: "set", kind: "response", session: "show-abc", replyTo: "msg_060" },
       payload: {
         status: "error",
-        error: { code: "data.conflict", resource: "data", message: "Version mismatch.", retry: true },
-        details: { key: "score", expectedVersion: 2, actualVersion: 5, currentData: 47 },
+        error: { code: "state.conflict", resource: "state", message: "Version mismatch.", retry: true },
+        details: { key: "score", expectedVersion: 2, actualVersion: 5, currentValue: 47 },
       },
     },
   },

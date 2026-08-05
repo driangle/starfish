@@ -2,7 +2,7 @@
 
 p5.js integration for [Starfish](https://github.com/driangle/starfish), built on the [TypeScript client](../../clients/typescript).
 
-Adds realtime presence, topic messaging, shared data, and peer-to-peer communication to p5.js sketches.
+Adds realtime presence, topic messaging, shared state, and peer-to-peer communication to p5.js sketches.
 
 ## Installation
 
@@ -118,7 +118,7 @@ sf.on("stroke", (payload, from) => {
 sf.emit("stroke", { x1: pmouseX, y1: pmouseY, x2: mouseX, y2: mouseY });
 ```
 
-### Shared Data
+### Shared State
 
 Session-scoped key-value storage visible to all peers.
 

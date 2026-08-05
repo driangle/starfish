@@ -61,13 +61,13 @@ The user opens the page and is automatically paired with exactly one other user 
 
 ### Collaborative Scene Editor (`scene-editor/`)
 
-A pre-populated 3D scene where any peer can select objects and edit their properties (color, scale, rotation). Each object's state is stored as a separate shared data key, enabling fine-grained collaborative editing. Peer selections are highlighted with colored outlines.
+A pre-populated 3D scene where any peer can select objects and edit their properties (color, scale, rotation). Each object's state is stored as a separate shared state key, enabling fine-grained collaborative editing. Peer selections are highlighted with colored outlines.
 
 **Controls:** Click = select, C = change color, +/- = scale, R = rotate 45°
 
 **Adapter features demonstrated:**
-- `sf.setShared("obj:<id>", props)` / `sf.onShared()` — per-object property sync via shared data keys
-- `sf.getShared(key)` — reading cached shared data for late-joiner initialization
+- `sf.setShared("obj:<id>", props)` / `sf.onShared()` — per-object property sync via shared state keys
+- `sf.getShared(key)` — reading cached shared state for late-joiner initialization
 - `sf.setPresence({ selectedId })` — broadcasting selection state
 - `sf.eachPeer()` — rendering colored outlines for peer selections
 

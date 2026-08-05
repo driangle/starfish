@@ -39,11 +39,11 @@ Two clients set and update presence data, observing each other's changes in real
 
 **SDK features:** `presence.set()`, `presence$`, `peers$`
 
-### Shared Data (`npm run shared-data`)
+### Shared State (`npm run shared-state`)
 
 Collaborative state using replace, merge, and counter operations with version tracking.
 
-**SDK features:** `save()`, `get()`, `changed$`, `key$()`
+**SDK features:** `state.set()`, `state.get()`, `state.changed$`, `state.key$()`
 
 ### Clock Sync (`npm run clock-sync`)
 
@@ -103,6 +103,6 @@ with a dedicated README. They mirror the [documentation scenarios](../../docs/sc
 | -------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------- |
 | [Constellation](src/scenarios/constellation/README.md)   | `npm run scenario:constellation`  | Presence, broadcast, clock sync                               |
 | [Duet](src/scenarios/duet/README.md)                     | `npm run scenario:duet`           | Pools, WebRTC (WS fallback in Node), unreliable delivery      |
-| [The Long Mural](src/scenarios/the-long-mural/README.md) | `npm run scenario:the-long-mural` | Shared data ops, scopes, optimistic concurrency               |
+| [The Long Mural](src/scenarios/the-long-mural/README.md) | `npm run scenario:the-long-mural` | Shared state ops, scopes, optimistic concurrency              |
 | [Chorus](src/scenarios/chorus/README.md)                 | `npm run scenario:chorus`         | Presence, broadcast, `latest`/`critical` delivery, clock sync |
 | [Wander](src/scenarios/wander/README.md)                 | `npm run scenario:wander`         | Direct messaging, request/reply                               |

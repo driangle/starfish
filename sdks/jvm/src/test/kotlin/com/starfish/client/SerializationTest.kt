@@ -55,9 +55,9 @@ class SerializationTest {
     }
 
     @Test
-    fun `data ops use dotted wire values`() {
-        assertEquals("\"set.add\"", StarfishJson.encodeToString(DataOp.SET_ADD))
-        assertEquals("\"counter.add\"", StarfishJson.encodeToString(DataOp.COUNTER_ADD))
+    fun `state ops use dotted wire values`() {
+        assertEquals("\"set.add\"", StarfishJson.encodeToString(StateOp.SET_ADD))
+        assertEquals("\"counter.add\"", StarfishJson.encodeToString(StateOp.COUNTER_ADD))
     }
 
     @Test

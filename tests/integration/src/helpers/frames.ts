@@ -39,7 +39,7 @@ export function joinFrame(
     name?: string;
     role?: string;
     meta?: Record<string, any>;
-    snapshot?: { data: "none" | "manifest" | "values" };
+    snapshot?: { state: "none" | "manifest" | "values" };
   },
 ): StarfishFrame {
   const payload: any = {
@@ -151,23 +151,23 @@ export function presenceFrame(session: string, payload: any): StarfishFrame {
   return { header: request("pres", "presence", "set", { session }), payload };
 }
 
-export function dataSaveFrame(
+export function stateSetFrame(
   session: string,
   key: string,
-  opts: { scope: "self" | "session"; op: string; data?: any; expectedVersion?: number },
+  opts: { scope: "self" | "session"; op: string; value?: any; expectedVersion?: number },
 ): StarfishFrame {
   const payload: any = { key, scope: opts.scope, op: opts.op };
-  if (opts.data !== undefined) payload.data = opts.data;
+  if (opts.value !== undefined) payload.value = opts.value;
   if (opts.expectedVersion !== undefined) payload.expectedVersion = opts.expectedVersion;
-  return { header: request("dsave", "data", "save", { session }), payload };
+  return { header: request("sset", "state", "set", { session }), payload };
 }
 
-export function dataGetFrame(
+export function stateGetFrame(
   session: string,
   key: string,
   scope: "self" | "session",
 ): StarfishFrame {
-  return { header: request("dget", "data", "get", { session }), payload: { key, scope } };
+  return { header: request("sget", "state", "get", { session }), payload: { key, scope } };
 }
 
 export function pingFrame(): StarfishFrame {

@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonObject
  * The Starfish client. A façade that composes the protocol modules over a single
  * [Connection]; every inbound frame is fanned out to each module and to [events].
  *
- * Request/response calls (`connect`, `join`, `subscribe`, `save`, `get`,
+ * Request/response calls (`connect`, `join`, `subscribe`, `state.set`, `state.get`,
  * `clock.sync`) suspend until their reply; fire-and-forget calls (`publish`,
  * `send`, `broadcast`, `presenceSet`, `unsubscribe`) return immediately.
  */
@@ -29,7 +29,7 @@ class StarfishClient(
     private val topics = Topics(connection, session, scope)
     private val messaging = Messaging(connection, session)
     private val presenceModule = Presence(connection, session)
-    private val data = DataModule(connection, session, scope)
+    private val stateModule = StateModule(connection, session, scope)
     private val heartbeat = Heartbeat(connection, scope)
     private val eventsModule = Events(scope)
 
@@ -47,7 +47,7 @@ class StarfishClient(
                     ConnectionState.CONNECTED -> {
                         heartbeat.start()
                         clock.resume()
-                        data.resubscribe()
+                        stateModule.resubscribe()
                     }
                     ConnectionState.DISCONNECTED -> {
                         heartbeat.stop()
@@ -137,22 +137,9 @@ class StarfishClient(
 
     fun presenceSet(payload: JsonElement) = presenceModule.set(payload)
 
-    // --- Shared data ----------------------------------------------------------
+    // --- Shared state ---------------------------------------------------------
 
-    suspend fun save(options: SaveOptions): DataResult = data.save(options)
-
-    suspend fun get(
-        key: String,
-        scope: DataScope,
-    ): DataResult = data.get(key, scope)
-
-    val dataChanges: SharedFlow<DataResult> get() = data.changes.flow
-
-    fun key(key: String): SharedFlow<DataResult> = data.flow(key)
-
-    suspend fun dataSubscribe(options: DataSubscribeOptions) = data.subscribe(options)
-
-    fun dataUnsubscribe(options: DataSubscribeOptions = DataSubscribeOptions()) = data.unsubscribe(options)
+    val state: StateModule get() = stateModule
 
     // --- Events & clock -------------------------------------------------------
 
@@ -171,6 +158,6 @@ class StarfishClient(
         topics.handleFrame(frame)
         messaging.handleFrame(frame)
         presenceModule.handleFrame(frame)
-        data.handleFrame(frame)
+        stateModule.handleFrame(frame)
     }
 }

@@ -112,12 +112,12 @@ func TestProjectIsolationPresence(t *testing.T) {
 	}
 }
 
-func TestProjectIsolationData(t *testing.T) {
+func TestProjectIsolationState(t *testing.T) {
 	url := serverURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	session := uniqueSession("iso-data")
+	session := uniqueSession("iso-state")
 
 	a := newClientProject(url, "a", uniqueProject("a"))
 	b := newClientProject(url, "b", uniqueProject("b"))
@@ -127,29 +127,29 @@ func TestProjectIsolationData(t *testing.T) {
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
 
-	if _, err := a.Save(ctx, &starfish.SaveOptions{
-		Key: "score", Scope: starfish.ScopeSession, Op: starfish.OpReplace, Data: 42,
+	if _, err := a.Set(ctx, &starfish.SetOptions{
+		Key: "score", Scope: starfish.ScopeSession, Op: starfish.OpReplace, Value: 42,
 	}); err != nil {
-		t.Fatalf("save failed: %v", err)
+		t.Fatalf("set failed: %v", err)
 	}
 
 	aRead, err := a.Get(ctx, &starfish.GetOptions{Key: "score", Scope: starfish.ScopeSession})
 	if err != nil {
 		t.Fatalf("a get failed: %v", err)
 	}
-	if aRead.Data == nil {
-		t.Fatal("a should read back its own data")
+	if aRead.Value == nil {
+		t.Fatal("a should read back its own value")
 	}
 
 	bRead, err := b.Get(ctx, &starfish.GetOptions{Key: "score", Scope: starfish.ScopeSession})
 	if err != nil {
 		t.Fatalf("b get failed: %v", err)
 	}
-	if bRead.Data != nil {
-		t.Fatalf("b's data store must be isolated, got %v", bRead.Data)
+	if bRead.Value != nil {
+		t.Fatalf("b's state store must be isolated, got %v", bRead.Value)
 	}
 	if bRead.Version != 0 {
-		t.Fatalf("b's data version should be 0 (empty), got %d", bRead.Version)
+		t.Fatalf("b's state version should be 0 (empty), got %d", bRead.Version)
 	}
 }
 

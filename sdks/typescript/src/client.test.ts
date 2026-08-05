@@ -145,11 +145,11 @@ class RecordingWS implements WebSocketLike {
         },
         payload: { status: "ok", clients: [{ id: "me" }] },
       });
-    } else if (frame.header.resource === "data" && method === "subscribe") {
+    } else if (frame.header.resource === "state" && method === "subscribe") {
       this.push({
         header: {
           id: "sub_resp",
-          resource: "data",
+          resource: "state",
           method: "subscribe",
           kind: "response",
           replyTo: id,
@@ -168,12 +168,12 @@ class RecordingWS implements WebSocketLike {
   }
 }
 
-describe("StarfishClient data subscription resume (§12.4)", () => {
+describe("StarfishClient state subscription resume (§12.4)", () => {
   beforeEach(() => {
     resetIdCounter();
   });
 
-  it("replays data subscriptions after a successful resume", async () => {
+  it("replays state subscriptions after a successful resume", async () => {
     vi.useFakeTimers();
     try {
       const sockets: RecordingWS[] = [];
@@ -188,7 +188,7 @@ describe("StarfishClient data subscription resume (§12.4)", () => {
 
       await client.connect();
       await client.join("room");
-      await client.subscribeData({ keys: ["score"], prefixes: ["sketch/"] });
+      await client.state.subscribe({ keys: ["score"], prefixes: ["sketch/"] });
       expect(sockets).toHaveLength(1);
 
       // Drop the connection; the client schedules a reconnect that resumes.
@@ -197,7 +197,7 @@ describe("StarfishClient data subscription resume (§12.4)", () => {
 
       expect(sockets).toHaveLength(2);
       const resub = sockets[1].sent.find(
-        (f) => f.header.resource === "data" && f.header.method === "subscribe",
+        (f) => f.header.resource === "state" && f.header.method === "subscribe",
       );
       expect(resub).toBeDefined();
       expect(resub!.payload).toMatchObject({ scope: "session" });
@@ -221,11 +221,11 @@ describe("StarfishClient data subscription resume (§12.4)", () => {
 
     await client.connect();
     await client.join("room");
-    await client.subscribeData({ keys: ["score"] });
+    await client.state.subscribe({ keys: ["score"] });
 
-    // Exactly one data/subscribe was sent — the explicit call, no auto-replay.
+    // Exactly one state/subscribe was sent — the explicit call, no auto-replay.
     const subs = sockets[0].sent.filter(
-      (f) => f.header.resource === "data" && f.header.method === "subscribe",
+      (f) => f.header.resource === "state" && f.header.method === "subscribe",
     );
     expect(subs).toHaveLength(1);
   });

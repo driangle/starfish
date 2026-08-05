@@ -123,7 +123,7 @@ export class StarfishTestClient {
       create?: boolean;
       name?: string;
       role?: string;
-      snapshot?: { data: "none" | "manifest" | "values" };
+      snapshot?: { state: "none" | "manifest" | "values" };
     },
   ): Promise<StarfishFrame> {
     const frame = joinFrame(session, { create: opts?.create ?? true, ...opts });

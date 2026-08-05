@@ -39,11 +39,11 @@ func NewHandler(hub *Server) *Handler {
 	// Presence
 	h.handlers["presence.set"] = h.requireAuth(h.handlePresenceSet)
 
-	// Data
-	h.handlers["data.save"] = h.requireAuth(h.handleDataSave)
-	h.handlers["data.get"] = h.requireAuth(h.handleDataGet)
-	h.handlers["data.subscribe"] = h.requireAuth(h.handleDataSubscribe)
-	h.handlers["data.unsubscribe"] = h.requireAuth(h.handleDataUnsubscribe)
+	// State
+	h.handlers["state.set"] = h.requireAuth(h.handleStateSet)
+	h.handlers["state.get"] = h.requireAuth(h.handleStateGet)
+	h.handlers["state.subscribe"] = h.requireAuth(h.handleStateSubscribe)
+	h.handlers["state.unsubscribe"] = h.requireAuth(h.handleStateUnsubscribe)
 
 	// System
 	h.handlers["heartbeat.ping"] = h.handlePing

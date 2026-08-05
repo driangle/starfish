@@ -12,7 +12,7 @@
     "connection": "node dist/connection.js",
     "pubsub": "node dist/pubsub.js",
     "presence": "node dist/presence.js",
-    "shared-data": "node dist/shared-data.js",
+    "shared-state": "node dist/shared-state.js",
     "clock-sync": "node dist/clock-sync.js",
     "pool-matchmaking": "node dist/pool-matchmaking.js",
     "media-sharing": "node dist/media-sharing.js",

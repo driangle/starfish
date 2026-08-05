@@ -1,6 +1,5 @@
 from .client import StarfishClient
 from .clock import Clock
-from .data import ConflictError, Data, DataOp, DataResult, DataSubscribeOptions, SaveOptions
 from .emitter import EventStream, Observable, Unsubscribe
 from .media import Media
 from .media_publisher import Publication
@@ -23,9 +22,17 @@ from .session import (
     JoinSnapshot,
     JoinSnapshotEntry,
     Session,
-    SnapshotDataMode,
     SnapshotOptions,
+    SnapshotStateMode,
     parse_join_snapshot,
+)
+from .state import (
+    ConflictError,
+    SetOptions,
+    State,
+    StateOp,
+    StateResult,
+    StateSubscribeOptions,
 )
 from .topics import Topics
 from .types import (
@@ -53,10 +60,6 @@ __all__ = [
     "Clock",
     "ConflictError",
     "ConnectionState",
-    "Data",
-    "DataOp",
-    "DataResult",
-    "DataSubscribeOptions",
     "DeliveryOptions",
     "EventFilter",
     "EventStream",
@@ -81,18 +84,22 @@ __all__ = [
     "RTCPeerState",
     "ReconnectOptions",
     "RemoteStream",
-    "SaveOptions",
     "ServerErrorCode",
+    "SetOptions",
     "ShareOptions",
     "Session",
-    "SnapshotDataMode",
     "SnapshotOptions",
+    "SnapshotStateMode",
     "StarfishClient",
     "StarfishClientOptions",
     "StarfishError",
     "StarfishFrame",
     "StarfishHeader",
     "StarfishRequestError",
+    "State",
+    "StateOp",
+    "StateResult",
+    "StateSubscribeOptions",
     "Topics",
     "Unsubscribe",
     "frame_from_dict",
