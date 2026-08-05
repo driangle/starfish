@@ -77,10 +77,15 @@ Provide **either** a `session` (join a named session directly) **or** a
 
 ### Lifecycle
 
-| Method                   | Description                            |
-| ------------------------ | -------------------------------------- |
-| `start(): Promise<void>` | Connect to server and join the session |
-| `stop(): Promise<void>`  | Disconnect and clean up subscriptions  |
+| Method                   | Description                                         |
+| ------------------------ | --------------------------------------------------- |
+| `start(): Promise<void>` | Connect to server and join the session (idempotent) |
+| `stop(): Promise<void>`  | Disconnect and clean up subscriptions               |
+
+Only `on()` and `onShared()` may be called before `start()` — they buffer and
+attach on connect. Every other verb (`emit`, `setShared`, `setPresence`,
+`sendTo`, `broadcast`, `joinPool`, …) needs a connected client, so call them
+after `await sf.start()`.
 
 ### Properties
 
@@ -109,10 +114,13 @@ sf.eachPeer((peer) => {
 ### Topics (Pub/Sub)
 
 ```javascript
-// Subscribe — can be called before start(), subscriptions are queued
-sf.on("stroke", (payload, from) => {
+// Subscribe — can be called before start(), subscriptions are buffered.
+// Returns an unsubscribe that detaches just this callback. Subscribing the same
+// topic twice is de-duped, so it never double-delivers.
+const off = sf.on("stroke", (payload, from) => {
   line(payload.x1, payload.y1, payload.x2, payload.y2);
 });
+// off(); // later, to stop listening
 
 // Publish
 sf.emit("stroke", { x1: pmouseX, y1: pmouseY, x2: mouseX, y2: mouseY });
@@ -129,10 +137,11 @@ await sf.setShared("bg", { r: 240, g: 240, b: 240 });
 // Read (from local cache)
 const bg = sf.getShared("bg");
 
-// Watch for changes
-sf.onShared("bg", (data) => {
+// Watch for changes — returns an unsubscribe that detaches just this watcher
+const off = sf.onShared("bg", (data) => {
   background(data.r, data.g, data.b);
 });
+// off(); // later, to stop watching
 ```
 
 ### Direct Messaging
@@ -151,6 +160,10 @@ Share your camera or canvas and draw remote peers' video — a full peer-to-peer
 mesh (see [RFC 0001](../../protocol/rfcs/0001-realtime-media.md)). Enable it with
 `media: true`; the adapter opens an RTC link to each peer automatically, so you
 share once and reach everyone.
+
+`sf.media` returns the media plane, or `null` when `media` wasn't enabled (it
+never throws, so `sf.media?.…` and destructuring are safe). Use `sf.hasMedia` to
+check availability. The examples below assume `media: true`.
 
 ```javascript
 let sf;
@@ -233,17 +246,26 @@ the match manually. Two forms:
 
 ```javascript
 // Policy-based — reference a declared policy by name (works in declared/lockdown
-// Projects). The policy owns mode/groupSize/filter server-side.
-await sf.joinPolicy("duos", { attributes: { skill: 5 } }, (match) => {
-  console.log("matched into", match.session, "with", match.peers);
-  sf.client.join(match.session); // you decide when to join
-});
+// Projects). The policy owns mode/groupSize/filter server-side. Options are
+// optional and come last.
+await sf.joinPolicy(
+  "duos",
+  (match) => {
+    console.log("matched into", match.session, "with", match.peers);
+    sf.client.join(match.session); // you decide when to join
+  },
+  { attributes: { skill: 5 } },
+);
 
 // Legacy ad-hoc — name the pool and supply config. Only works in implicit /
 // non-lockdown Projects; a locked-down Project rejects it with `project.lockdown`.
-await sf.joinPool("lobby", { groupSize: 2, mode: "auto" }, (match) => {
-  console.log("matched:", match.session);
-});
+await sf.joinPool(
+  "lobby",
+  (match) => {
+    console.log("matched:", match.session);
+  },
+  { groupSize: 2, mode: "auto" },
+);
 
 // Leave either kind by its name (the policy name doubles as the pool name).
 await sf.leavePool("duos");

@@ -97,6 +97,35 @@ describe("StarfishP5", () => {
       expect(sf.peers[0].name).toBe("Alice");
       expect(sf.peers[0].presence).toEqual({ x: 100, y: 200, name: "Alice" });
     });
+
+    it("returns a copy — mutating it does not affect adapter state", async () => {
+      await sf.start();
+      mockClient.presence$.set(new Map([["peer-1", { name: "Alice" }]]));
+
+      const snapshot = sf.peers;
+      snapshot.push({ id: "ghost", presence: {} });
+
+      expect(sf.peers).toHaveLength(1);
+    });
+  });
+
+  describe("media", () => {
+    it("returns null (does not throw) when media is disabled", () => {
+      expect(() => sf.media).not.toThrow();
+      expect(sf.media).toBeNull();
+      expect(sf.hasMedia).toBe(false);
+    });
+
+    it("exposes the media plane when media is enabled", () => {
+      const withMedia = new StarfishP5({
+        url: "ws://test",
+        session: "s",
+        media: { factory: (() => ({})) as never },
+      });
+
+      expect(withMedia.hasMedia).toBe(true);
+      expect(withMedia.media).not.toBeNull();
+    });
   });
 
   describe("eachPeer", () => {
@@ -201,6 +230,48 @@ describe("StarfishP5", () => {
       sf.emit("draw", { x: 1, y: 2 });
 
       expect(mockClient.topics.publish).toHaveBeenCalledWith("draw", { x: 1, y: 2 });
+    });
+
+    it("returns an unsubscribe that detaches just that callback", async () => {
+      await sf.start();
+      const cb = vi.fn();
+      const off = sf.on("draw", cb);
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("draw"));
+
+      off();
+      mockClient._topicStreams.get("draw")!.emit({
+        header: { id: "m", resource: "topic", method: "message", kind: "event", topic: "draw" },
+        payload: { x: 1 },
+      });
+
+      expect(cb).not.toHaveBeenCalled();
+    });
+
+    it("subscribes a topic once no matter how many callbacks register", async () => {
+      await sf.start();
+      const a = vi.fn();
+      const b = vi.fn();
+      sf.on("draw", a);
+      sf.on("draw", b);
+      await vi.waitFor(() => expect(mockClient.topics.subscribe).toHaveBeenCalledWith("draw"));
+
+      const drawSubscribes = mockClient.topics.subscribe.mock.calls.filter((c) => c[0] === "draw");
+      expect(drawSubscribes).toHaveLength(1);
+
+      mockClient._topicStreams.get("draw")!.emit({
+        header: {
+          id: "m",
+          resource: "topic",
+          method: "message",
+          kind: "event",
+          topic: "draw",
+          from: "peer-1",
+        },
+        payload: { n: 1 },
+      });
+
+      expect(a).toHaveBeenCalledWith({ n: 1 }, "peer-1");
+      expect(b).toHaveBeenCalledWith({ n: 1 }, "peer-1");
     });
   });
 

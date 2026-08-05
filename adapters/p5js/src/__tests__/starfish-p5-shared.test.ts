@@ -51,6 +51,22 @@ describe("StarfishP5 shared data", () => {
     expect(cb).toHaveBeenCalledWith({ r: 255, g: 0, b: 0 });
   });
 
+  it("onShared returns an unsubscribe that stops delivery", async () => {
+    await sf.start();
+    const cb = vi.fn();
+    const off = sf.onShared("bg", cb);
+
+    off();
+    mockClient._keyStreams.get("bg")!.emit({
+      key: "bg",
+      scope: "session",
+      value: { r: 255, g: 0, b: 0 },
+      version: 1,
+    });
+
+    expect(cb).not.toHaveBeenCalled();
+  });
+
   it("getShared hydrates keys that existed before join", async () => {
     mockClient.state.get.mockResolvedValue({
       key: "bg",

@@ -57,7 +57,7 @@ export class StarfishMedia {
     this.autoConnect = typeof opts.media === "object" ? (opts.media.autoConnect ?? true) : true;
   }
 
-  /** Wire up inbound streams and (optionally) peer auto-linking. Called by `start()`. */
+  /** Wire up inbound streams and (optionally) peer auto-linking. @internal Driven by `StarfishP5.start()`. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -69,7 +69,7 @@ export class StarfishMedia {
     }
   }
 
-  /** Tear down subscriptions and remove every remote `<video>` from the DOM. */
+  /** Tear down subscriptions and remove every remote `<video>` from the DOM. @internal Driven by `StarfishP5.stop()`. */
   stop(): void {
     for (const unsub of this.subscriptions) unsub();
     this.subscriptions = [];

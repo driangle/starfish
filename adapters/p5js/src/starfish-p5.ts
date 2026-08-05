@@ -1,4 +1,4 @@
-import { StarfishClient, type StarfishFrame, type Unsubscribe } from "@driangle/starfish-client";
+import { StarfishClient, type Unsubscribe } from "@driangle/starfish-client";
 import type {
   StarfishP5Options,
   PeerPresence,
@@ -14,22 +14,26 @@ import { resolveRtcOptions } from "./rtc-options.js";
 import { PresenceThrottle } from "./presence-throttle.js";
 import { SharedState } from "./shared-state.js";
 import { PoolManager } from "./pool-manager.js";
+import { TopicRouter } from "./topic-router.js";
 
 const DEFAULT_THROTTLE_MS = 50;
 
+/**
+ * Starfish adapter for p5.js sketches. Only {@link on}/{@link onShared} may run
+ * before {@link start} (they buffer and attach on connect); every other verb
+ * needs a started client, so call it after `await sf.start()`.
+ */
 export class StarfishP5 {
   readonly client: StarfishClient;
   private readonly options: StarfishP5Options;
   private _peers: PeerPresence[] = [];
   private _connected = false;
+  private started = false;
   private subscriptions: Unsubscribe[] = [];
-  private pendingSubscriptions: Array<{
-    topic: string;
-    cb: (payload: unknown, from: string) => void;
-  }> = [];
   private readonly presence: PresenceThrottle;
   private readonly shared: SharedState;
   private readonly pools: PoolManager;
+  private readonly topics: TopicRouter;
   private readonly _media: StarfishMedia | null;
 
   constructor(options: StarfishP5Options) {
@@ -57,6 +61,7 @@ export class StarfishP5 {
       () => this._connected,
     );
     this.pools = new PoolManager(() => this.client);
+    this.topics = new TopicRouter(() => this.client);
 
     this.subscriptions.push(
       this.client.connection$.subscribe((state) => {
@@ -73,35 +78,40 @@ export class StarfishP5 {
     hookRemove(options.p5, () => this.stop());
   }
 
-  /** Connect and land in a session — by named `session` or Project `policy`. */
+  /** Connect and land in a session (named `session` or Project `policy`), then attach buffered subscriptions. Idempotent. */
   async start(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
     await connectAndJoin(this.client, this.options);
     this.shared.start();
-
-    for (const { topic, cb } of this.pendingSubscriptions) {
-      await this.subscribeInternal(topic, cb);
-    }
-    this.pendingSubscriptions = [];
-
+    this.topics.start();
     this._media?.start();
   }
 
+  /** Tear down every subscription and disconnect. */
   async stop(): Promise<void> {
     this._media?.stop();
     this.presence.stop();
     this.shared.stop();
     this.pools.stop();
+    this.topics.stop();
+    this._peers = [];
     for (const unsub of this.subscriptions) {
       unsub();
     }
     this.subscriptions = [];
+    this.started = false;
     await this.client.disconnect();
   }
 
-  /** The realtime media plane. Throws unless `media` was enabled in the options. */
-  get media(): StarfishMedia {
-    if (!this._media) throw new Error("Media not enabled — pass `media: true` to starfishP5().");
+  /** The realtime media plane, or `null` when `media` was not enabled. */
+  get media(): StarfishMedia | null {
     return this._media;
+  }
+
+  /** Whether the realtime media plane is available (`media` was enabled). */
+  get hasMedia(): boolean {
+    return this._media !== null;
   }
 
   get connected(): boolean {
@@ -112,14 +122,13 @@ export class StarfishP5 {
     return this.client.clientId;
   }
 
+  /** A snapshot of the other peers in the session (mutating it won't affect adapter state). */
   get peers(): PeerPresence[] {
-    return this._peers;
+    return [...this._peers];
   }
 
   eachPeer(fn: (peer: PeerPresence) => void): void {
-    for (const peer of this._peers) {
-      fn(peer);
-    }
+    for (const peer of this._peers) fn(peer);
   }
 
   setPresence(data: Record<string, unknown>): void {
@@ -127,28 +136,12 @@ export class StarfishP5 {
   }
 
   /**
-   * Subscribe to a topic. The payload type defaults to `unknown` (narrow it in
-   * the callback); pass a type argument — `on<Point>("cursor", p => …)` — when
-   * you know the wire shape and want it checked at the call site.
+   * Subscribe to a topic (buffered until {@link start}). Returns an unsubscribe
+   * that detaches just this callback; the same topic is subscribed once at the
+   * SDK level, so it never double-delivers. Type the payload: `on<Point>(…)`.
    */
-  on<T = unknown>(topic: string, cb: (payload: T, from: string) => void): void {
-    const handler = cb as (payload: unknown, from: string) => void;
-    if (!this._connected) {
-      this.pendingSubscriptions.push({ topic, cb: handler });
-      return;
-    }
-    this.subscribeInternal(topic, handler);
-  }
-
-  private async subscribeInternal(
-    topic: string,
-    cb: (payload: unknown, from: string) => void,
-  ): Promise<void> {
-    await this.client.topics.subscribe(topic);
-    const unsub = this.client.topics.topic$(topic).subscribe((frame: StarfishFrame) => {
-      cb(frame.payload, frame.header.from ?? "");
-    });
-    this.subscriptions.push(unsub);
+  on<T = unknown>(topic: string, cb: (payload: T, from: string) => void): Unsubscribe {
+    return this.topics.on(topic, cb as (payload: unknown, from: string) => void);
   }
 
   emit(topic: string, payload: unknown): void {
@@ -163,12 +156,20 @@ export class StarfishP5 {
     return this.shared.get(key);
   }
 
-  onShared(key: string, cb: (data: unknown) => void): void {
-    this.shared.watch(key, cb);
+  /**
+   * Watch a session-scoped shared value (buffered until {@link start}). Returns
+   * an unsubscribe that detaches just this watcher.
+   */
+  onShared(key: string, cb: (data: unknown) => void): Unsubscribe {
+    return this.shared.watch(key, cb);
   }
 
   /** Legacy ad-hoc pool entry (implicit / non-lockdown Projects). See {@link PoolOptions}. */
-  async joinPool(pool: string, options: PoolOptions, onMatch: PoolMatchCallback): Promise<void> {
+  async joinPool(
+    pool: string,
+    onMatch: PoolMatchCallback,
+    options: PoolOptions = {},
+  ): Promise<void> {
     await this.pools.join(pool, options, onMatch);
   }
 
@@ -179,8 +180,8 @@ export class StarfishP5 {
    */
   async joinPolicy(
     policy: string,
-    options: PolicyPoolOptions,
     onMatch: PoolMatchCallback,
+    options: PolicyPoolOptions = {},
   ): Promise<void> {
     await this.pools.joinByPolicy(policy, options, onMatch);
   }

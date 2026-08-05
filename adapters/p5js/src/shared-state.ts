@@ -17,6 +17,7 @@ export interface SharedStateClient {
  * The cache starts empty on join and is filled by future `changed$` events. To
  * also surface state that existed *before* this peer joined, reads and watches
  * pull the current server value into the cache on demand (adapter review C3).
+ * Both `get` and `watch` share this one cache, so they agree for the same key.
  */
 export class SharedState {
   private cache = new Map<string, unknown>();
@@ -55,7 +56,7 @@ export class SharedState {
     return this.cache.get(key);
   }
 
-  watch(key: string, cb: SharedWatcher): void {
+  watch(key: string, cb: SharedWatcher): Unsubscribe {
     const unsub = this.getClient()
       .state.key$(key)
       .subscribe((result) => {
@@ -64,6 +65,13 @@ export class SharedState {
     this.subscriptions.push(unsub);
     if (this.isConnected()) this.deliverInitial(key, cb);
     else this.pendingWatchers.push({ key, cb });
+
+    return () => {
+      unsub();
+      const i = this.subscriptions.indexOf(unsub);
+      if (i >= 0) this.subscriptions.splice(i, 1);
+      this.pendingWatchers = this.pendingWatchers.filter((w) => w.cb !== cb);
+    };
   }
 
   /** Deliver the value a key already holds server-side to a fresh watcher. */
