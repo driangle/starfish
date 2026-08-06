@@ -35,5 +35,8 @@ export async function joinProject(
   });
   await client.pool.enter({ policy: options?.policy, meta: options?.meta });
   const { session } = await matched;
-  return client.join(session);
+  // The matched session is minted at match time but created lazily on first
+  // join, so `create` makes this create-or-join: whichever matched member joins
+  // first opens the session, the rest join it (§7.9).
+  return client.join(session, { create: true });
 }

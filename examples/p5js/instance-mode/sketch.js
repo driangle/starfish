@@ -18,6 +18,7 @@ const sketchA = (p) => {
 
     sf = starfishP5({
       url: "ws://localhost:8080/starfish",
+      project: "starfish-examples",
       session: "instance-demo",
       p5: p,
       name: "Left Canvas",
@@ -67,6 +68,7 @@ const sketchB = (p) => {
 
     sf = starfishP5({
       url: "ws://localhost:8080/starfish",
+      project: "starfish-examples",
       session: "instance-demo",
       p5: p,
       name: "Right Canvas",

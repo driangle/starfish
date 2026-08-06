@@ -165,6 +165,7 @@ function ensureCursorMesh(peerId) {
 
 const sf = starfishThree({
   url: "ws://localhost:8080/starfish",
+  project: "starfish-examples",
   session: "shared-scene-demo",
   name: "Builder-" + Math.floor(Math.random() * 1000),
 });

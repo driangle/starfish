@@ -14,6 +14,7 @@ async function main() {
   // In Node.js, there's no global WebSocket -- pass the `ws` library via the `webSocketFactory` option.
   const client = new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-examples",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: {
       name: "connection-example",

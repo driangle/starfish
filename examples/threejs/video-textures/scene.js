@@ -69,6 +69,7 @@ function layout() {
 
 const sf = starfishThree({
   url: "ws://localhost:8080/starfish",
+  project: "starfish-examples",
   session: "video-textures-demo",
   name: "Peer-" + Math.floor(Math.random() * 1000),
   media: { three: THREE }, // inject THREE so the adapter can build VideoTextures

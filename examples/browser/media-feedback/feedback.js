@@ -30,6 +30,7 @@ const feedback = createGLFeedback(canvas, { hue });
 
 const client = new StarfishClient({
   server: SERVER_URL,
+  project: "starfish-examples",
   ws: (url) => new WebSocket(url),
   client: { name: "peer-" + Math.floor(Math.random() * 1000) },
   // In the browser the factory is just the built-in RTCPeerConnection.

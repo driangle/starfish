@@ -19,7 +19,11 @@ SERVER_URL = os.environ.get("STARFISH_SERVER_URL", "ws://localhost:8080/starfish
 
 def create_client(name: str) -> StarfishClient:
     return StarfishClient(
-        StarfishClientOptions(server=SERVER_URL, client=ClientIdentity(name=name))
+        StarfishClientOptions(
+            server=SERVER_URL,
+            project="starfish-examples",
+            client=ClientIdentity(name=name),
+        )
     )
 
 
@@ -35,7 +39,9 @@ async def main():
 
     # Watch all state changes from Client-B's perspective
     client_b.state.changed.subscribe(
-        lambda r: print(f"[Client-B] State changed: {r.key} = {json.dumps(r.value)} (v{r.version})")
+        lambda r: print(
+            f"[Client-B] State changed: {r.key} = {json.dumps(r.value)} (v{r.version})"
+        )
     )
 
     await asyncio.sleep(0.2)
@@ -43,7 +49,12 @@ async def main():
     # --- Replace operation: set a value ---
     print("Client-A sets 'config' to { theme: 'dark', fontSize: 14 }")
     r1 = await client_a.state.set(
-        SetOptions(key="config", scope="session", op="replace", value={"theme": "dark", "fontSize": 14})
+        SetOptions(
+            key="config",
+            scope="session",
+            op="replace",
+            value={"theme": "dark", "fontSize": 14},
+        )
     )
     print(f"  Set at version {r1.version}\n")
     await asyncio.sleep(0.3)
@@ -58,19 +69,27 @@ async def main():
 
     # --- Get operation: read current value ---
     current = await client_a.state.get("config", "session")
-    print(f"Client-A reads 'config': {json.dumps(current.value)} (v{current.version})\n")
+    print(
+        f"Client-A reads 'config': {json.dumps(current.value)} (v{current.version})\n"
+    )
 
     # --- Counter operation ---
     print("Client-A initializes 'score' to 0")
-    await client_a.state.set(SetOptions(key="score", scope="session", op="replace", value=0))
+    await client_a.state.set(
+        SetOptions(key="score", scope="session", op="replace", value=0)
+    )
     await asyncio.sleep(0.2)
 
     print("Client-A increments 'score' by 10")
-    await client_a.state.set(SetOptions(key="score", scope="session", op="counter.add", value=10))
+    await client_a.state.set(
+        SetOptions(key="score", scope="session", op="counter.add", value=10)
+    )
     await asyncio.sleep(0.2)
 
     print("Client-B increments 'score' by 5")
-    await client_b.state.set(SetOptions(key="score", scope="session", op="counter.add", value=5))
+    await client_b.state.set(
+        SetOptions(key="score", scope="session", op="counter.add", value=5)
+    )
     await asyncio.sleep(0.2)
 
     score = await client_a.state.get("score", "session")
@@ -82,9 +101,13 @@ async def main():
         lambda r: print(f"  status updated to: {json.dumps(r.value)}")
     )
 
-    await client_b.state.set(SetOptions(key="status", scope="session", op="replace", value="ready"))
+    await client_b.state.set(
+        SetOptions(key="status", scope="session", op="replace", value="ready")
+    )
     await asyncio.sleep(0.2)
-    await client_b.state.set(SetOptions(key="status", scope="session", op="replace", value="running"))
+    await client_b.state.set(
+        SetOptions(key="status", scope="session", op="replace", value="running")
+    )
     await asyncio.sleep(0.2)
 
     # Clean up

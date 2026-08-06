@@ -130,6 +130,7 @@ const myColor = new THREE.Color().setHSL(Math.random(), 0.7, 0.5);
 
 const sf = starfishThree({
   url: "ws://localhost:8080/starfish",
+  project: "starfish-examples",
   session: "scene-editor-demo",
   name: "Editor-" + Math.floor(Math.random() * 1000),
   meta: { color: "#" + myColor.getHexString() },

@@ -14,6 +14,22 @@ Demo applications showcasing Starfish features across SDKs and adapters.
 
 All examples require a running Starfish server at `ws://localhost:8080/starfish`. See [servers/](../servers/) for setup instructions.
 
+## Projects
+
+Every example declares a [**Project**](../protocol/spec/starfish-v0.1.md#35-projects) — the isolation scope a connection is bound to at handshake. The feature examples use the implicit Project `starfish-examples`, which needs no setup: an undeclared Project is permissive and zero-config.
+
+The **pool-matchmaking** examples instead join a session by a declared **matchmaking policy**, so they use a *declared* Project (`starfish-matchmaking`) that must be provisioned ahead of time through the server's control-plane API. Start a server with a management key, then provision it once:
+
+```bash
+# Go / TypeScript server (control plane on the data-plane port :8080):
+STARFISH_MGMT_KEY=<key> ./scripts/provision-example-project.sh
+
+# Python server (control plane on a separate management port :8081):
+STARFISH_MGMT_KEY=<key> ./scripts/provision-example-project.sh http://localhost:8081
+```
+
+This creates a Project with a default `auto` policy `duos` (group size 2) that the pool-matchmaking clients enter by name — no client-side pool creation. See each example's README for the exact commands.
+
 ## SDK Examples
 
 The TypeScript and Python example sets each demonstrate the same five features:

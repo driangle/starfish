@@ -127,6 +127,7 @@ function createLabel(text) {
 // as peers join and leave.
 const sf = starfishThree({
   url: "ws://localhost:8080/starfish",
+  project: "starfish-examples",
   session: "avatars-demo",
   name: myName,
   meta: { color: "#" + myColor.getHexString() },

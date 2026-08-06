@@ -25,6 +25,7 @@ const CROWD_THRESHOLD = 3; // pulse once this many phones have joined
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-examples",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });

@@ -19,7 +19,11 @@ SERVER_URL = os.environ.get("STARFISH_SERVER_URL", "ws://localhost:8080/starfish
 
 def create_client(name: str) -> StarfishClient:
     return StarfishClient(
-        StarfishClientOptions(server=SERVER_URL, client=ClientIdentity(name=name))
+        StarfishClientOptions(
+            server=SERVER_URL,
+            project="starfish-examples",
+            client=ClientIdentity(name=name),
+        )
     )
 
 
@@ -64,7 +68,9 @@ async def main():
     # Schedule a callback at a specific server time
     # Both clients schedule the same server time -- they should fire at nearly the same moment
     target_time = client_a.clock.now() + 1000  # 1 second from now
-    print(f"Scheduling callback at server time {target_time:.0f} (1 second from now)...")
+    print(
+        f"Scheduling callback at server time {target_time:.0f} (1 second from now)..."
+    )
 
     done = asyncio.get_running_loop().create_future()
     fired = 0

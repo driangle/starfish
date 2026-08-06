@@ -19,7 +19,11 @@ SERVER_URL = os.environ.get("STARFISH_SERVER_URL", "ws://localhost:8080/starfish
 
 def create_client(name: str) -> StarfishClient:
     return StarfishClient(
-        StarfishClientOptions(server=SERVER_URL, client=ClientIdentity(name=name))
+        StarfishClientOptions(
+            server=SERVER_URL,
+            project="starfish-examples",
+            client=ClientIdentity(name=name),
+        )
     )
 
 
@@ -45,7 +49,9 @@ async def main():
 
     # Watch the peer list from Bob's perspective
     bob.peers.subscribe(
-        lambda peers: print(f"Bob sees {len(peers)} peer(s): {', '.join(p.name or '' for p in peers)}")
+        lambda peers: print(
+            f"Bob sees {len(peers)} peer(s): {', '.join(p.name or '' for p in peers)}"
+        )
     )
 
     await asyncio.sleep(0.2)

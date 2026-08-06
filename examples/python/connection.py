@@ -18,7 +18,10 @@ async def main():
     client = StarfishClient(
         StarfishClientOptions(
             server=SERVER_URL,
-            client=ClientIdentity(name="connection-example", role="demo", meta={"version": 1}),
+            project="starfish-examples",
+            client=ClientIdentity(
+                name="connection-example", role="demo", meta={"version": 1}
+            ),
         )
     )
 
@@ -36,7 +39,9 @@ async def main():
     print(f"Joined session: {result.payload}")
 
     # Listen for other clients joining/leaving
-    client.clients.subscribe(lambda clients: print(f"Clients in session: {len(clients)}"))
+    client.clients.subscribe(
+        lambda clients: print(f"Clients in session: {len(clients)}")
+    )
 
     # Stay connected for a few seconds to demonstrate the heartbeat
     print("Listening for 3 seconds...")

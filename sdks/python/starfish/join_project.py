@@ -4,6 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 
 from .pool import PoolPolicyEnterOptions
+from .session import JoinOptions
 from .types import ConnectionState, StarfishFrame
 
 if TYPE_CHECKING:
@@ -41,4 +42,7 @@ async def join_project(
     finally:
         unsubscribe()
 
-    return await client.join(result.session)
+    # The matched session is minted at match time but created lazily on first
+    # join, so ``create`` makes this create-or-join: whichever matched member
+    # joins first opens the session, the rest join it (spec 7.9).
+    return await client.join(result.session, JoinOptions(create=True))

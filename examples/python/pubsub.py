@@ -18,7 +18,11 @@ SERVER_URL = os.environ.get("STARFISH_SERVER_URL", "ws://localhost:8080/starfish
 
 def create_client(name: str) -> StarfishClient:
     return StarfishClient(
-        StarfishClientOptions(server=SERVER_URL, client=ClientIdentity(name=name))
+        StarfishClientOptions(
+            server=SERVER_URL,
+            project="starfish-examples",
+            client=ClientIdentity(name=name),
+        )
     )
 
 

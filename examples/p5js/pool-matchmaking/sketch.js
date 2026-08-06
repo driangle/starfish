@@ -1,65 +1,55 @@
-// Pool Matchmaking
-// ----------------
-// Demonstrates: pool auto-matching, presence tracking after match
+// Policy Matchmaking
+// ------------------
+// Demonstrates: join-by-policy auto-matching, presence tracking
 //
-// The user opens the page and is automatically paired with another user
-// via pool auto mode. Once matched, both users see each other's cursor
-// in real-time using presence. The sketch transitions through three
-// visual states: waiting, matched, and connected.
+// The sketch connects to a declared Project and joins its "duos" matchmaking
+// policy by name. The server matches this app with another user into a shared
+// session and auto-joins it — there is no client-side matchmaking and no
+// separate "matched" callback. Once a peer appears, both users see each other's
+// cursor in real-time via presence.
+//
+// This needs the example Project provisioned out-of-band. Start a server with a
+// management key, then run repo `scripts/provision-example-project.sh` to create
+// the "starfish-matchmaking" Project with its default "duos" policy (groupSize 2).
 //
 // Open this page in two browser tabs to see it in action.
 
 let sf;
-let state = "waiting"; // "waiting" | "matched" | "connected"
-let matchedSession = null;
-let matchedPeers = [];
+let state = "waiting"; // "waiting" | "connected"
 
 function setup() {
   createCanvas(800, 600);
   textAlign(CENTER, CENTER);
   textSize(14);
 
+  // No session: passing a `project` (with a `policy`) makes the server match
+  // this app into a session by the named policy and auto-join it.
   sf = starfishP5({
     url: "ws://localhost:8080/starfish",
-    session: "pool-matchmaking-staging",
+    project: "starfish-matchmaking",
+    policy: "duos",
     name: "Peer-" + floor(random(1000)),
     meta: { color: color(random(255), random(255), random(255)).toString() },
   });
 
-  sf.start().then(() => {
-    sf.joinPool("distant-touch", {}, onMatch);
-  });
-}
-
-function onMatch(match) {
-  matchedSession = match.session;
-  matchedPeers = match.peers;
-  state = "matched";
-
-  // Join the matched session so presence flows between paired peers
-  sf.client.join(matchedSession);
+  // start() resolves once the server has matched us into a session and joined it.
+  sf.start();
 }
 
 function draw() {
   background(30);
 
+  // Broadcast cursor position — flows to the peer once one appears.
+  sf.setPresence({ x: mouseX, y: mouseY });
+
+  // Transition to connected once a peer is present in the matched session.
+  if (state === "waiting" && sf.peers.length > 0) {
+    state = "connected";
+  }
+
   if (state === "waiting") {
     drawWaiting();
-  } else if (state === "matched") {
-    drawMatched();
-  }
-
-  if (state === "matched" || state === "connected") {
-    // Broadcast cursor position
-    sf.setPresence({ x: mouseX, y: mouseY });
-
-    // Transition to connected once we see a peer
-    if (state === "matched" && sf.peers.length > 0) {
-      state = "connected";
-    }
-  }
-
-  if (state === "connected") {
+  } else {
     drawConnected();
   }
 
@@ -72,17 +62,6 @@ function drawWaiting() {
   fill(255, alpha);
   textSize(24);
   text("Waiting for a match...", width / 2, height / 2);
-  textSize(14);
-}
-
-function drawMatched() {
-  fill(100, 255, 150);
-  textSize(20);
-  text("Matched! Connecting...", width / 2, height / 2 - 20);
-
-  fill(150);
-  textSize(12);
-  text("Session: " + matchedSession, width / 2, height / 2 + 20);
   textSize(14);
 }
 

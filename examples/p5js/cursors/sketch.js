@@ -17,6 +17,7 @@ function setup() {
   // Create the Starfish adapter — url + session are required, everything else is optional.
   sf = starfishP5({
     url: "ws://localhost:8080/starfish",
+    project: "starfish-examples",
     session: "cursors-demo",
     name: "Peer-" + floor(random(1000)),
     // meta is attached to your client identity and visible to all peers

@@ -25,6 +25,7 @@ const TOPIC = "stage-cam";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-examples",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
     // A browser passes the built-in RTCPeerConnection; here it comes from wrtc.

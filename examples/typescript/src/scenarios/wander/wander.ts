@@ -31,6 +31,7 @@ type Note = {
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-examples",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });

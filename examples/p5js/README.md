@@ -23,6 +23,27 @@ npm run serve
 
 Then open the example URLs in multiple browser tabs to see collaboration in action.
 
+## Projects
+
+Every sketch declares a [Project](../../docs) at connect time. The feature
+sketches use the implicit, zero-config `starfish-examples` Project and join a
+named session directly — no provisioning required. The pool-matchmaking sketch
+instead joins a **declared** Project (`starfish-matchmaking`) by matchmaking
+**policy**, so the server routes it into a session automatically.
+
+### Provision the example Project
+
+The pool-matchmaking sketch needs the `starfish-matchmaking` Project to exist
+before it can join by policy. Provision it once, out-of-band:
+
+```bash
+# Start the Starfish server with a management key, then from the repo root:
+../../scripts/provision-example-project.sh
+```
+
+This creates the `starfish-matchmaking` Project with a default `auto` policy
+named `duos` (groupSize 2) that clients enter by name.
+
 ## Examples
 
 ### Multiplayer Cursors (`cursors/`)
@@ -57,13 +78,12 @@ All peers see the same evolving generative pattern. Any peer can tweak the param
 
 ### Pool Matchmaking (`pool-matchmaking/`)
 
-Two users are automatically paired via pool auto mode and then see each other's cursor in real-time. No session name or join button required — matchmaking is fully automatic.
+Two users are automatically paired and then see each other's cursor in real-time. No session name or join button required — the sketch joins the `starfish-matchmaking` Project by its `duos` policy and the server matches it into a session and auto-joins it. Requires the example Project to be provisioned first (see [Provision the example Project](#provision-the-example-project)).
 
 **Adapter features demonstrated:**
-- `sf.joinPool()` — entering a pool and receiving match callbacks
-- `sf.setPresence()` / `sf.eachPeer()` — presence tracking after match
-- `sf.client.join()` — joining the matched session
-- Three visual states: waiting, matched, connected
+- `starfishP5({ project, policy })` — join-by-policy matchmaking (server-side, no client matchmaking)
+- `sf.setPresence()` / `sf.eachPeer()` — presence tracking once a peer appears
+- Two visual states: waiting, connected
 
 ### Video Mesh (`video-mesh/`)
 

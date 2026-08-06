@@ -1,25 +1,38 @@
 # Pool Matchmaking Example
 # ------------------------
-# Demonstrates: pool enter, auto-matching, and joining matched sessions
+# Demonstrates: joining a declared Project by matchmaking policy (provision -> join-by-policy)
 #
 # Run: python pool_matchmaking.py
-# Requires: Starfish server running at ws://localhost:8080/starfish
+# Requires:
+#   - A Starfish server started with a management key + management port, e.g.
+#       python -m starfish_server --management-key <key> --management-port 8081
+#   - The "starfish-matchmaking" Project provisioned with an `auto` policy named
+#     "duos" (groupSize 2, default). Run the repo helper:
+#       ../../scripts/provision-example-project.sh
+#     (see the examples README for details).
 #
-# This example creates two clients that enter the same pool in auto mode.
-# The server pairs them, and they join the matched session and exchange
-# a message over pub/sub.
+# Unlike the feature examples (which use the implicit "starfish-examples"
+# Project), this example targets the *declared* "starfish-matchmaking" Project.
+# Each client calls join_project(policy="duos"): the SDK connects declaring the
+# Project, enters the named policy, awaits the server-minted match, and joins the
+# session. Two concurrent joins fill the groupSize-2 policy, so both clients land
+# in ONE session and then exchange a message over pub/sub.
 
 import asyncio
 import os
 
-from starfish import StarfishClient, StarfishClientOptions, ClientIdentity, PoolEnterOptions
+from starfish import StarfishClient, StarfishClientOptions, ClientIdentity
 
 SERVER_URL = os.environ.get("STARFISH_SERVER_URL", "ws://localhost:8080/starfish")
 
 
 def create_client(name: str) -> StarfishClient:
     return StarfishClient(
-        StarfishClientOptions(server=SERVER_URL, client=ClientIdentity(name=name))
+        StarfishClientOptions(
+            server=SERVER_URL,
+            project="starfish-matchmaking",
+            client=ClientIdentity(name=name),
+        )
     )
 
 
@@ -27,43 +40,18 @@ async def main():
     client_a = create_client("clientA")
     client_b = create_client("clientB")
 
-    # Connect both clients and join a staging session (required before entering a pool)
-    await client_a.connect()
-    await client_b.connect()
-    await client_a.join("pool-matchmaking-staging")
-    await client_b.join("pool-matchmaking-staging")
-    print("Both clients connected and joined staging session.")
-
-    # Track when each client is matched
-    match_a: asyncio.Future[str] = asyncio.get_event_loop().create_future()
-    match_b: asyncio.Future[str] = asyncio.get_event_loop().create_future()
-
-    client_a.pool_matched.subscribe(lambda event: (
-        print(f"clientA matched! Session: {event.session}, peers: {', '.join(p.id for p in event.peers)}"),
-        match_a.set_result(event.session) if not match_a.done() else None,
-    ))
-
-    client_b.pool_matched.subscribe(lambda event: (
-        print(f"clientB matched! Session: {event.session}, peers: {', '.join(p.id for p in event.peers)}"),
-        match_b.set_result(event.session) if not match_b.done() else None,
-    ))
-
-    # Enter the pool — auto mode pairs clients automatically
-    print("Both clients entering pool 'distant-touch'...")
-    await asyncio.gather(
-        client_a.pool_enter(PoolEnterOptions(pool="distant-touch", group_size=2)),
-        client_b.pool_enter(PoolEnterOptions(pool="distant-touch", group_size=2)),
+    # Join the declared Project by policy. Each call connects (declaring
+    # "starfish-matchmaking"), enters the "duos" policy, awaits the match, and
+    # joins the minted session. Run concurrently so the second client entering
+    # triggers the match for the groupSize-2 policy.
+    print("Both clients joining project 'starfish-matchmaking' via policy 'duos'...")
+    join_a, join_b = await asyncio.gather(
+        client_a.join_project("starfish-matchmaking", policy="duos"),
+        client_b.join_project("starfish-matchmaking", policy="duos"),
     )
-    print("Both clients entered the pool.")
-
-    # Wait for both clients to be matched
-    session_a, session_b = await asyncio.gather(match_a, match_b)
-    print(f"Both clients matched into session: {session_a}")
-
-    # Join the matched session
-    await client_a.join(session_a)
-    await client_b.join(session_b)
-    print("Both clients joined the matched session.")
+    print(f"clientA joined session: {join_a.header.session}")
+    print(f"clientB joined session: {join_b.header.session}")
+    print("Both clients matched into the same session.")
 
     # Set up clientB to receive a message
     await client_b.subscribe("greetings")

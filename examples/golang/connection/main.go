@@ -20,7 +20,8 @@ func main() {
 	// Create a client with identity metadata. Unlike the other examples, we
 	// build the client inline here because client setup *is* the subject.
 	client := starfish.NewClient(starfish.ClientOptions{
-		Server: common.ServerURL(),
+		Server:  common.ServerURL(),
+		Project: common.ExamplesProject,
 		Client: &starfish.ClientIdentity{
 			Name: "connection-example",
 			Role: "demo",

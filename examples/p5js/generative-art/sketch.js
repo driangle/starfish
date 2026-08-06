@@ -29,6 +29,7 @@ function setup() {
 
   sf = starfishP5({
     url: "ws://localhost:8080/starfish",
+    project: "starfish-examples",
     session: "generative-demo",
     name: "Creator-" + floor(random(1000)),
   });

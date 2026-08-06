@@ -6,9 +6,10 @@
 // Run: npm run scenario:duet
 // Requires: Starfish server running at ws://localhost:8080/starfish
 //
-// This runs both dancers in one process. They enter a pool and the server
-// pairs them into a private session, then stream motion to each other with
-// unreliable delivery.
+// This runs both dancers in one process. They join the "duos" matchmaking
+// policy of the declared "starfish-matchmaking" Project; the server pairs them
+// into a private session, then they stream motion to each other with unreliable
+// delivery.
 //
 // Note on transport: in a browser deployment the motion channel would be
 // WebRTC (preferTransport: "rtc"), opened with client.connectRTC(). WebRTC
@@ -16,22 +17,19 @@
 // demo relies on the automatic WebSocket fallback (fallback: true). The
 // delivery semantics are identical; only the underlying transport differs.
 //
-// SDK features: pool.enter(), pool.matched$, messaging.send() with unreliable
+// SDK features: joinProject() by policy, messaging.send() with unreliable
 //               delivery, messaging.messagesFrom$()
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
-import { randomUUID } from "node:crypto";
 
 const SERVER_URL = "ws://localhost:8080/starfish";
-const LOBBY = "duet-lobby";
-// Unique per run so leftover members from a previous run can't pair with us.
-const POOL = `duets-${randomUUID().slice(0, 8)}`;
 const FRAMES = 5;
 
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-matchmaking",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
@@ -41,32 +39,21 @@ async function main() {
   const a = createClient("dancer-a");
   const b = createClient("dancer-b");
 
-  await a.connect();
-  await b.connect();
-  await a.join(LOBBY);
-  await b.join(LOBBY);
-  console.log("Both dancers waiting in the lobby.");
+  // Both dancers join the "duos" policy concurrently. The server pairs them
+  // into a single private session both land in.
+  console.log('Both dancers joining the "duos" policy...');
+  const [resultA, resultB] = await Promise.all([
+    a.joinProject("starfish-matchmaking", { policy: "duos" }),
+    b.joinProject("starfish-matchmaking", { policy: "duos" }),
+  ]);
 
-  // Each dancer waits to be matched, then joins the private session.
-  const matched = (client: StarfishClient, label: string) =>
-    new Promise<string>((resolve) => {
-      client.pool.matched$.subscribe(async (event) => {
-        console.log(`[${label}] matched with ${event.peers.map((p) => p.id).join(", ")}`);
-        client.leave();
-        await client.join(event.session);
-        resolve(event.peers[0].id);
-      });
-    });
-
-  const partnerOfA = matched(a, "dancer-a");
-  const partnerOfB = matched(b, "dancer-b");
-
-  // `auto` mode (the default) pairs entrants automatically by group size.
-  // `create: true` lets whichever dancer arrives first open the pool.
-  await a.pool.enter(POOL, { groupSize: 2, create: true });
-  await b.pool.enter(POOL, { groupSize: 2, create: true });
-
-  const [aPartner, bPartner] = await Promise.all([partnerOfA, partnerOfB]);
+  // Identify each dancer's partner from the session roster.
+  const partnerId = (client: StarfishClient, clients: { id: string }[]) =>
+    clients.find((c) => c.id !== client.clientId)!.id;
+  const aPartner = partnerId(a, resultA.clients);
+  const bPartner = partnerId(b, resultB.clients);
+  console.log(`[dancer-a] matched with ${aPartner}`);
+  console.log(`[dancer-b] matched with ${bPartner}`);
 
   // Each dancer renders the other's incoming motion.
   a.messaging.messagesFrom$(aPartner).subscribe((frame) => {

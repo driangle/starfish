@@ -1,13 +1,21 @@
 // Pool Matchmaking Example
 // ------------------------
-// Demonstrates: pool enter, auto-matching, and joining matched sessions
+// Demonstrates: joining a declared Project by matchmaking policy
 //
 // Run: npm run pool-matchmaking
-// Requires: Starfish server running at ws://localhost:8080/starfish
+// Requires: Starfish server running at ws://localhost:8080/starfish, started
+//           with a management key and the "starfish-matchmaking" Project
+//           provisioned with an `auto` policy named "duos" (groupSize 2).
+//           See scripts/provision-example-project.sh (referenced in the README).
 //
-// This example creates two clients that enter the same pool in auto mode.
-// The server pairs them, and they join the matched session and exchange
-// a message over pub/sub.
+// Unlike the feature examples (which use the implicit "starfish-examples"
+// Project), matchmaking uses a *declared* Project provisioned out-of-band. The
+// Project owns a named matchmaking policy ("duos") that clients join by name —
+// there is no client-side pool creation, group size, or staging session.
+//
+// Both clients call joinProject("starfish-matchmaking", { policy: "duos" })
+// concurrently: the second entrant triggers the match, the server mints one
+// session, and both land in it. Afterwards they exchange a pub/sub ping/pong.
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -17,6 +25,7 @@ const SERVER_URL = "ws://localhost:8080/starfish";
 function createClient(name: string) {
   return new StarfishClient({
     server: SERVER_URL,
+    project: "starfish-matchmaking",
     webSocketFactory: (url) => new WebSocket(url) as any,
     client: { name },
   });
@@ -26,48 +35,15 @@ async function main() {
   const clientA = createClient("clientA");
   const clientB = createClient("clientB");
 
-  // Connect both clients and join a staging session (required before entering a pool)
-  await clientA.connect();
-  await clientB.connect();
-  await clientA.join("pool-matchmaking-staging");
-  await clientB.join("pool-matchmaking-staging");
-  console.log("Both clients connected and joined staging session.");
-
-  // Track when each client is matched
-  const matchedA = new Promise<string>((resolve) => {
-    clientA.pool.matched$.subscribe((event) => {
-      console.log(
-        `clientA matched! Session: ${event.session}, peers: ${event.peers.map((p) => p.id).join(", ")}`,
-      );
-      resolve(event.session);
-    });
-  });
-
-  const matchedB = new Promise<string>((resolve) => {
-    clientB.pool.matched$.subscribe((event) => {
-      console.log(
-        `clientB matched! Session: ${event.session}, peers: ${event.peers.map((p) => p.id).join(", ")}`,
-      );
-      resolve(event.session);
-    });
-  });
-
-  // Enter the pool — auto mode pairs clients automatically.
-  // create: true lets whichever client arrives first open the pool.
-  console.log("Both clients entering pool 'distant-touch'...");
-  await clientA.pool.enter("distant-touch", { groupSize: 2, create: true });
-  console.log("clientA entered the pool.");
-  await clientB.pool.enter("distant-touch", { groupSize: 2, create: true });
-  console.log("clientB entered the pool.");
-
-  // Wait for both clients to be matched
-  const [sessionA, sessionB] = await Promise.all([matchedA, matchedB]);
-  console.log(`Both clients matched into session: ${sessionA}`);
-
-  // Join the matched session
-  await clientA.join(sessionA);
-  await clientB.join(sessionB);
-  console.log("Both clients joined the matched session.");
+  // Both clients join the "duos" policy of the declared Project concurrently.
+  // The server pairs them and mints a single session both land in.
+  console.log('Both clients joining the "duos" policy of "starfish-matchmaking"...');
+  const [resultA, resultB] = await Promise.all([
+    clientA.joinProject("starfish-matchmaking", { policy: "duos" }),
+    clientB.joinProject("starfish-matchmaking", { policy: "duos" }),
+  ]);
+  console.log(`clientA landed in session: ${resultA.session}`);
+  console.log(`clientB landed in session: ${resultB.session}`);
 
   // Set up clientB to receive a message
   await clientB.topics.subscribe("greetings");

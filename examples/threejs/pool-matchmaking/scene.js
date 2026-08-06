@@ -1,12 +1,16 @@
-// Pool Matchmaking
-// ----------------
-// Demonstrates: pool auto-matching (sf.joinPool), presence tracking after match
+// Policy Matchmaking
+// ------------------
+// Demonstrates: join-by-policy auto-matching, presence tracking
 //
-// The user opens the page and is automatically paired with exactly one other
-// user via pool auto mode. Once matched, both users are placed in a shared 3D
-// scene where they can see each other's cursor position as a ring on the ground
-// plane. The scene transitions through three visual states: waiting, matched,
-// and connected.
+// The scene connects to a declared Project and joins its "duos" matchmaking
+// policy by name. The server matches this app with exactly one other user into
+// a shared session and auto-joins it — there is no client-side matchmaking and
+// no separate "matched" callback. Once a peer appears, both users see each
+// other's cursor as a ring on a shared 3D ground plane.
+//
+// This needs the example Project provisioned out-of-band. Start a server with a
+// management key, then run repo `scripts/provision-example-project.sh` to create
+// the "starfish-matchmaking" Project with its default "duos" policy (groupSize 2).
 //
 // Open this page in two browser tabs to see it in action.
 
@@ -87,16 +91,13 @@ function ensureCursorMesh(peerId) {
 // ---------------------------------------------------------------------------
 
 const waitingEl = document.getElementById("waiting");
-const matchedEl = document.getElementById("matched");
 const connectedEl = document.getElementById("connected");
-const matchedSessionEl = document.getElementById("matched-session");
 
-let state = "waiting"; // "waiting" | "matched" | "connected"
+let state = "waiting"; // "waiting" | "connected"
 
 function setOverlayState(newState) {
   state = newState;
   waitingEl.classList.toggle("active", newState === "waiting");
-  matchedEl.classList.toggle("active", newState === "matched");
   connectedEl.classList.toggle("active", newState === "connected");
 }
 
@@ -104,23 +105,17 @@ function setOverlayState(newState) {
 // Starfish adapter
 // ---------------------------------------------------------------------------
 
+// No session: passing a `project` (with a `policy`) makes the server match this
+// app into a session by the named policy and auto-join it. start() resolves once
+// the match has landed and we've joined the session.
 const sf = starfishThree({
   url: "ws://localhost:8080/starfish",
-  session: "pool-matchmaking-staging",
+  project: "starfish-matchmaking",
+  policy: "duos",
   name: "Peer-" + Math.floor(Math.random() * 1000),
 });
 
-function onMatch(match) {
-  matchedSessionEl.textContent = "Session: " + match.session;
-  setOverlayState("matched");
-
-  // Join the matched session so presence flows between paired peers
-  sf.client.join(match.session);
-}
-
-sf.start().then(() => {
-  sf.joinPool("distant-touch", onMatch);
-});
+sf.start();
 
 // ---------------------------------------------------------------------------
 // Mouse tracking
@@ -132,7 +127,7 @@ window.addEventListener("mousemove", (e) => {
   raycaster.setFromCamera(pointer, camera);
   const groundHits = raycaster.intersectObject(ground);
 
-  if (groundHits.length > 0 && state !== "waiting") {
+  if (groundHits.length > 0) {
     const pt = groundHits[0].point;
     sf.setPresence({ x: pt.x, z: pt.z });
   }
@@ -170,8 +165,8 @@ function animate() {
     }
   }
 
-  // Transition to connected once we see a peer
-  if (state === "matched" && sf.peers.length > 0) {
+  // Transition to connected once a peer appears in the matched session.
+  if (state === "waiting" && sf.peers.length > 0) {
     setOverlayState("connected");
     // Hide the connected overlay after a brief moment
     setTimeout(() => {

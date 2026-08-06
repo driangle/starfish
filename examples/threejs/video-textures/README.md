@@ -6,8 +6,10 @@ media.
 
 ## What it shows
 
-- `media: { three: THREE }` enables the WebRTC media plane (the adapter needs
-  the `THREE` namespace to build video textures without importing `three` itself).
+- The scene declares the implicit, zero-config `starfish-examples` Project and
+  joins the `video-textures-demo` session directly.
+- `media: { three: THREE }` enables the WebRTC media plane (the adapter needs the
+  `THREE` module object to build video textures without importing `three` itself).
 - The adapter auto-links an RTC connection to each peer, so a single
   `sf.media.share(stream)` reaches the whole session.
 - Inbound streams surface as ready-to-use `RemoteTexture` objects; the scene

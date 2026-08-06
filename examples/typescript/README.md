@@ -2,6 +2,12 @@
 
 Node.js scripts demonstrating each feature of the `@starfish/client` SDK.
 
+Every example declares a `project` at connect time. The feature examples use the
+implicit, zero-config `starfish-examples` Project (no provisioning needed). The
+**Pool Matchmaking** example and the **Duet** scenario use a _declared_ Project,
+`starfish-matchmaking`, which must be provisioned out-of-band — see
+[Provision the example Project](#provision-the-example-project).
+
 ## Prerequisites
 
 - Node.js 18+
@@ -93,16 +99,54 @@ loop stays a single circulating stream with no per-frame renegotiation.
 > `RTCVideoSource` (`src/video-feedback.ts`). With nothing to watch, each client logs the
 > average luma of the frames it forwards so you can see the loop advance.
 
+### Pool Matchmaking (`npm run pool-matchmaking`)
+
+Two clients join the `duos` matchmaking policy of the declared
+`starfish-matchmaking` Project concurrently. The server pairs them, mints a
+single session both land in, and they exchange a pub/sub ping/pong. There is no
+client-side pool creation, group size, or staging session — matchmaking is
+driven entirely by the server-side policy the Project was provisioned with.
+
+**SDK features:** `joinProject(project, { policy })`, `subscribe()`, `publish()`, `topic$()`
+
+> **Requires a provisioned Project.** This example needs a server started with a
+> management key and the `starfish-matchmaking` Project provisioned. See
+> [Provision the example Project](#provision-the-example-project).
+
+#### Provision the example Project
+
+The matchmaking example and the Duet scenario use the declared
+`starfish-matchmaking` Project, provisioned with one `auto` policy named `duos`
+(groupSize 2, the default policy). To set it up:
+
+1. Start the server with a management key so the admin API is enabled:
+
+   ```bash
+   # from servers/golang/
+   go run ./cmd/starfish-server --mgmt-key <key>
+   ```
+
+2. Provision the Project by running the repo helper (which POSTs the Project and
+   its `duos` policy to the server's `/admin/projects` admin API):
+
+   ```bash
+   # from examples/typescript/
+   MGMT_KEY=<key> ../../scripts/provision-example-project.sh
+   ```
+
+The implicit `starfish-examples` Project used by the feature examples needs no
+provisioning.
+
 ## Scenarios
 
 Larger, end-to-end examples that each dramatize one creative project and combine
 several SDK features. Every scenario lives in its own folder under `src/scenarios/`
 with a dedicated README. They mirror the [documentation scenarios](../../docs/scenarios/).
 
-| Scenario                                                 | Run                               | Features                                                      |
-| -------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------- |
-| [Constellation](src/scenarios/constellation/README.md)   | `npm run scenario:constellation`  | Presence, broadcast, clock sync                               |
-| [Duet](src/scenarios/duet/README.md)                     | `npm run scenario:duet`           | Pools, WebRTC (WS fallback in Node), unreliable delivery      |
-| [The Long Mural](src/scenarios/the-long-mural/README.md) | `npm run scenario:the-long-mural` | Shared state ops, scopes, optimistic concurrency              |
-| [Chorus](src/scenarios/chorus/README.md)                 | `npm run scenario:chorus`         | Presence, broadcast, `latest`/`critical` delivery, clock sync |
-| [Wander](src/scenarios/wander/README.md)                 | `npm run scenario:wander`         | Direct messaging, request/reply                               |
+| Scenario                                                 | Run                               | Features                                                               |
+| -------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------- |
+| [Constellation](src/scenarios/constellation/README.md)   | `npm run scenario:constellation`  | Presence, broadcast, clock sync                                        |
+| [Duet](src/scenarios/duet/README.md)                     | `npm run scenario:duet`           | Project matchmaking, WebRTC (WS fallback in Node), unreliable delivery |
+| [The Long Mural](src/scenarios/the-long-mural/README.md) | `npm run scenario:the-long-mural` | Shared state ops, scopes, optimistic concurrency                       |
+| [Chorus](src/scenarios/chorus/README.md)                 | `npm run scenario:chorus`         | Presence, broadcast, `latest`/`critical` delivery, clock sync          |
+| [Wander](src/scenarios/wander/README.md)                 | `npm run scenario:wander`         | Direct messaging, request/reply                                        |

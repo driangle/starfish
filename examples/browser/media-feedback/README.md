@@ -19,6 +19,8 @@ this one does the real thing: a WebGL fragment shader on `canvas.captureStream()
   flips from a seed (procedural pattern or webcam) to the inbound peer video — so the
   loop stays one circulating stream with no per-frame renegotiation.
 - `connectRTC()` to establish the mesh link that media rides.
+- The client declares the implicit, zero-config `starfish-examples` Project at
+  connect time, then joins the `media-feedback` session directly.
 
 ## Prerequisites
 

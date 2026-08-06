@@ -4,16 +4,18 @@ An app for moving with a stranger. You open it, start swaying with your phone in
 and moments later a second figure appears on screen mirroring your motion — another
 person, somewhere else, paired with you automatically. No lobby, no invite, no names.
 
-**Starfish features:** pools, WebRTC, unreliable delivery.
+**Starfish features:** Project matchmaking, WebRTC, unreliable delivery.
 
-- **Pools** pair two people without a shared room name.
+- **Project matchmaking** pairs two people via a named server-side policy, without a shared room name.
 - **WebRTC** gives them a direct, low-latency link.
 - **Unreliable delivery** keeps motion fluid instead of stuttering.
 
 ## Run
 
 Requires a Starfish server at `ws://localhost:8080/starfish` (see the
-[Go server instructions](../../../../../servers/golang/README.md)).
+[Go server instructions](../../../../../servers/golang/README.md)) started with a
+management key and the `starfish-matchmaking` Project provisioned — see
+[Provision the example Project](../../../README.md#provision-the-example-project).
 
 ```bash
 # from examples/typescript
@@ -24,8 +26,9 @@ npm run scenario:duet
 
 ## What it does
 
-Both dancers run in one process. They enter a pool; the server pairs them into a
-private session; then each streams motion frames to the other with `unreliable`,
+Both dancers run in one process. They join the `duos` matchmaking policy of the
+declared `starfish-matchmaking` Project; the server pairs them into a private
+session; then each streams motion frames to the other with `unreliable`,
 `unordered` delivery.
 
 **On transport:** in a browser the motion channel would be WebRTC (`preferTransport:

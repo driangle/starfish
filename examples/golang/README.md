@@ -28,6 +28,14 @@ environment variable:
 STARFISH_SERVER_URL=ws://localhost:9000/starfish go run ./connection
 ```
 
+## Projects
+
+Every example declares a `project` at connect time -- the isolation scope its
+sessions and pools resolve within. The feature examples use the implicit
+(zero-config) Project `starfish-examples`: it is not provisioned out-of-band, so
+it behaves permissively. The Pool Matchmaking example instead uses a *declared*
+Project, `starfish-matchmaking`, which must be provisioned first (see below).
+
 ## Examples
 
 Each example is a `package main` in its own directory; run it with `go run`.
@@ -69,6 +77,45 @@ Synchronized timing across clients using round-trip measurement, then scheduling
 an action at a shared server time.
 
 **SDK features:** `ClockSync`, `ClockNow`, `ClockOffset`
+
+### Pool Matchmaking (`go run ./poolmatchmaking`)
+
+Two clients join a *declared* Project by matchmaking **policy name** rather than
+creating a pool client-side. Each calls
+`JoinProject(ctx, project, &JoinProjectOptions{Policy: "duos"})`, which connects
+declaring the Project, enters the named policy, awaits the server-minted match,
+and joins the resulting session -- all in one call. The `duos` policy pairs
+clients (groupSize 2), so the second to join completes the pair and both land in
+the same session; they then exchange a pub/sub message to prove it.
+
+**SDK features:** `JoinProject`, `JoinProjectOptions{Policy}`, `Pool().OnMatched`,
+`PoolMatchedEvent`
+
+Unlike the other examples, this one targets the declared Project
+`starfish-matchmaking`, which must be provisioned first.
+
+#### Provision the example Project
+
+The declared Project and its `duos` policy are provisioned through the server's
+admin API, which is served on `:8080` only when the server is started with a
+management key:
+
+```bash
+# In the Go server directory (servers/golang):
+go run . -mgmt-key <key>
+```
+
+Then provision the Project against that admin API:
+
+```bash
+../../scripts/provision-example-project.sh
+```
+
+Once the Project exists, run the example:
+
+```bash
+go run ./poolmatchmaking
+```
 
 ## How incoming messages are delivered
 
