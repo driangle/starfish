@@ -32,25 +32,29 @@ describe("Events", () => {
       expect(events.events$({ resource: "topic" })).not.toBe(events.events$({ resource: "data" }));
     });
 
-    it("does not accumulate listeners on the parent across repeated calls", () => {
+    it("does not accumulate listeners on the parent across repeated subscriptions", () => {
       const events = new Events();
       const before = parentListenerCount(events);
 
-      for (let i = 0; i < 50; i++) {
-        events.events$({ resource: "topic", method: "publish" });
-      }
+      // The memoized stream binds to the parent lazily and reference-counted, so
+      // many subscribers for one filter share a single upstream listener.
+      const stream = events.events$({ resource: "topic", method: "publish" });
+      const unsubs = Array.from({ length: 50 }, () => stream.subscribe(() => {}));
 
-      // One bridge listener for the single distinct filter, regardless of call count.
       expect(parentListenerCount(events)).toBe(before + 1);
+
+      // ...and it is released once the last subscriber leaves.
+      for (const unsub of unsubs) unsub();
+      expect(parentListenerCount(events)).toBe(before);
     });
 
-    it("adds one bridge listener per distinct filter", () => {
+    it("binds one upstream listener per distinct subscribed filter", () => {
       const events = new Events();
       const before = parentListenerCount(events);
 
-      events.events$({ resource: "topic" });
-      events.events$({ resource: "data" });
-      events.events$({ resource: "topic" });
+      events.events$({ resource: "topic" }).subscribe(() => {});
+      events.events$({ resource: "data" }).subscribe(() => {});
+      events.events$({ resource: "topic" }).subscribe(() => {});
 
       expect(parentListenerCount(events)).toBe(before + 2);
     });

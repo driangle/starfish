@@ -2,11 +2,12 @@
 id: "01kyfad05"
 phase: mvp
 title: "Add combinators to reactive primitives in TS SDK"
-status: pending
+status: completed
 priority: low
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
 created_at: 2026-07-26
+completed_at: 2026-08-06
 ---
 
 # Add combinators to reactive primitives in TS SDK
@@ -22,17 +23,17 @@ while keeping the SDK RxJS-free (see `docs/adr/0001-lightweight-reactive-primiti
 
 ## Tasks
 
-- [ ] Add `.map()` and `.filter()` to both `Observable` and `EventStream`, returning
+- [x] Add `.map()` and `.filter()` to both `Observable` and `EventStream`, returning
       the same primitive and correctly propagating unsubscription to the source
-- [ ] Add a static `combineLatest` (and optionally `scan`) for `Observable`
-- [ ] Export a shared `Subscribable<T>` interface (`{ subscribe(cb): Unsubscribe }`)
+- [x] Add a static `combineLatest` (and optionally `scan`) for `Observable`
+- [x] Export a shared `Subscribable<T>` interface (`{ subscribe(cb): Unsubscribe }`)
       implemented by both primitives, so consumers can write stream-generic helpers
-- [ ] Re-implement `messagesFrom$` / `events$(filter)` in terms of `.filter()` (coordinate
+- [x] Re-implement `messagesFrom$` / `events$(filter)` in terms of `.filter()` (coordinate
       with the H2 leak-fix task `01kyfabfb` so they share one correct implementation)
-- [ ] Consider `EventStream.hold(initial): Observable` / `Observable.asStream()` to let
+- [x] Consider `EventStream.hold(initial): Observable` / `Observable.asStream()` to let
       the two primitives interoperate for stateful views
-- [ ] Add tests for operator behavior and unsubscription propagation
-- [ ] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
+- [x] Add tests for operator behavior and unsubscription propagation
+- [x] Run the SDK verification suite (`npm run check`, `lint`, `format:check`, `test`)
 
 ## Acceptance Criteria
 

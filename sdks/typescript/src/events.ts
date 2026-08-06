@@ -15,18 +15,11 @@ export class Events {
     const key = filterKey(filter);
     let filtered = this.filteredStreams.get(key);
     if (!filtered) {
-      filtered = new EventStream<StarfishFrame>();
+      // Memoize per distinct filter for stable identity. `.filter()` binds to
+      // the parent stream lazily and reference-counted, so subscribers sharing
+      // a filter share one upstream listener, torn down when the last leaves.
+      filtered = this.stream.filter((frame) => matchesFilter(frame, filter));
       this.filteredStreams.set(key, filtered);
-      // One bridge subscription per distinct filter, created lazily and kept
-      // for the lifetime of the memoized stream — so repeated calls with the
-      // same filter don't accumulate listeners on the parent stream.
-      this.stream.subscribe((frame) => {
-        if (filter.resource && frame.header.resource !== filter.resource) return;
-        if (filter.method && frame.header.method !== filter.method) return;
-        if (filter.topic && frame.header.topic !== filter.topic) return;
-        if (filter.from && frame.header.from !== filter.from) return;
-        filtered!.emit(frame);
-      });
     }
 
     return filtered;
@@ -35,6 +28,15 @@ export class Events {
   subscribe(callback: (frame: StarfishFrame) => void): Unsubscribe {
     return this.stream.subscribe(callback);
   }
+}
+
+/** True if `frame` satisfies every field present on `filter`. */
+function matchesFilter(frame: StarfishFrame, filter: EventFilter): boolean {
+  if (filter.resource && frame.header.resource !== filter.resource) return false;
+  if (filter.method && frame.header.method !== filter.method) return false;
+  if (filter.topic && frame.header.topic !== filter.topic) return false;
+  if (filter.from && frame.header.from !== filter.from) return false;
+  return true;
 }
 
 /**

@@ -62,7 +62,13 @@ export type {
   PoolAssignment,
 } from "./pool-types.js";
 
-export { Observable, EventStream, type ReadonlyObservable, type Unsubscribe } from "./emitter.js";
+export {
+  Observable,
+  EventStream,
+  type ReadonlyObservable,
+  type Subscribable,
+  type Unsubscribe,
+} from "./emitter.js";
 export { Clock } from "./clock.js";
 export { Presence } from "./presence.js";
 export { Pool } from "./pool.js";

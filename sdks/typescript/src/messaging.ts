@@ -30,16 +30,12 @@ export class Messaging {
   messagesFrom$<T = Record<string, unknown>>(peerId: string): EventStream<StarfishFrame<T>> {
     let filtered = this.peerStreams.get(peerId);
     if (!filtered) {
-      filtered = new EventStream<StarfishFrame>();
+      // Memoize per peer for stable identity (mirrors topic$/key$). `.filter()`
+      // binds to messages$ lazily and reference-counted, so any number of
+      // subscribers to this peer share a single upstream listener that is torn
+      // down when the last one leaves.
+      filtered = this.messages$.filter((frame) => frame.header.from === peerId);
       this.peerStreams.set(peerId, filtered);
-      // One bridge subscription per peer, created lazily and kept for the
-      // lifetime of the memoized stream — so repeated calls don't accumulate
-      // listeners on messages$. Mirrors topic$/key$ identity semantics.
-      this.messages$.subscribe((frame) => {
-        if (frame.header.from === peerId) {
-          filtered!.emit(frame);
-        }
-      });
     }
     // Callers opt into the payload type per call; the memoized stream is untyped
     // internally (a single stream serves every T requested for this peer).

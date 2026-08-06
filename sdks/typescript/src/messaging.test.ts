@@ -171,25 +171,29 @@ describe("Messaging", () => {
       expect(messaging.messagesFrom$("alice")).not.toBe(messaging.messagesFrom$("bob"));
     });
 
-    it("does not accumulate listeners on messages$ across repeated calls", () => {
+    it("does not accumulate listeners on messages$ across repeated subscriptions", () => {
       const messaging = new Messaging(mockConnection(), mockSession());
       const before = listenerCount(messaging.messages$);
 
-      for (let i = 0; i < 50; i++) {
-        messaging.messagesFrom$("alice");
-      }
+      // The memoized stream binds to messages$ lazily and reference-counted, so
+      // many subscribers for one peer share a single upstream listener.
+      const stream = messaging.messagesFrom$("alice");
+      const unsubs = Array.from({ length: 50 }, () => stream.subscribe(() => {}));
 
-      // One bridge listener for the single distinct peer, regardless of call count.
       expect(listenerCount(messaging.messages$)).toBe(before + 1);
+
+      // ...and it is released once the last subscriber leaves.
+      for (const unsub of unsubs) unsub();
+      expect(listenerCount(messaging.messages$)).toBe(before);
     });
 
-    it("adds one bridge listener per distinct peer", () => {
+    it("binds one upstream listener per distinct subscribed peer", () => {
       const messaging = new Messaging(mockConnection(), mockSession());
       const before = listenerCount(messaging.messages$);
 
-      messaging.messagesFrom$("alice");
-      messaging.messagesFrom$("bob");
-      messaging.messagesFrom$("alice");
+      messaging.messagesFrom$("alice").subscribe(() => {});
+      messaging.messagesFrom$("bob").subscribe(() => {});
+      messaging.messagesFrom$("alice").subscribe(() => {});
 
       expect(listenerCount(messaging.messages$)).toBe(before + 2);
     });

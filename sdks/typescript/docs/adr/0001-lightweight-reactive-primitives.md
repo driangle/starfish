@@ -48,10 +48,13 @@ paid by every consumer. The reactive surface we actually need is small — essen
 
 **What we knowingly give up:**
 
-- **Operators.** No `map`/`filter`/`debounceTime`/`combineLatest`/`switchMap`/etc.
-  Transformations are done at the call site or not at all. (`events$(filter)` in
-  `events.ts` hand-rolls what `.pipe(filter(...))` would give for free — an accepted
-  cost at the current scale.)
+- **Most operators.** We ship a deliberately small set — `map`/`filter` on both
+  primitives, plus `Observable.combineLatest`, `asStream`, and `EventStream.hold`
+  (`emitter.ts`). These are lazy and reference-counted, so a derived stream never
+  leaks a subscription on its source; `messagesFrom$`/`events$(filter)` are built
+  on `.filter()` rather than hand-rolled. We do **not** ship the long tail
+  (`debounceTime`/`switchMap`/`scan`/etc.) — add them only when a concrete need
+  appears, at the call site until then.
 - **No `complete` / `error` channels.** Streams never terminate or error; teardown is
   manual. Operators that require termination (`toArray`, `last`, `reduce`) don't apply.
 - **Less turnkey familiarity.** RxJS users must learn that `$` here means a minimal
