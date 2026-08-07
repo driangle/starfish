@@ -1,7 +1,7 @@
 ---
 id: "01kzea5xf"
 title: "Generate JVM/Kotlin SDK API reference docs (Dokka)"
-status: pending
+status: completed
 priority: low
 type: docs
 effort: small
@@ -11,6 +11,7 @@ tags: ["docs", "api-reference", "sdk-jvm"]
 touches: ["sdk/jvm"]
 context: ["sdks/jvm/build.gradle.kts", "sdks/jvm/src"]
 created_at: 2026-08-07
+completed_at: 2026-08-07
 ---
 
 # Generate JVM/Kotlin SDK API reference docs (Dokka)
@@ -27,13 +28,13 @@ All work stays inside `sdks/jvm/` — no shared docs/build files.
 
 ## Tasks
 
-- [ ] Apply the Dokka Gradle plugin in `sdks/jvm/build.gradle.kts`
-- [ ] Configure the Dokka task's output directory / add the conventional doc
+- [x] Apply the Dokka Gradle plugin in `sdks/jvm/build.gradle.kts`
+- [x] Configure the Dokka task's output directory / add the conventional doc
       target (per the foundation's convention) so generated HTML lands in
       `docs/public/api/jvm/`
-- [ ] Verify the reference covers the public Kotlin API surface with KDoc
+- [x] Verify the reference covers the public Kotlin API surface with KDoc
       rendered and package/module structure intact
-- [ ] Confirm the docs-site aggregation picks it up and it serves under
+- [x] Confirm the docs-site aggregation picks it up and it serves under
       `/starfish/api/jvm/`
 
 ## Acceptance Criteria

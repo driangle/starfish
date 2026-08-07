@@ -1,7 +1,7 @@
 ---
 id: "01kzea5xc"
 title: "Generate Go SDK API reference docs"
-status: pending
+status: completed
 priority: low
 type: docs
 effort: small
@@ -11,6 +11,7 @@ tags: ["docs", "api-reference", "sdk-golang"]
 touches: ["sdk/golang"]
 context: ["sdks/golang/starfish/doc.go", "sdks/golang/README.md"]
 created_at: 2026-08-07
+completed_at: 2026-08-07
 ---
 
 # Generate Go SDK API reference docs
@@ -28,14 +29,14 @@ All work stays inside `sdks/golang/` — no shared docs/build files.
 
 ## Tasks
 
-- [ ] Choose a static godoc HTML generator (e.g. `pkgsite`/`godoc-static`) and
+- [x] Choose a static godoc HTML generator (e.g. `pkgsite`/`godoc-static`) and
       record the choice + invocation in the SDK README
-- [ ] Add the conventional doc target (per the foundation's convention) that
+- [x] Add the conventional doc target (per the foundation's convention) that
       renders the `starfish` package docs to static HTML in
       `docs/public/api/go/`
-- [ ] Ensure `doc.go` and exported symbols render with correct cross-links and
+- [x] Ensure `doc.go` and exported symbols render with correct cross-links and
       that examples (if any) appear
-- [ ] Confirm the docs-site aggregation picks it up and it serves under
+- [x] Confirm the docs-site aggregation picks it up and it serves under
       `/starfish/api/go/`
 
 ## Acceptance Criteria

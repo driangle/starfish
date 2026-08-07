@@ -1,7 +1,7 @@
 ---
 id: "01kzea5xb"
 title: "Generate TypeScript SDK API reference docs (TypeDoc)"
-status: pending
+status: completed
 priority: low
 type: docs
 effort: small
@@ -11,6 +11,7 @@ tags: ["docs", "api-reference", "sdk-typescript"]
 touches: ["sdk/typescript"]
 context: ["sdks/typescript/package.json", "sdks/typescript/src"]
 created_at: 2026-08-07
+completed_at: 2026-08-07
 ---
 
 # Generate TypeScript SDK API reference docs (TypeDoc)
@@ -27,14 +28,14 @@ target defined by the foundation.
 
 ## Tasks
 
-- [ ] Add `typedoc` as a dev dependency in `sdks/typescript/package.json`
-- [ ] Add a `typedoc.json` (entry point = the SDK's public entry, e.g.
+- [x] Add `typedoc` as a dev dependency in `sdks/typescript/package.json`
+- [x] Add a `typedoc.json` (entry point = the SDK's public entry, e.g.
       `src/index.ts`; exclude internals/tests) configured to emit static HTML
-- [ ] Add the conventional doc target (per the foundation's convention, e.g. a
+- [x] Add the conventional doc target (per the foundation's convention, e.g. a
       `docs:api` npm script) that outputs to `docs/public/api/typescript/`
-- [ ] Verify the generated reference covers the public surface (client, session,
+- [x] Verify the generated reference covers the public surface (client, session,
       topics, presence, data, media) and renders standalone
-- [ ] Confirm the docs-site aggregation picks it up and it serves under
+- [x] Confirm the docs-site aggregation picks it up and it serves under
       `/starfish/api/typescript/`
 
 ## Acceptance Criteria

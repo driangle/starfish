@@ -1,7 +1,7 @@
 ---
 id: "01kzea5xd"
 title: "Generate Python SDK API reference docs (pdoc)"
-status: pending
+status: completed
 priority: low
 type: docs
 effort: small
@@ -11,6 +11,7 @@ tags: ["docs", "api-reference", "sdk-python"]
 touches: ["sdk/python"]
 context: ["sdks/python/pyproject.toml", "sdks/python/starfish"]
 created_at: 2026-08-07
+completed_at: 2026-08-07
 ---
 
 # Generate Python SDK API reference docs (pdoc)
@@ -27,13 +28,13 @@ All work stays inside `sdks/python/` — no shared docs/build files.
 
 ## Tasks
 
-- [ ] Add `pdoc` as a dev/docs dependency in `sdks/python/pyproject.toml`
-- [ ] Add the conventional doc target (per the foundation's convention) that
+- [x] Add `pdoc` as a dev/docs dependency in `sdks/python/pyproject.toml`
+- [x] Add the conventional doc target (per the foundation's convention) that
       runs pdoc over the `starfish` package and outputs static HTML to
       `docs/public/api/python/`
-- [ ] Verify the reference covers the public surface (client, session, topics,
+- [x] Verify the reference covers the public surface (client, session, topics,
       presence, data, pool) with docstrings rendered
-- [ ] Confirm the docs-site aggregation picks it up and it serves under
+- [x] Confirm the docs-site aggregation picks it up and it serves under
       `/starfish/api/python/`
 
 ## Acceptance Criteria
