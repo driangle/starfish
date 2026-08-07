@@ -64,7 +64,7 @@ export class StarfishP5 {
     this.topics = new TopicRouter(() => this.client);
 
     this.subscriptions.push(
-      this.client.connection$.subscribe((state) => {
+      this.client.connectionState$.subscribe((state) => {
         this._connected = state === "connected";
       }),
     );

@@ -10,16 +10,16 @@ describe("computeReconnectDelay", () => {
     expect(computeReconnectDelay(3, { maxRetries: 3 })).toBeNull();
   });
 
-  it("grows the delay with each attempt, capped at maxDelay", () => {
-    const d0 = computeReconnectDelay(0, { baseDelay: 1000, maxDelay: 30_000 })!;
-    const d3 = computeReconnectDelay(3, { baseDelay: 1000, maxDelay: 30_000 })!;
+  it("grows the delay with each attempt, capped at maxDelayMs", () => {
+    const d0 = computeReconnectDelay(0, { baseDelayMs: 1000, maxDelayMs: 30_000 })!;
+    const d3 = computeReconnectDelay(3, { baseDelayMs: 1000, maxDelayMs: 30_000 })!;
     expect(d0).toBeGreaterThanOrEqual(1000);
     expect(d3).toBeGreaterThan(d0);
-    expect(computeReconnectDelay(20, { baseDelay: 1000, maxDelay: 30_000 })).toBe(30_000);
+    expect(computeReconnectDelay(20, { baseDelayMs: 1000, maxDelayMs: 30_000 })).toBe(30_000);
   });
 
-  it("never returns a negative delay even with a misconfigured negative baseDelay", () => {
-    const delay = computeReconnectDelay(0, { baseDelay: -5000, maxDelay: -1000 });
+  it("never returns a negative delay even with a misconfigured negative baseDelayMs", () => {
+    const delay = computeReconnectDelay(0, { baseDelayMs: -5000, maxDelayMs: -1000 });
     expect(delay).not.toBeNull();
     expect(delay!).toBeGreaterThanOrEqual(0);
   });

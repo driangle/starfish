@@ -31,7 +31,7 @@ describe("public payload typing (M3)", () => {
     expectTypeOf(
       client.state.get<number>({ key: "score", scope: "session" }),
     ).resolves.toEqualTypeOf<StateResult<number>>();
-    expectTypeOf(client.state.key$<number>("score")).toEqualTypeOf<
+    expectTypeOf(client.state.keyChanges$<number>("score")).toEqualTypeOf<
       EventStream<StateResult<number>>
     >();
   });

@@ -69,7 +69,7 @@ Attempted to send a frame while not connected.
 - Calling `publish`, `send`, `subscribe`, or other methods before `connect()` completes
 - Connection dropped and reconnection hasn't succeeded yet
 
-**Fix:** Ensure `await client.connect()` has resolved before calling other methods. Monitor `connection$` to know when you're connected.
+**Fix:** Ensure `await client.connect()` has resolved before calling other methods. Monitor `connectionState$` to know when you're connected.
 
 #### `CONNECTION_LOST`
 
@@ -228,7 +228,7 @@ RTC transport was requested with `fallback: false` but no RTC peers are connecte
 
 2. **Enable WebRTC** for peer-to-peer communication. This bypasses the server for data delivery.
 
-3. **Sync clocks** with `client.clock.sync()` before using time-sensitive features. Without sync, `client.at()` may fire at the wrong time.
+3. **Sync clocks** with `client.clock.sync()` before using time-sensitive features. Without sync, `client.clock.runAt()` may fire at the wrong time.
 
 ### Node.js Specific
 

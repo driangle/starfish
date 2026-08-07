@@ -24,7 +24,7 @@ async function main() {
   });
 
   // Subscribe to connection state changes
-  client.connection$.subscribe((state) => {
+  client.connectionState$.subscribe((state) => {
     console.log(`Connection state: ${state}`);
   });
 

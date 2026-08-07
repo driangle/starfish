@@ -3,8 +3,8 @@ import type { ReconnectOptions } from "./types.js";
 const DEFAULTS = {
   enabled: true,
   maxRetries: Infinity,
-  baseDelay: 1000,
-  maxDelay: 30_000,
+  baseDelayMs: 1000,
+  maxDelayMs: 30_000,
 };
 
 export function computeReconnectDelay(attempt: number, options?: ReconnectOptions): number | null {
@@ -13,10 +13,10 @@ export function computeReconnectDelay(attempt: number, options?: ReconnectOption
   if (!opts.enabled || attempt >= opts.maxRetries) return null;
 
   const delay = Math.min(
-    opts.baseDelay * Math.pow(2, attempt) + Math.random() * opts.baseDelay,
-    opts.maxDelay,
+    opts.baseDelayMs * Math.pow(2, attempt) + Math.random() * opts.baseDelayMs,
+    opts.maxDelayMs,
   );
-  // Clamp: a misconfigured negative baseDelay/maxDelay must never yield a
+  // Clamp: a misconfigured negative baseDelayMs/maxDelayMs must never yield a
   // negative setTimeout delay.
   return Math.max(0, delay);
 }

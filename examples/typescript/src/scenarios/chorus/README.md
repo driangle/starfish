@@ -27,7 +27,7 @@ npm run scenario:chorus
 The performer plus one phone per voice run in one process. Each phone syncs its clock
 and announces its voice through presence. The performer broadcasts a cue per voice — a
 note plus a server timestamp half a second ahead — using `latest` delivery, and each
-phone plays at that exact moment via `clock.at`. A final `critical` broadcast cuts the
+phone plays at that exact moment via `clock.runAt`. A final `critical` broadcast cuts the
 room to silence.
 
 See the [scenario write-up](../../../../../docs/scenarios/chorus.md) for the narrative

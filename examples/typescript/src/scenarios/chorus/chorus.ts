@@ -13,7 +13,7 @@
 //
 // SDK features: presence.set(), presence$, messaging.broadcast() with latest
 //               delivery and critical priority, clock.sync(), clock.now(),
-//               clock.at(), messaging.messages$
+//               clock.runAt(), messaging.messages$
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -73,7 +73,7 @@ async function main() {
         return;
       }
       if (voice === myVoice || voice === "all") {
-        phone.clock.at(at!, () => {
+        phone.clock.runAt(at!, () => {
           console.log(`[phone-${myVoice}] play ${freq}Hz at local time ${Date.now()}`);
         });
       }

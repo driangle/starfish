@@ -2,12 +2,13 @@ import type { Clock } from "./clock.js";
 import type { Connection } from "./connection.js";
 import type { RTC } from "./rtc.js";
 import type { StarfishFrame } from "./types.js";
+import type { Unsubscribe } from "./emitter.js";
 
 const MAX_SCHEDULE_HORIZON_MS = 5 * 60_000;
 
 /** Holds synchronized cue events until their server-clock surface time (§22.3). */
 export class ScheduledDelivery {
-  private timers = new Set<ReturnType<typeof setTimeout>>();
+  private cancels = new Set<Unsubscribe>();
 
   constructor(
     private clock: Clock,
@@ -41,15 +42,15 @@ export class ScheduledDelivery {
     // Clamp far-future cues to a bounded local hold so an untrusted sender
     // cannot retain payloads and timers indefinitely (§22.3).
     const targetTime = Math.min(execAt, this.clock.now() + MAX_SCHEDULE_HORIZON_MS);
-    const timer = this.clock.at(targetTime, () => {
-      this.timers.delete(timer);
+    const cancel = this.clock.runAt(targetTime, () => {
+      this.cancels.delete(cancel);
       this.dispatch(frame);
     });
-    this.timers.add(timer);
+    this.cancels.add(cancel);
   }
 
   clear(): void {
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers.clear();
+    for (const cancel of this.cancels) cancel();
+    this.cancels.clear();
   }
 }

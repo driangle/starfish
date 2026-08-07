@@ -306,12 +306,12 @@ const result = await client.state.get({ key: "score", scope: "session" });
 console.log(result.value, result.version);
 
 // Listen for changes to a specific key
-client.state.key$("score").subscribe((result) => {
+client.state.keyChanges$("score").subscribe((result) => {
   console.log("Score updated:", result.value);
 });
 
 // Listen for all state changes
-client.state.changed$.subscribe((result) => {
+client.state.changes$.subscribe((result) => {
   console.log(result.key, result.value);
 });
 ```
@@ -573,7 +573,7 @@ disconnected → connecting → connected → reconnecting → connected
 ::: code-group
 
 ```ts [TypeScript]
-client.connection$.subscribe((state) => {
+client.connectionState$.subscribe((state) => {
   console.log("Connection state:", state);
 });
 ```

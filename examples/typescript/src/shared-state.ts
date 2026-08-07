@@ -33,7 +33,7 @@ async function main() {
   console.log("Both clients joined session.\n");
 
   // Watch all state changes from Client-B's perspective
-  clientB.state.changed$.subscribe((result) => {
+  clientB.state.changes$.subscribe((result) => {
     console.log(
       `[Client-B] State changed: ${result.key} = ${JSON.stringify(result.value)} (v${result.version})`,
     );
@@ -100,7 +100,7 @@ async function main() {
 
   // --- Watch specific key ---
   console.log("\nClient-A watches 'status' key:");
-  clientA.state.key$("status").subscribe((result) => {
+  clientA.state.keyChanges$("status").subscribe((result) => {
     console.log(`  status updated to: ${JSON.stringify(result.value)}`);
   });
 

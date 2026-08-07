@@ -28,7 +28,7 @@ npm run scenario:constellation
 The demo runs the whole piece in one process: a projection-wall client plus several
 phone clients. Each phone syncs its clock, shares a star through presence, and waits.
 When enough phones have joined, the wall picks a server time two seconds out and
-broadcasts it. Every phone schedules its pulse with `clock.at`, so despite different
+broadcasts it. Every phone schedules its pulse with `clock.runAt`, so despite different
 local clocks they all fire at the same real moment.
 
 See the [scenario write-up](../../../../../docs/scenarios/constellation.md) for the

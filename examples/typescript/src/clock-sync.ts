@@ -63,11 +63,11 @@ async function main() {
 
   await new Promise<void>((resolve) => {
     let fired = 0;
-    clientA.clock.at(targetTime, () => {
+    clientA.clock.runAt(targetTime, () => {
       console.log(`  Client-A fired at local time ${Date.now()}`);
       if (++fired === 2) resolve();
     });
-    clientB.clock.at(targetTime, () => {
+    clientB.clock.runAt(targetTime, () => {
       console.log(`  Client-B fired at local time ${Date.now()}`);
       if (++fired === 2) resolve();
     });

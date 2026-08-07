@@ -41,7 +41,7 @@ function cue(voice, freq) {
 // On each phone:
 client.messages$.subscribe((frame) => {
   const { voice, freq, at } = frame.payload;
-  if (voice === myVoice || voice === "all") client.clock.at(at, () => playTone(freq));
+  if (voice === myVoice || voice === "all") client.clock.runAt(at, () => playTone(freq));
 });
 ```
 

@@ -71,7 +71,7 @@ function animate() {
 
 For event-driven state (e.g. distinguishing `connecting` / `reconnecting` / `disconnected`
 or reacting to a dropped connection), subscribe to the underlying client's observable via
-the public `client`: `sf.client.connection$.subscribe((state) => …)`.
+the public `client`: `sf.client.connectionState$.subscribe((state) => …)`.
 
 ## Realtime Media (WebRTC)
 

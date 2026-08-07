@@ -20,7 +20,7 @@ const client = new StarfishClient({
   reconnect: { enabled: true },
 });
 
-client.connection$.subscribe((state) => {
+client.connectionState$.subscribe((state) => {
   switch (state) {
     case "disconnected":
       showBanner("Disconnected");
@@ -125,7 +125,7 @@ The observable/stream fires on every transition, so you can update your UI or pa
 
 ```typescript [TypeScript]
 // Access the current value without subscribing
-const currentState = client.connection$.value;
+const currentState = client.connectionState$.value;
 if (currentState === "connected") {
   client.publish("chat", { text: "I'm online!" });
 }
@@ -152,7 +152,7 @@ if current_state == ConnectionState.CONNECTED:
 
 ```typescript [TypeScript]
 function safeSend(client, to, payload) {
-  if (client.connection$.value !== "connected") {
+  if (client.connectionState$.value !== "connected") {
     console.warn("Not connected — message not sent");
     return;
   }

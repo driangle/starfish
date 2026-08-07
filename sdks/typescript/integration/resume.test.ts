@@ -27,7 +27,7 @@ describe("SDK: resume / reconnection", () => {
     // Resuming with the stored token restores the same clientId; a fresh
     // connection would have been assigned a brand-new one.
     expect(client.clientId).toBe(originalId);
-    expect(client.connection$.value).toBe("connected");
+    expect(client.connectionState$.value).toBe("connected");
   });
 
   it("restores session membership after resume", async () => {
@@ -76,7 +76,7 @@ describe("SDK: resume / reconnection", () => {
     (client as any).connection.resumeToken = "invalid-token-xyz";
     await client.connect();
 
-    expect(client.connection$.value).toBe("connected");
+    expect(client.connectionState$.value).toBe("connected");
     expect(client.clientId).not.toBe(originalId);
   });
 });

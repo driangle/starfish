@@ -53,6 +53,9 @@ function mockClock(): Clock {
   return {
     synchronized: true,
     now: () => Date.now(),
-    at: (serverTime, callback) => setTimeout(callback, serverTime - Date.now()),
+    runAt: (serverTime, callback) => {
+      const timer = setTimeout(callback, serverTime - Date.now());
+      return () => clearTimeout(timer);
+    },
   } as Clock;
 }

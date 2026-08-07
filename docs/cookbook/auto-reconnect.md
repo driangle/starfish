@@ -20,13 +20,13 @@ const client = new StarfishClient({
   reconnect: {
     enabled: true,
     maxRetries: 10,
-    baseDelay: 1000,   // start at 1 second
-    maxDelay: 30_000,  // cap at 30 seconds
+    baseDelayMs: 1000,   // start at 1 second
+    maxDelayMs: 30_000,  // cap at 30 seconds
   },
 });
 
 // Monitor connection state to react to reconnections
-client.connection$.subscribe((state) => {
+client.connectionState$.subscribe((state) => {
   console.log("Connection:", state);
   // "connecting" | "connected" | "reconnecting" | "disconnected"
 });
@@ -87,8 +87,8 @@ The reconnection system uses exponential backoff with jitter:
 
 - **`enabled`** — turn automatic reconnection on or off (default: `true`)
 - **`maxRetries`** — maximum number of reconnection attempts before giving up
-- **`baseDelay`** — initial delay between retries in milliseconds (seconds in Swift)
-- **`maxDelay`** — upper bound on the delay between retries
+- **`baseDelayMs`** — initial delay between retries in milliseconds (`baseDelay` in seconds in Swift)
+- **`maxDelayMs`** — upper bound on the delay between retries (`maxDelay` in Swift)
 
 When the connection drops, the client transitions to `reconnecting` state and begins retrying. After a successful reconnect it automatically rejoins any previously joined session and resubscribes to topics.
 

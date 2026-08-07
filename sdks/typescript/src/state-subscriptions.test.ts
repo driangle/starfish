@@ -74,9 +74,9 @@ describe("State per-key subscription (§12.4)", () => {
     const all = vi.fn();
     const score = vi.fn();
     const health = vi.fn();
-    state.changed$.subscribe(all);
-    state.key$("score").subscribe(score);
-    state.key$("health").subscribe(health);
+    state.changes$.subscribe(all);
+    state.keyChanges$("score").subscribe(score);
+    state.keyChanges$("health").subscribe(health);
 
     state.handleFrame(changedFrame("score"));
     state.handleFrame(changedFrame("health"));
@@ -89,7 +89,7 @@ describe("State per-key subscription (§12.4)", () => {
   it("delivers prefix matches but not non-matching keys", async () => {
     const state = await subscribed(mockConnection(), { prefixes: ["sketch/"] });
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame(changedFrame("sketch/1"));
     state.handleFrame(changedFrame("board"));
@@ -101,7 +101,7 @@ describe("State per-key subscription (§12.4)", () => {
   it("delivers every change when there is no subscription (firehose)", () => {
     const state = new State(mockConnection(), mockSession());
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame(changedFrame("anything"));
     state.handleFrame(changedFrame("else"));
@@ -112,7 +112,7 @@ describe("State per-key subscription (§12.4)", () => {
   it("always delivers self-scoped changes even with an active subscription", async () => {
     const state = await subscribed(mockConnection(), { keys: ["score"] });
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame(changedFrame("private", "self"));
 
@@ -124,7 +124,7 @@ describe("State per-key subscription (§12.4)", () => {
     const state = await subscribed(conn, { keys: ["score"] });
     await state.subscribe({ keys: ["health"] });
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame(changedFrame("score"));
     state.handleFrame(changedFrame("health"));
@@ -147,7 +147,7 @@ describe("State per-key subscription (§12.4)", () => {
     );
 
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
     state.handleFrame(changedFrame("score"));
     state.handleFrame(changedFrame("health"));
     expect(cb).toHaveBeenCalledTimes(1);
@@ -160,7 +160,7 @@ describe("State per-key subscription (§12.4)", () => {
     state.unsubscribe();
 
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
     state.handleFrame(changedFrame("anything"));
     expect(cb).toHaveBeenCalledTimes(1);
   });

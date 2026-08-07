@@ -77,6 +77,12 @@ export interface RTCOptions {
   iceServers?: IceServer[];
 }
 
+/**
+ * Lifecycle of a single peer-to-peer RTC connection. Deliberately distinct from
+ * the client's {@link ConnectionState} (which has no `failed` state and adds
+ * `reconnecting`): a peer link and the server connection have different
+ * lifecycles, so they are modeled as separate unions rather than forced to share one.
+ */
 export type RTCPeerState = "connecting" | "connected" | "disconnected" | "failed";
 
 export interface RTCPeerInfo {

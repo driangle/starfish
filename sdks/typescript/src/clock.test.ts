@@ -171,7 +171,7 @@ describe("Clock", () => {
     expect(clock.offset).toBe(-1000);
   });
 
-  it("at() schedules callback at server time", () => {
+  it("runAt() schedules callback at server time", () => {
     const conn = mockConnection();
     const clock = new Clock(conn);
     // Simulate offset of +100ms (server is 100ms ahead)
@@ -180,12 +180,27 @@ describe("Clock", () => {
     vi.setSystemTime(1000);
 
     const callback = vi.fn();
-    clock.at(1200, callback); // server time 1200 = local time 1100
+    clock.runAt(1200, callback); // server time 1200 = local time 1100
 
     vi.advanceTimersByTime(99);
     expect(callback).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(1);
     expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it("runAt() returns a cancel that prevents the callback from firing", () => {
+    const conn = mockConnection();
+    const clock = new Clock(conn);
+    (clock as any)._offset = 100;
+
+    vi.setSystemTime(1000);
+
+    const callback = vi.fn();
+    const cancel = clock.runAt(1200, callback);
+
+    cancel();
+    vi.advanceTimersByTime(1000);
+    expect(callback).not.toHaveBeenCalled();
   });
 });

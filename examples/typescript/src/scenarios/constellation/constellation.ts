@@ -12,7 +12,7 @@
 // the same server time using the synchronized clock.
 //
 // SDK features: presence.set(), presence$, peers$, messaging.broadcast(),
-//               clock.sync(), clock.now(), clock.at(), messaging.messages$
+//               clock.sync(), clock.now(), clock.runAt(), messaging.messages$
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -74,7 +74,7 @@ async function main() {
     phone.messaging.messages$.subscribe((frame) => {
       if (frame.payload?.kind === "pulse") {
         const at = frame.payload.at as number;
-        phone.clock.at(at, () => {
+        phone.clock.runAt(at, () => {
           console.log(`[${phone.clientId}] pulse fired at local time ${Date.now()}`);
         });
       }

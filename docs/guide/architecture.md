@@ -165,7 +165,7 @@ When RTC is enabled, the client uses two data channels per peer:
 When the WebSocket connection drops unexpectedly, the client automatically attempts to reconnect:
 
 1. Connection state changes to `reconnecting`
-2. Client waits for a delay calculated as: `min(baseDelay * 2^attempt + random jitter, maxDelay)`
+2. Client waits for a delay calculated as: `min(baseDelayMs * 2^attempt + random jitter, maxDelayMs)`
 3. Client attempts to reconnect, sending the `resumeToken` from the previous session
 4. If successful, state returns to `connected` and the attempt counter resets
 5. If the attempt fails, the delay increases exponentially and the next attempt is scheduled
@@ -187,8 +187,8 @@ The default reconnection settings are:
 |---------|---------|
 | `enabled` | `true` |
 | `maxRetries` | `Infinity` |
-| `baseDelay` | `1000ms` |
-| `maxDelay` | `30000ms` |
+| `baseDelayMs` | `1000` |
+| `maxDelayMs` | `30000` |
 
 See [Configuration](./configuration#reconnect) for how to customize these values.
 
@@ -202,4 +202,4 @@ The `Clock` class estimates the offset between the client's local clock and the 
 4. Offset is estimated as: `serverTime + (RTT / 2) - t4`
 5. This is repeated for multiple samples (default 5), and the median offset is used
 
-Once synced, `clock.now()` returns server-adjusted time and `client.at(serverTime, callback)` schedules a callback to fire at a specific server time — useful for synchronized events across multiple clients.
+Once synced, `clock.now()` returns server-adjusted time and `client.clock.runAt(serverTime, callback)` schedules a callback to fire at a specific server time — useful for synchronized events across multiple clients.

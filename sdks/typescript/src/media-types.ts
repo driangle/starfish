@@ -48,7 +48,12 @@ export interface NegotiationState {
 /** An inbound remote media stream, tagged with its origin peer and topic (§18.4). */
 export interface RemoteStream {
   peerId: string;
-  /** Media topic the stream was shared on, or `null` for session/audience scope. */
+  /**
+   * Media topic the stream was shared on, or `null` for session/audience scope.
+   * Inbound streams use `null` (a present, known "no topic" value); the outbound
+   * {@link ShareOptions.topic} is optional (`undefined` = omitted). The
+   * present-null vs absent-undefined distinction is deliberate.
+   */
   topic: string | null;
   stream: MediaStreamLike;
 }

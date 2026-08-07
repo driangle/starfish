@@ -64,7 +64,7 @@ const result = await client.state.get({ key: "settings", scope: "session" });
 console.log(result.value, "version:", result.version);
 
 // Watch for changes
-client.state.key$("settings").subscribe((result) => {
+client.state.keyChanges$("settings").subscribe((result) => {
   console.log("Settings changed:", result.value);
 });
 ```
@@ -291,7 +291,7 @@ try await client.state.set(SetOptions(key: "settings", scope: .session, op: .del
 ::: code-group
 
 ```typescript [TypeScript]
-client.state.changed$.subscribe((result) => {
+client.state.changes$.subscribe((result) => {
   console.log(`Key "${result.key}" changed to:`, result.value);
 });
 ```

@@ -8,7 +8,7 @@
 |--------|---------|-------------|
 | `connect(project?)` | `Promise<void>` | Connect to the server, optionally declaring the [Project](./projects) |
 | `disconnect()` | `Promise<void>` | Disconnect and clean up |
-| `connection$` | `Observable<ConnectionState>` | Connection state changes |
+| `connectionState$` | `Observable<ConnectionState>` | Connection state changes |
 | `clientId` | `string \| null` | Your assigned client ID |
 | `project` | `string \| null` | The effective [Project](./projects) the server bound you to |
 
@@ -53,8 +53,8 @@
 |--------|---------|-------------|
 | `state.set(options)` | `Promise<StateResult>` | Write state with an operation |
 | `state.get({ key, scope })` | `Promise<StateResult>` | Read state |
-| `state.changed$` | `EventStream<StateResult>` | All state change events |
-| `state.key$(key)` | `EventStream<StateResult>` | Changes for a specific key |
+| `state.changes$` | `EventStream<StateResult>` | All state change events |
+| `state.keyChanges$(key)` | `EventStream<StateResult>` | Changes for a specific key |
 
 ### WebRTC
 
@@ -96,7 +96,7 @@ peer-to-peer mesh, with the same broadcast/direct/topic addressing as state.
 | `clock.sync(samples?)` | `Promise<number>` | Sync with server clock |
 | `clock.now()` | `number` | Current server-adjusted time |
 | `clock.offset` | `number` | Clock offset in ms |
-| `clock.at(serverTime, callback)` | `Timeout` | Schedule callback at server time |
+| `clock.runAt(serverTime, callback)` | `Unsubscribe` | Schedule callback at server time; call the returned handle to cancel |
 
 ### Pools
 
@@ -140,9 +140,9 @@ The SDKs share the same concepts but adapt to each language's conventions:
 | Unsubscribe | Call returned function | Call returned function | Call returned closure |
 | Errors | `StarfishError` thrown | `StarfishError` raised | `StarfishError` thrown |
 | Topic stream | `topics.topic$(name)` | `topic_stream(name)` | `topics.messages(forTopic:)` |
-| State key stream | `state.key$(name)` | `state.key_stream(name)` | `state.changes(forKey:)` |
+| State key stream | `state.keyChanges$(name)` | `state.key_stream(name)` | `state.changes(forKey:)` |
 | Presence observable | `presence$` | `presence` | `presence.presenceUpdates` |
-| Connection observable | `connection$` | `connection_state` | `connectionState` |
+| Connection observable | `connectionState$` | `connection_state` | `connectionState` |
 
 ## Observable vs EventStream
 
@@ -154,10 +154,10 @@ The SDK uses two reactive primitives:
 
 ```ts [TypeScript]
 // Read current value
-const state = client.connection$.value;
+const state = client.connectionState$.value;
 
 // React to changes
-const unsub = client.connection$.subscribe((state) => {
+const unsub = client.connectionState$.subscribe((state) => {
   console.log(state);
 });
 
@@ -182,7 +182,7 @@ for await state in client.connectionState {
 }
 
 // Or callback-based
-let unsub = client.connection$.subscribe { state in
+let unsub = client.connectionState.subscribe { state in
     print(state)
 }
 unsub()
@@ -195,7 +195,7 @@ unsub()
 ::: code-group
 
 ```ts [TypeScript]
-const unsub = client.state.changed$.subscribe((result) => {
+const unsub = client.state.changes$.subscribe((result) => {
   console.log("State changed:", result.key, result.value);
 });
 ```

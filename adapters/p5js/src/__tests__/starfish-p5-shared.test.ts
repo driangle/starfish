@@ -26,7 +26,7 @@ describe("StarfishP5 shared data", () => {
   it("getShared returns cached value", async () => {
     await sf.start();
 
-    mockClient.state.changed$.emit({
+    mockClient.state.changes$.emit({
       key: "score",
       scope: "session",
       value: 42,
