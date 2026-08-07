@@ -1,0 +1,3 @@
+# Generated DocC API reference output (see Makefile docs-api target).
+# Note: .build/ is already ignored repo-wide; build/api-docs/ is our output.
+build/
