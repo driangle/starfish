@@ -2,11 +2,12 @@
 title: "Make the Python server ruff-format clean and wire into format-check"
 id: "01kyy9ddx"
 phase: mvp
-status: pending
+status: completed
 priority: low
 type: chore
 tags: ["server", "python", "tooling", "tech-debt"]
 created_at: "2026-08-01"
+completed_at: 2026-08-07
 ---
 
 # Make the Python server ruff-format clean and wire into format-check
@@ -29,14 +30,14 @@ tracked separately in `[[01kyy9ewe]]`.
 
 ## Tasks
 
-- [ ] Run `ruff format src/ tests/` in `servers/python/` and commit the churn as
+- [x] Run `ruff format src/ tests/` in `servers/python/` and commit the churn as
       a standalone, formatting-only change (keep it separate from behavior edits).
-- [ ] Add a `format-server-python` target (`ruff format src/ tests/`) and wire it
+- [x] Add a `format-server-python` target (`ruff format src/ tests/`) and wire it
       into the top-level `format` target.
-- [ ] Add a `format-check-server-python` target (`ruff format --check src/ tests/`)
+- [x] Add a `format-check-server-python` target (`ruff format --check src/ tests/`)
       and wire it into the top-level `format-check` target.
-- [ ] Add both targets to the `.PHONY` line.
-- [ ] Confirm `make format-check` and `make check-server-python` both pass.
+- [x] Add both targets to the `.PHONY` line.
+- [x] Confirm `make format-check` and `make check-server-python` both pass.
 
 ## Acceptance Criteria
 
