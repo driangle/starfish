@@ -106,7 +106,7 @@ describe("StarfishP5 pools", () => {
       const onMatch = vi.fn();
       await sf.joinPolicy("duos", onMatch);
 
-      await sf.leavePool("duos");
+      sf.leavePool("duos");
 
       mockClient._poolMatched$.emit({
         pool: "duos",
@@ -122,7 +122,7 @@ describe("StarfishP5 pools", () => {
   describe("leavePool", () => {
     it("calls client.pool.leave", async () => {
       await sf.start();
-      await sf.leavePool("lobby");
+      sf.leavePool("lobby");
 
       expect(mockClient.pool.leave).toHaveBeenCalledWith("lobby");
     });
@@ -132,7 +132,7 @@ describe("StarfishP5 pools", () => {
       const onMatch = vi.fn();
       await sf.joinPool("lobby", onMatch);
 
-      await sf.leavePool("lobby");
+      sf.leavePool("lobby");
 
       mockClient._poolMatched$.emit({
         pool: "lobby",
@@ -150,7 +150,7 @@ describe("StarfishP5 pools", () => {
       await sf.joinPool("lobby", lobbyMatch);
       await sf.joinPool("arena", arenaMatch);
 
-      await sf.leavePool("lobby");
+      sf.leavePool("lobby");
 
       mockClient._poolMatched$.emit({
         pool: "arena",
@@ -187,7 +187,7 @@ describe("StarfishP5 pools", () => {
       const onMatch = vi.fn();
 
       await sf.joinPool("lobby", onMatch);
-      await sf.leavePool("lobby");
+      sf.leavePool("lobby");
       await sf.joinPool("lobby", onMatch);
 
       expect(mockClient.pool.enter).toHaveBeenCalledTimes(2);

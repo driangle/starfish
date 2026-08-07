@@ -131,7 +131,7 @@ sf.emit("stroke", { x1: pmouseX, y1: pmouseY, x2: mouseX, y2: mouseY });
 Session-scoped key-value storage visible to all peers.
 
 ```javascript
-// Write
+// Write (whole-value replace — see note below)
 await sf.setShared("bg", { r: 240, g: 240, b: 240 });
 
 // Read (from local cache)
@@ -144,6 +144,12 @@ const off = sf.onShared("bg", (data) => {
 // off(); // later, to stop watching
 ```
 
+`setShared(key, value)` always **replaces** the whole value at `key` (it writes
+with `op: "replace"`). There is no partial-update, merge, or increment op on the
+adapter — to change one field of an object you read the current value, edit your
+copy, and write the whole object back. Concurrent writers therefore last-write-win
+the entire key, not per-field.
+
 ### Direct Messaging
 
 ```javascript
@@ -153,6 +159,30 @@ sf.sendTo(peerId, { type: "invite" });
 // Broadcast to all peers
 sf.broadcast({ type: "ping" });
 ```
+
+### Adapter verbs vs. the SDK
+
+The adapter renames the SDK's methods to shorter, creative-coding-friendly verbs.
+`sf.client` is public, so if you drop down to the raw
+[TypeScript client](../../sdks/typescript) this is the mapping:
+
+| Adapter                      | SDK (`sf.client`)                                                   |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `sf.on(topic, cb)`           | `client.topics.subscribe(topic)` + `client.topics.topic$(topic)`    |
+| `sf.emit(topic, payload)`    | `client.topics.publish(topic, payload)`                             |
+| `sf.setShared(key, value)`   | `client.state.set({ key, scope: "session", op: "replace", value })` |
+| `sf.getShared(key)`          | cached from `client.state` (updated on change)                      |
+| `sf.onShared(key, cb)`       | `client.state` change subscription for `key`                        |
+| `sf.setPresence(data)`       | `client.presence.set(data)`                                         |
+| `sf.sendTo(peerId, payload)` | `client.messaging.send(peerId, payload)`                            |
+| `sf.broadcast(payload)`      | `client.messaging.broadcast(payload)`                               |
+
+**Watch the two `on`s.** `sf.on(topic, cb)` is a **topic-scoped** subscription —
+`cb` fires only for messages published to that topic. The raw client's
+`sf.client.onFrame(cb)` is different: it fires for **every** inbound frame on the
+connection (presence, state, topics, everything), on every update. Reach for
+`sf.on` for pub/sub; only use `client.onFrame` when you genuinely want the raw
+firehose.
 
 ### Realtime Media (WebRTC)
 
@@ -210,9 +240,19 @@ sf.media.onRemoteVideo((rv) => console.log("joined:", rv.peerId));
 sf.media.onRemoteVideoEnded((rv) => console.log("left:", rv.peerId));
 ```
 
-Each `RemoteVideo` is `{ peerId, topic, stream, element, video }`, where
-`element` is a `p5.MediaElement` you can pass straight to `image()`. Videos are
+Each `RemoteVideo` is `{ peerId, topic, stream, element, video }`. Videos are
 removed automatically when a stream stops or a peer leaves.
+
+**`element` vs `video` — which to reach for:**
+
+| Field     | Type                                                  | Use it when                                                                                                                                                          |
+| --------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `element` | `p5.MediaElement` (raw `<video>` if p5 isn't present) | Drawing into the sketch — pass it straight to p5's `image(rv.element, x, y, w, h)`, or call p5 media helpers on it. This is the one you want in almost every sketch. |
+| `video`   | `HTMLVideoElement` (raw DOM node)                     | Doing DOM-level work p5 doesn't cover — reading `videoWidth`/`videoHeight`, styling/positioning the node, attaching listeners, or mounting it outside the canvas.    |
+
+When p5 is available, `element` wraps the same underlying `<video>` that `video`
+exposes directly (`element.elt === video`), so they're two handles onto one
+stream — pick `element` to draw, `video` for raw DOM access.
 
 ## Projects & Matchmaking
 
@@ -241,35 +281,92 @@ sf.start(); // connects → matched → lands in a session
 
 ### Pools (advanced)
 
-For sketches that drive session membership themselves, enter a pool and handle
-the match manually. Two forms:
+Most sketches never touch pools — a `session` or a `policy` on `start()` (above)
+is enough. Pools are for sketches that want to **drive session membership
+themselves**: you enter a named pool, the server matches you with other peers,
+your `onMatch` callback fires with the match, and _you_ decide when to join the
+session. Two entry forms:
 
 ```javascript
-// Policy-based — reference a declared policy by name (works in declared/lockdown
-// Projects). The policy owns mode/groupSize/filter server-side. Options are
-// optional and come last.
-await sf.joinPolicy(
-  "duos",
-  (match) => {
-    console.log("matched into", match.session, "with", match.peers);
-    sf.client.join(match.session); // you decide when to join
-  },
-  { attributes: { skill: 5 } },
-);
+let sf;
 
-// Legacy ad-hoc — name the pool and supply config. Only works in implicit /
-// non-lockdown Projects; a locked-down Project rejects it with `project.lockdown`.
-await sf.joinPool(
+function setup() {
+  sf = starfishP5({ url: "ws://localhost:8080/starfish", project: "arcade" });
+
+  sf.start().then(() => {
+    // Policy-based — reference a declared policy by name (works in declared /
+    // locked-down Projects). The policy owns mode/groupSize/filter server-side,
+    // so you only pass matchmaking `attributes`. Options are optional and last.
+    sf.joinPolicy(
+      "duos",
+      (match) => {
+        console.log("matched into", match.session, "with", match.peers);
+        sf.client.join(match.session); // you decide when to join
+      },
+      { attributes: { skill: 5 } },
+    );
+  });
+}
+```
+
+```javascript
+// Legacy ad-hoc — name the pool and supply its config yourself. Only works in
+// implicit / non-lockdown Projects; a locked-down Project rejects ad-hoc config
+// with `project.lockdown` (prefer joinPolicy for declared Projects).
+sf.joinPool(
   "lobby",
   (match) => {
-    console.log("matched:", match.session);
+    console.log("matched:", match.session, match.peers);
+    sf.client.join(match.session);
   },
-  { groupSize: 2, mode: "auto" },
+  { groupSize: 2, mode: "auto", filter: { language: "@self" } },
 );
 
-// Leave either kind by its name (the policy name doubles as the pool name).
-await sf.leavePool("duos");
+// Leave either kind by name — synchronous. The policy name doubles as the pool
+// name, so leavePool tears down whichever you entered.
+sf.leavePool("duos");
 ```
+
+Both `joinPool`/`joinPolicy` are async (they `await` the server's pool-enter).
+`leavePool` is synchronous. Each pool is entered at most once — a duplicate
+`joinPool`/`joinPolicy` for the same name is a no-op, and after `leavePool` the
+`onMatch` callback stops firing.
+
+`onMatch` receives `{ pool, peers, session }`: the pool/policy name, the matched
+peer ids, and the session id to join.
+
+**`PoolOptions`** (the third argument to `joinPool`; `joinPolicy` takes only
+`{ attributes? }`, since the policy owns the rest server-side):
+
+| Field        | Type                      | Default  | Description                                                                                           |
+| ------------ | ------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `groupSize`  | `number`                  | `2`      | How many peers form a match.                                                                          |
+| `mode`       | see table below           | `"auto"` | Matchmaking strategy. Set only when creating the pool; ignored if the pool already exists.            |
+| `attributes` | `Record<string, unknown>` | —        | This peer's own metadata, advertised to matchmaking. Other peers' `filter`s are evaluated against it. |
+| `filter`     | `Record<string, string>`  | —        | Constrains _who_ you match with (**auto mode only**) — see below.                                     |
+
+**`mode`** — one of:
+
+| Mode          | Who matches  | Description                                                                                                       |
+| ------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `"auto"`      | Server       | Server pairs peers automatically in FIFO order. Peers don't see each other. Scales to any pool size. **Default.** |
+| `"claim"`     | Any member   | Members see the full member list; first claim wins.                                                               |
+| `"mutual"`    | Both members | A match requires both peers to claim each other.                                                                  |
+| `"propose"`   | Both members | One peer proposes, the other accepts or rejects.                                                                  |
+| `"delegated"` | Matchmaker   | A privileged matchmaker-role client assigns the groups.                                                           |
+
+`claim`/`mutual`/`propose` expose the member list for client-side matching logic
+(small/medium pools); `auto` and `delegated` keep members invisible and scale
+freely. See [protocol §7](../../protocol/spec/starfish-v0.1.md#7-pool-matchmaking)
+for the full semantics.
+
+**`filter`** (auto mode only) narrows who you'll match with. Each entry is an
+attribute key on the _other_ peer that must equal the given value — a literal
+(`{ language: "en" }`), or `"@self"` to require the other peer share _your_ value
+for that key (`{ language: "@self" }` → "only match peers with the same language
+as me"). Multiple entries are AND-ed, and both peers' filters must hold for a
+match. `filter` is distinct from `attributes`: `attributes` describes _you_,
+`filter` constrains _them_.
 
 ## Errors
 
