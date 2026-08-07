@@ -6,11 +6,16 @@ export default defineConfig({
   description:
     "Transport-neutral realtime protocol for creative coding",
 
-  // Keep internal-only docs (e.g. competing-software positioning) out of the
-  // public build. Anything under docs/internal/ is excluded from the site
-  // output and the local search index. It is intentionally never wired into
-  // the nav/sidebar below.
-  srcExclude: ["internal/**"],
+  // srcExclude removes files from VitePress's markdown *page* compilation
+  // (they are not treated as site pages), without affecting the verbatim copy
+  // of docs/public/.
+  //   - internal/**: internal-only docs (e.g. competing-software positioning),
+  //     never wired into the nav/sidebar below.
+  //   - public/**: generated SDK API references live under docs/public/api/ and
+  //     are served as static assets. Some generators (e.g. TypeDoc) emit .md
+  //     files into their output; those must NOT be compiled as VitePress pages
+  //     or the build fails on their raw HTML. They still ship as static files.
+  srcExclude: ["internal/**", "public/**"],
 
   themeConfig: {
     nav: [
