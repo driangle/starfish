@@ -31,9 +31,9 @@ type Client struct {
 	rtc        *rtcManager
 	pool       *Pool
 
-	// Media is the realtime media-plane API (spec §18, RFC 0001). It is nil when
-	// RTC is not enabled, mirroring PeerConnection's nil behavior.
-	Media *Media
+	// media is the realtime media-plane API (spec §18, RFC 0001). It is nil when
+	// RTC is not enabled. Reached via Media().
+	media *Media
 
 	stateHandlers []func(ConnectionState)
 	cancelReconn  context.CancelFunc
@@ -60,7 +60,7 @@ func NewClient(opts ClientOptions) *Client {
 	}
 	c.topics = newTopicManager(conn, idg, c.session.currentSession, c.rtc)
 	if c.rtc != nil {
-		c.Media = newMedia(c.rtc, c.session.currentSession, c.ClientID, conn, idg, c.topics)
+		c.media = newMedia(c.rtc, c.session.currentSession, c.ClientID, conn, idg, c.topics)
 	}
 	c.messaging = newMessagingManager(conn, idg, c.session.currentSession, c.rtc)
 	c.presence = newPresenceManager(conn, idg, c.session.currentSession)
@@ -82,11 +82,11 @@ func NewClient(opts ClientOptions) *Client {
 		bus.on(EventFilter{Resource: "rtc"}, c.rtc.handleSignal)
 	}
 
-	if c.Media != nil {
+	if c.media != nil {
 		// media.map arrives over the control data channel; topic/peers over the
 		// WebSocket. Both feed the media plane's routing.
-		bus.on(EventFilter{Resource: "media", Method: "map"}, c.Media.handleFrame)
-		bus.on(EventFilter{Resource: "topic", Method: "peers"}, c.Media.handleFrame)
+		bus.on(EventFilter{Resource: "media", Method: "map"}, c.media.handleFrame)
+		bus.on(EventFilter{Resource: "topic", Method: "peers"}, c.media.handleFrame)
 	}
 
 	return c
@@ -125,14 +125,14 @@ func (c *Client) Connect(ctx context.Context) error {
 
 	reply, err := c.conn.sendAndWait(ctx, helloFrame, 10*time.Second)
 	if err != nil {
-		c.conn.close()
+		c.conn.close(ctx)
 		c.setState(Disconnected)
-		return fmt.Errorf("starfish: handshake failed: %w", err)
+		return fmt.Errorf("handshake failed: %w", err)
 	}
 
 	welcome, sfErr := parseWelcome(reply)
 	if sfErr != nil {
-		c.conn.close()
+		c.conn.close(ctx)
 		c.setState(Disconnected)
 		return sfErr
 	}
@@ -164,8 +164,13 @@ func (c *Client) Connect(ctx context.Context) error {
 	return nil
 }
 
-// Disconnect gracefully closes the connection.
-func (c *Client) Disconnect() {
+// Disconnect gracefully closes the connection, mirroring Connect. It cancels any
+// pending reconnect, stops the background workers, tears down RTC peers, and
+// closes the WebSocket with a normal-closure handshake. ctx bounds the wait for
+// that close handshake: if ctx is cancelled first, the socket is forced down and
+// ctx's error is returned. The client always ends in the Disconnected state
+// regardless of the returned error.
+func (c *Client) Disconnect(ctx context.Context) error {
 	c.mu.Lock()
 	if c.cancelReconn != nil {
 		c.cancelReconn()
@@ -179,10 +184,11 @@ func (c *Client) Disconnect() {
 	if c.rtc != nil {
 		c.rtc.closeAll()
 	}
-	c.conn.close()
+	err := c.conn.close(ctx)
 	c.presence.clear()
 	c.pool.clear()
 	c.setState(Disconnected)
+	return err
 }
 
 // addCapabilities advertises the client's capabilities in a hello frame.
@@ -215,6 +221,20 @@ func (c *Client) Leave(ctx context.Context) error {
 // policy-based), run interactive claim/assign flows, and observe matches.
 func (c *Client) Pool() *Pool {
 	return c.pool
+}
+
+// Media returns the realtime media-plane API (spec §18, RFC 0001), or nil when
+// RTC is not enabled on this client.
+func (c *Client) Media() *Media {
+	return c.media
+}
+
+// RTC returns the WebRTC data-plane handle grouping the peer-connection and
+// data-channel operations (ConnectRTC/Send/Peers/…). The handle is always
+// non-nil; its methods return ErrRTCNotEnabled (or zero values) when RTC was not
+// enabled in ClientOptions.
+func (c *Client) RTC() *RTC {
+	return &RTC{c: c}
 }
 
 // JoinProject joins a Project and lands in a session in one call (§7.12): it
@@ -398,67 +418,6 @@ func (c *Client) PresenceAll() map[string]map[string]any {
 	return c.presence.getAll()
 }
 
-// ConnectRTC establishes a WebRTC connection to a peer. When no channels are
-// given, the standard control/stream/state channels are created.
-func (c *Client) ConnectRTC(peerID string, channels ...string) error {
-	if c.rtc == nil {
-		return ErrRTCNotEnabled
-	}
-	return c.rtc.connect(peerID, channels)
-}
-
-// DisconnectRTC tears down the WebRTC connection to a peer.
-func (c *Client) DisconnectRTC(peerID string) error {
-	if c.rtc == nil {
-		return ErrRTCNotEnabled
-	}
-	c.rtc.disconnect(peerID)
-	return nil
-}
-
-// RTCSend delivers a payload directly to a peer over the given data-channel
-// label (e.g. RTCControlChannel).
-func (c *Client) RTCSend(peerID, channel string, payload map[string]any) error {
-	if c.rtc == nil {
-		return ErrRTCNotEnabled
-	}
-	return c.rtc.send(peerID, channel, payload)
-}
-
-// RTCPeers returns a snapshot of all WebRTC peer connections.
-func (c *Client) RTCPeers() []RTCPeerInfo {
-	if c.rtc == nil {
-		return nil
-	}
-	return c.rtc.rtcPeers()
-}
-
-// IsRTCPeerConnected reports whether a peer has an established RTC connection.
-func (c *Client) IsRTCPeerConnected(peerID string) bool {
-	if c.rtc == nil {
-		return false
-	}
-	return c.rtc.isPeerConnected(peerID)
-}
-
-// ConnectedRTCPeers returns the IDs of all connected RTC peers.
-func (c *Client) ConnectedRTCPeers() []string {
-	if c.rtc == nil {
-		return nil
-	}
-	return c.rtc.getConnectedPeerIDs()
-}
-
-// OnRTCPeersChange registers a handler invoked whenever the RTC peer set or a
-// peer's state changes. Returns an unsubscribe function (a no-op if RTC is
-// disabled).
-func (c *Client) OnRTCPeersChange(handler func([]RTCPeerInfo)) Unsubscribe {
-	if c.rtc == nil {
-		return func() {}
-	}
-	return c.rtc.onPeersChange(handler)
-}
-
 func (c *Client) setState(s ConnectionState) {
 	c.mu.Lock()
 	c.state = s
@@ -524,6 +483,10 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 
 		time.Sleep(delay)
 
+		// Reconnect dials with a fresh context.Background() rather than the caller's
+		// Connect context: reconnection outlives the original call, so an in-flight
+		// reconnect is not tied to (and cannot be cancelled by) that context. To stop
+		// reconnection, call Disconnect, which cancels the reconnect goroutine.
 		ctx := context.Background()
 		if err := c.conn.dial(ctx, c.opts.Server); err != nil {
 			continue
@@ -545,13 +508,13 @@ func (c *Client) reconnectLoop(opts ReconnectOptions) {
 
 		reply, err := c.conn.sendAndWait(ctx, helloFrame, 10*time.Second)
 		if err != nil {
-			c.conn.close()
+			c.conn.close(ctx)
 			continue
 		}
 
 		welcome, sfErr := parseWelcome(reply)
 		if sfErr != nil {
-			c.conn.close()
+			c.conn.close(ctx)
 			continue
 		}
 

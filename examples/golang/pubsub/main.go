@@ -33,8 +33,8 @@ func main() {
 	// Connect both clients and join the same session.
 	mustConnectAndJoin(ctx, publisher, session)
 	mustConnectAndJoin(ctx, subscriber, session)
-	defer publisher.Disconnect()
-	defer subscriber.Disconnect()
+	defer publisher.Disconnect(context.Background())
+	defer subscriber.Disconnect(context.Background())
 	log.Println("both clients connected and joined the session")
 
 	// Incoming topic messages arrive as frames on the event bus. Filter by

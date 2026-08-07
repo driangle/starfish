@@ -58,8 +58,8 @@ func TestProjectIsolationSessions(t *testing.T) {
 
 	a := newClientProject(url, "a", projA)
 	b := newClientProject(url, "b", projB)
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
@@ -87,8 +87,8 @@ func TestProjectIsolationPresence(t *testing.T) {
 
 	a := newClientProject(url, "a", uniqueProject("a"))
 	b := newClientProject(url, "b", uniqueProject("b"))
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
@@ -121,8 +121,8 @@ func TestProjectIsolationState(t *testing.T) {
 
 	a := newClientProject(url, "a", uniqueProject("a"))
 	b := newClientProject(url, "b", uniqueProject("b"))
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
@@ -165,8 +165,8 @@ func TestInstancesAreDistinct(t *testing.T) {
 
 	a := newClientProject(url, "a", proj)
 	b := newClientProject(url, "b", proj)
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true, Instance: "monday"})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true, Instance: "tuesday"})
@@ -189,8 +189,8 @@ func TestSameInstanceMerges(t *testing.T) {
 
 	a := newClientProject(url, "a", proj)
 	b := newClientProject(url, "b", proj)
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true, Instance: "monday"})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true, Instance: "monday"})
@@ -217,8 +217,8 @@ func TestBackwardsCompatDefaultProject(t *testing.T) {
 	// Clients that omit project and instance behave as "default"/"default".
 	a := newClient(url, "a")
 	b := newClient(url, "b")
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 
 	connectJoin(t, ctx, a, session, &starfish.JoinOptions{Create: true})
 	connectJoin(t, ctx, b, session, &starfish.JoinOptions{Create: true})
@@ -246,7 +246,7 @@ func TestAmbiguousInstanceRejected(t *testing.T) {
 
 	session := uniqueSession("ambiguous")
 	a := newClientProject(url, "a", uniqueProject("a"))
-	defer a.Disconnect()
+	defer a.Disconnect(context.Background())
 
 	if err := a.Connect(ctx); err != nil {
 		t.Fatalf("connect failed: %v", err)

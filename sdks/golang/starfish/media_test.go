@@ -85,14 +85,14 @@ func TestMediaHandleFrameRoutesTopicPeers(t *testing.T) {
 
 func TestMediaDisabledWhenRTCOff(t *testing.T) {
 	c := NewClient(ClientOptions{})
-	if c.Media != nil {
+	if c.Media() != nil {
 		t.Fatalf("Media should be nil when RTC is not enabled")
 	}
 }
 
 func TestMediaEnabledWhenRTCOn(t *testing.T) {
 	c := NewClient(ClientOptions{RTC: &RTCOptions{}})
-	if c.Media == nil {
+	if c.Media() == nil {
 		t.Fatalf("Media should be set when RTC is enabled")
 	}
 }

@@ -48,8 +48,8 @@ func main() {
 
 	alice := common.NewClientForProject("alice", project)
 	bob := common.NewClientForProject("bob", project)
-	defer alice.Disconnect()
-	defer bob.Disconnect()
+	defer alice.Disconnect(context.Background())
+	defer bob.Disconnect(context.Background())
 
 	// Capture the matched session name for each client so we can confirm they
 	// were matched into the *same* session. The matched event carries the

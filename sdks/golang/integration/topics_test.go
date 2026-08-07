@@ -21,12 +21,12 @@ func TestTopicPubSub(t *testing.T) {
 	if err := c1.Connect(ctx); err != nil {
 		t.Fatalf("c1 connect failed: %v", err)
 	}
-	defer c1.Disconnect()
+	defer c1.Disconnect(context.Background())
 
 	if err := c2.Connect(ctx); err != nil {
 		t.Fatalf("c2 connect failed: %v", err)
 	}
-	defer c2.Disconnect()
+	defer c2.Disconnect(context.Background())
 
 	session := uniqueSession("pubsub")
 	if _, err := c1.Join(ctx, session, &starfish.JoinOptions{Create: true}); err != nil {

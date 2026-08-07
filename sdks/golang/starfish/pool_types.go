@@ -29,7 +29,9 @@ const (
 
 // PoolMember is a participant in a pool's roster.
 type PoolMember struct {
-	ID         string         `json:"id"`
+	// ID is the member's client ID.
+	ID string `json:"id"`
+	// Attributes are the member's opaque matching attributes, when it supplied any.
 	Attributes map[string]any `json:"attributes,omitempty"`
 }
 
@@ -37,7 +39,9 @@ type PoolMember struct {
 // pool name — which may differ from the requested name when entering by default
 // policy — and Members is the roster snapshot at entry time.
 type PoolEnterResult struct {
-	Pool    string
+	// Pool is the server-resolved pool name.
+	Pool string
+	// Members is the roster snapshot at entry time.
 	Members []PoolMember
 }
 
@@ -76,20 +80,28 @@ type PoolPolicyEnterOptions struct {
 // PoolMatchedEvent is emitted when the server matches the client into a session
 // (§7.9). Peers are the other members of the matched group.
 type PoolMatchedEvent struct {
-	Pool    string
+	// Pool is the pool the match came from.
+	Pool string
+	// Session is the server-minted session name to join.
 	Session string
-	Peers   []PoolMember
+	// Peers are the other members of the matched group.
+	Peers []PoolMember
 }
 
 // PoolProposalEvent is emitted when another member proposes a match (propose mode).
 type PoolProposalEvent struct {
-	Pool       string
-	From       string
+	// Pool is the pool the proposal came from.
+	Pool string
+	// From is the client ID of the proposing member.
+	From string
+	// Attributes are the proposing member's opaque matching attributes.
 	Attributes map[string]any
 }
 
 // PoolClaimRejectedEvent is emitted when a claim the client made is rejected.
 type PoolClaimRejectedEvent struct {
-	Pool   string
+	// Pool is the pool the claim was made in.
+	Pool string
+	// Target is the client ID of the member whose claim was rejected.
 	Target string
 }

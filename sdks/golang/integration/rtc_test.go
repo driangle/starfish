@@ -46,12 +46,12 @@ func connectedRTCPair(t *testing.T, url string) (a, b *starfish.Client, cleanup 
 		t.Fatalf("a connect: %v", err)
 	}
 	if err := b.Connect(context.Background()); err != nil {
-		a.Disconnect()
+		a.Disconnect(context.Background())
 		t.Fatalf("b connect: %v", err)
 	}
 	cleanup = func() {
-		a.Disconnect()
-		b.Disconnect()
+		a.Disconnect(context.Background())
+		b.Disconnect(context.Background())
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -67,13 +67,13 @@ func connectedRTCPair(t *testing.T, url string) (a, b *starfish.Client, cleanup 
 		t.Fatalf("b join: %v", err)
 	}
 
-	if err := a.ConnectRTC(b.ClientID()); err != nil {
+	if err := a.RTC().Connect(b.ClientID()); err != nil {
 		cleanup()
 		t.Fatalf("connect rtc: %v", err)
 	}
 
 	ok := waitFor(func() bool {
-		return a.IsRTCPeerConnected(b.ClientID()) && b.IsRTCPeerConnected(a.ClientID())
+		return a.RTC().IsPeerConnected(b.ClientID()) && b.RTC().IsPeerConnected(a.ClientID())
 	}, 15*time.Second)
 	if !ok {
 		cleanup()
@@ -87,7 +87,7 @@ func TestRTCConnectEstablishesPeers(t *testing.T) {
 	a, b, cleanup := connectedRTCPair(t, url)
 	defer cleanup()
 
-	peers := a.RTCPeers()
+	peers := a.RTC().Peers()
 	if len(peers) != 1 || peers[0].PeerID != b.ClientID() {
 		t.Fatalf("expected one peer (b), got %+v", peers)
 	}
@@ -109,7 +109,7 @@ func TestRTCControlChannelMessage(t *testing.T) {
 	})
 
 	sent := waitFor(func() bool {
-		return a.RTCSend(b.ClientID(), starfish.RTCControlChannel, map[string]any{"msg": "hi"}) == nil
+		return a.RTC().Send(b.ClientID(), starfish.RTCControlChannel, map[string]any{"msg": "hi"}) == nil
 	}, 5*time.Second)
 	if !sent {
 		t.Fatal("RTCSend never succeeded (channel not open)")
@@ -165,14 +165,14 @@ func TestRTCDisconnect(t *testing.T) {
 	a, b, cleanup := connectedRTCPair(t, url)
 	defer cleanup()
 
-	if err := a.DisconnectRTC(b.ClientID()); err != nil {
+	if err := a.RTC().Disconnect(b.ClientID()); err != nil {
 		t.Fatalf("disconnect rtc: %v", err)
 	}
 
 	gone := waitFor(func() bool {
-		return !a.IsRTCPeerConnected(b.ClientID()) && len(a.RTCPeers()) == 0
+		return !a.RTC().IsPeerConnected(b.ClientID()) && len(a.RTC().Peers()) == 0
 	}, 5*time.Second)
 	if !gone {
-		t.Fatalf("RTC peer should be torn down, still have %+v", a.RTCPeers())
+		t.Fatalf("RTC peer should be torn down, still have %+v", a.RTC().Peers())
 	}
 }

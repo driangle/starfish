@@ -29,9 +29,10 @@ func (t Target) Values() []string {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler. Emits a string for single targets
-// and an array for multiple targets. Returns nil bytes for zero targets
-// so the parent struct can omit the field.
+// MarshalJSON implements json.Marshaler. Emits a string for single targets and
+// an array for multiple targets. A zero target marshals to JSON null; Header's
+// own MarshalJSON omits the "to" field entirely for a zero target (see
+// Header.MarshalJSON), so this null is not emitted on the wire in practice.
 func (t Target) MarshalJSON() ([]byte, error) {
 	if len(t.Multiple) > 0 {
 		return json.Marshal(t.Multiple)

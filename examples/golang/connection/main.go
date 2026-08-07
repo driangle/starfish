@@ -72,6 +72,6 @@ func main() {
 	}
 
 	log.Println("disconnecting...")
-	client.Disconnect()
+	client.Disconnect(context.Background())
 	log.Println("done.")
 }

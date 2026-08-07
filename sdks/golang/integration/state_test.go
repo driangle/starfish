@@ -19,7 +19,7 @@ func TestStateSetGet(t *testing.T) {
 	if err := client.Connect(ctx); err != nil {
 		t.Fatalf("connect failed: %v", err)
 	}
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	if _, err := client.Join(ctx, uniqueSession("state"), &starfish.JoinOptions{Create: true}); err != nil {
 		t.Fatalf("join failed: %v", err)

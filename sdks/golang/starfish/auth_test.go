@@ -114,7 +114,7 @@ func TestConnect_ValidToken_Succeeds(t *testing.T) {
 	defer srv.Close()
 
 	client := newAuthClient(srv.URL, &AuthOptions{Type: "token", Token: "good_token"})
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -133,7 +133,7 @@ func TestConnect_MissingToken_AuthRequired(t *testing.T) {
 
 	// No Auth provided at all.
 	client := newAuthClient(srv.URL, nil)
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -156,7 +156,7 @@ func TestConnect_InvalidToken_AuthFailed(t *testing.T) {
 	defer srv.Close()
 
 	client := newAuthClient(srv.URL, &AuthOptions{Type: "token", Token: "wrong_token"})
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

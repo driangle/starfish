@@ -28,7 +28,7 @@ func shareAudio(t *testing.T, c *starfish.Client, id string, opts starfish.Share
 	if err != nil {
 		t.Fatalf("new track: %v", err)
 	}
-	c.Media.Share(context.Background(), track, opts)
+	c.Media().Share(context.Background(), track, opts)
 
 	done := make(chan struct{})
 	go func() {
@@ -59,7 +59,7 @@ func TestMediaTwoPeersExchangeTrackViaEvent(t *testing.T) {
 	defer cleanup()
 
 	received := make(chan starfish.RemoteStream, 1)
-	b.Media.OnStream(func(rs starfish.RemoteStream) { received <- rs })
+	b.Media().OnStream(func(rs starfish.RemoteStream) { received <- rs })
 
 	shareAudio(t, a, "cam", starfish.ShareOptions{})
 
@@ -89,7 +89,7 @@ func TestMediaRemoteDeliveredOnTracksChannel(t *testing.T) {
 	a, b, cleanup := connectedRTCPair(t, url)
 	defer cleanup()
 
-	streams := b.Media.Streams()
+	streams := b.Media().Streams()
 
 	shareAudio(t, a, "mic", starfish.ShareOptions{})
 
@@ -111,7 +111,7 @@ func TestMediaRenegotiatesTrackAddedAfterConnect(t *testing.T) {
 	// First track, then a second one added later — the second forces a
 	// renegotiation on the already-established connection (no glare deadlock).
 	received := make(chan starfish.RemoteStream, 2)
-	b.Media.OnStream(func(rs starfish.RemoteStream) { received <- rs })
+	b.Media().OnStream(func(rs starfish.RemoteStream) { received <- rs })
 
 	shareAudio(t, a, "first", starfish.ShareOptions{})
 	if !waitFor(func() bool { return len(received) >= 1 }, 20*time.Second) {

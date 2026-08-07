@@ -42,11 +42,11 @@ func TestPoolAutoMatch(t *testing.T) {
 	if err := clientA.Connect(ctx); err != nil {
 		t.Fatalf("connect A: %v", err)
 	}
-	defer clientA.Disconnect()
+	defer clientA.Disconnect(context.Background())
 	if err := clientB.Connect(ctx); err != nil {
 		t.Fatalf("connect B: %v", err)
 	}
-	defer clientB.Disconnect()
+	defer clientB.Disconnect(context.Background())
 
 	matchedA := make(chan starfish.PoolMatchedEvent, 1)
 	matchedB := make(chan starfish.PoolMatchedEvent, 1)
@@ -100,8 +100,8 @@ func TestPoolJoinProject(t *testing.T) {
 
 	clientA := newClientProject(url, "join-a", project)
 	clientB := newClientProject(url, "join-b", project)
-	defer clientA.Disconnect()
-	defer clientB.Disconnect()
+	defer clientA.Disconnect(context.Background())
+	defer clientB.Disconnect(context.Background())
 
 	resA := make(chan joinOutcome, 1)
 	resB := make(chan joinOutcome, 1)
@@ -135,7 +135,7 @@ func TestPoolPolicyNotFound(t *testing.T) {
 	if err := client.Connect(ctx); err != nil {
 		t.Fatalf("connect: %v", err)
 	}
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	_, err := client.Pool().EnterPolicy(ctx, &starfish.PoolPolicyEnterOptions{Policy: "does-not-exist"})
 	if !errors.Is(err, starfish.ErrPoolPolicyNotFound) {

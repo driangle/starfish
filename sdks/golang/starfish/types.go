@@ -6,9 +6,15 @@ import "time"
 type ConnectionState string
 
 const (
+	// Disconnected means the client has no active connection, either before the
+	// first Connect or after Disconnect or a terminal reconnect failure.
 	Disconnected ConnectionState = "disconnected"
-	Connecting   ConnectionState = "connecting"
-	Connected    ConnectionState = "connected"
+	// Connecting means a Connect attempt is in progress (dialing or handshaking).
+	Connecting ConnectionState = "connecting"
+	// Connected means the handshake completed and the client is ready for use.
+	Connected ConnectionState = "connected"
+	// Reconnecting means the connection dropped and automatic reconnection is
+	// retrying in the background.
 	Reconnecting ConnectionState = "reconnecting"
 )
 

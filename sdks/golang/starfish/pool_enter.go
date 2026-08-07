@@ -16,7 +16,7 @@ func validateIdentifier(value, label string) error {
 // included. optimisticPool is the pool name to route events to before the
 // response arrives.
 func buildAdHocEnter(poolName string, opts *PoolEnterOptions) (payload map[string]any, optimisticPool string, err error) {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return nil, "", err
 	}
 	if opts == nil || opts.GroupSize < 2 {

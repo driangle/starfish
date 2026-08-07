@@ -18,7 +18,7 @@ func TestSessionJoinLeave(t *testing.T) {
 	if err := client.Connect(ctx); err != nil {
 		t.Fatalf("connect failed: %v", err)
 	}
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	result, err := client.Join(ctx, uniqueSession("session"), &starfish.JoinOptions{Create: true})
 	if err != nil {

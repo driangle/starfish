@@ -65,7 +65,7 @@ func (c *clockManager) sync(ctx context.Context, samples int) error {
 	for i := 0; i < samples; i++ {
 		sample, err := c.takeSample(ctx)
 		if err != nil {
-			return fmt.Errorf("starfish: clock sync sample %d failed: %w", i, err)
+			return fmt.Errorf("clock sync sample %d failed: %w", i, err)
 		}
 		clockSamples = append(clockSamples, sample)
 

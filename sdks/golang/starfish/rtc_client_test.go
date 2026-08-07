@@ -8,28 +8,28 @@ import (
 func TestClientRTCDisabledSurface(t *testing.T) {
 	c := NewClient(ClientOptions{})
 
-	if err := c.ConnectRTC("peer-a"); err != ErrRTCNotEnabled {
-		t.Fatalf("ConnectRTC should report RTC disabled, got %v", err)
+	if err := c.RTC().Connect("peer-a"); err != ErrRTCNotEnabled {
+		t.Fatalf("RTC().Connect should report RTC disabled, got %v", err)
 	}
-	if err := c.DisconnectRTC("peer-a"); err != ErrRTCNotEnabled {
-		t.Fatalf("DisconnectRTC should report RTC disabled, got %v", err)
+	if err := c.RTC().Disconnect("peer-a"); err != ErrRTCNotEnabled {
+		t.Fatalf("RTC().Disconnect should report RTC disabled, got %v", err)
 	}
-	if err := c.RTCSend("peer-a", RTCControlChannel, nil); err != ErrRTCNotEnabled {
-		t.Fatalf("RTCSend should report RTC disabled, got %v", err)
+	if err := c.RTC().Send("peer-a", RTCControlChannel, nil); err != ErrRTCNotEnabled {
+		t.Fatalf("RTC().Send should report RTC disabled, got %v", err)
 	}
-	if c.RTCPeers() != nil {
-		t.Fatalf("RTCPeers should be nil when disabled")
+	if c.RTC().Peers() != nil {
+		t.Fatalf("RTC().Peers should be nil when disabled")
 	}
-	if c.IsRTCPeerConnected("peer-a") {
-		t.Fatalf("IsRTCPeerConnected should be false when disabled")
+	if c.RTC().IsPeerConnected("peer-a") {
+		t.Fatalf("RTC().IsPeerConnected should be false when disabled")
 	}
-	if c.ConnectedRTCPeers() != nil {
-		t.Fatalf("ConnectedRTCPeers should be nil when disabled")
+	if c.RTC().ConnectedPeers() != nil {
+		t.Fatalf("RTC().ConnectedPeers should be nil when disabled")
 	}
 	// Unsubscribe is a no-op when disabled.
-	c.OnRTCPeersChange(func([]RTCPeerInfo) {})()
-	if c.PeerConnection("peer-a") != nil {
-		t.Fatalf("PeerConnection should be nil when disabled")
+	c.RTC().OnPeersChange(func([]RTCPeerInfo) {})()
+	if c.RTC().PeerConnection("peer-a") != nil {
+		t.Fatalf("RTC().PeerConnection should be nil when disabled")
 	}
 }
 

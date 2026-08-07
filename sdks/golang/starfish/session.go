@@ -51,9 +51,12 @@ type JoinOptions struct {
 	// It lets a stable session name be reused for distinct rooms over time.
 	// Empty means the "default" instance.
 	Instance string
-	Name     string
-	Role     string
-	Meta     map[string]any
+	// Name is an optional display name advertised to peers for this client.
+	Name string
+	// Role is an optional application-defined role advertised to peers.
+	Role string
+	// Meta is optional opaque metadata advertised to peers on the client list.
+	Meta map[string]any
 	// Snapshot opts into a join-time state snapshot (§6.5). Nil omits it (no state
 	// snapshot); peer presence comes back on the client list either way.
 	Snapshot *SnapshotOptions
@@ -61,8 +64,11 @@ type JoinOptions struct {
 
 // JoinResult is the server's response to a session join.
 type JoinResult struct {
+	// ClientID is this client's server-assigned ID within the joined session.
 	ClientID string
-	Clients  []ClientInfo
+	// Clients is the roster of clients in the session at join time, including self
+	// and each peer's current presence (§6.5).
+	Clients []ClientInfo
 	// Snapshot is the shared-state snapshot, present only when requested via
 	// JoinOptions.Snapshot and returned by the server (§6.5).
 	Snapshot *JoinSnapshot
