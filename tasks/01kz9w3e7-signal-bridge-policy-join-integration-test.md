@@ -2,7 +2,7 @@
 title: "Signal bridge: policy-join integration test"
 id: "01kz9w3e7"
 phase: mvp
-status: pending
+status: in-progress
 priority: medium
 type: feature
 dependencies: ["01kyvxzp9"]

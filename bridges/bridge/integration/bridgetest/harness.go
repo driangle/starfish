@@ -66,9 +66,17 @@ func (MapFlags) Bool(string) bool            { return false }
 
 // Run describes one connector run under test: where to connect, which direction,
 // the connector's flags, and the connector itself (built with a fake driver).
+//
+// A run lands either in a fixed session (Session set) or via a matchmaking
+// policy (Session empty, Project + Policy set) — mirroring the bridge's two
+// --session / --policy landing paths. The policy path blocks until the server
+// matches, so a peer must be entering the same pool concurrently (see
+// NewPolicyPeer).
 type Run struct {
 	URL       string
-	Session   string
+	Project   string // project to connect under; empty is the default project
+	Session   string // fixed session to join; empty selects the policy path
+	Policy    string // matchmaking policy to join when Session is empty
 	Topic     string
 	Direction bridge.Direction
 	Flags     bridge.Flags
@@ -80,7 +88,8 @@ type Run struct {
 func StartConnector(t *testing.T, ctx context.Context, run Run) {
 	t.Helper()
 	br, err := bridge.Connect(ctx, bridge.CommonConfig{
-		Server: run.URL, Session: run.Session, Topic: run.Topic, CreateSession: true,
+		Server: run.URL, Project: run.Project, Session: run.Session, Policy: run.Policy,
+		Topic: run.Topic, CreateSession: true,
 		Connector: run.Connector.Name(), Direction: run.Direction,
 	})
 	if err != nil {

@@ -2,7 +2,7 @@
 title: "Make the TypeScript server prettier-clean and wire into format-check"
 id: "01kyy9ewe"
 phase: mvp
-status: pending
+status: in-progress
 priority: low
 type: chore
 tags: ["server", "typescript", "tooling", "tech-debt"]

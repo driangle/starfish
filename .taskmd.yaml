@@ -15,3 +15,43 @@ phases:
   - id: sfu-media-router
     name: "SFU Media Router"
     description: "SFU media scaling — optional server-side selective forwarding for large-audience media. See protocol/rfcs/0001-realtime-media.md §9"
+scopes:
+  - id: protocol
+    name: "Protocol"
+    description: "The shared contract — protocol/{spec,schema,rfcs}. High-conflict on purpose: changes here ripple into every SDK and server."
+  - id: sdk/typescript
+    name: "SDK: TypeScript"
+    description: "TypeScript SDK — sdks/typescript"
+  - id: sdk/python
+    name: "SDK: Python"
+    description: "Python SDK — sdks/python"
+  - id: sdk/golang
+    name: "SDK: Go"
+    description: "Go SDK — sdks/golang"
+  - id: sdk/swift
+    name: "SDK: Swift"
+    description: "Swift SDK — sdks/swift"
+  - id: sdk/jvm
+    name: "SDK: JVM/Kotlin"
+    description: "JVM/Kotlin SDK — sdks/jvm"
+  - id: server/typescript
+    name: "Server: TypeScript"
+    description: "TypeScript server — servers/typescript"
+  - id: server/golang
+    name: "Server: Go"
+    description: "Go server — servers/golang"
+  - id: server/python
+    name: "Server: Python"
+    description: "Python server — servers/python"
+  - id: adapters
+    name: "Adapters"
+    description: "Rendering/integration adapters — adapters/{p5js,threejs,touchdesigner}"
+  - id: bridge
+    name: "Bridge"
+    description: "Signal bridge CLI and connectors — bridges/bridge (Go)"
+  - id: docs
+    name: "Docs"
+    description: "Documentation — docs/, per-project README.md and CLAUDE.md files"
+  - id: tooling
+    name: "Tooling"
+    description: "Build, CI, and test infra — scripts/, Makefile, .github/workflows, tests/integration"

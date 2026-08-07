@@ -2,7 +2,7 @@
 title: "Go SDK API polish: context symmetry, capability grouping, and GoDoc"
 id: "01kyym6y4"
 phase: mvp
-status: pending
+status: in-progress
 priority: low
 type: chore
 tags: ["api-review", "golang", "sdk"]
