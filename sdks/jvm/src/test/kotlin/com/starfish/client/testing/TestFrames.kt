@@ -17,12 +17,12 @@ fun clientWith(mock: MockWebSocketTransport): StarfishClient =
 /** A responder that answers `client/hello` with a welcome and echoes ok to requests. */
 fun defaultResponder(
     clientId: String = "client_test",
-    namespace: String = "default",
+    project: String = "default",
 ): (StarfishFrame) -> List<StarfishFrame> =
     { req ->
         when {
             req.header.resource == "client" && req.header.method == "hello" ->
-                listOf(welcomeFor(req, clientId, namespace))
+                listOf(welcomeFor(req, clientId, project))
             req.header.kind == FrameKind.REQUEST -> listOf(okResponse(req))
             else -> emptyList()
         }
@@ -31,7 +31,7 @@ fun defaultResponder(
 fun welcomeFor(
     hello: StarfishFrame,
     clientId: String = "client_test",
-    namespace: String = "default",
+    project: String = "default",
     resumed: Boolean = false,
 ): StarfishFrame =
     StarfishFrame(
@@ -48,7 +48,7 @@ fun welcomeFor(
                 put("status", "ok")
                 put("version", 1)
                 put("clientId", clientId)
-                put("namespace", namespace)
+                put("project", project)
                 put("resumeToken", "rt_test")
                 put("heartbeatInterval", 15000)
                 put("serverTime", 1_000_000L)

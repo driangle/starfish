@@ -2,12 +2,13 @@
 id: "01kyvy2df"
 phase: mvp
 title: "Refactor JVM SDK for the Project model"
-status: pending
+status: completed
 priority: medium
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "jvm", "protocol", "breaking-change"]
 created_at: 2026-07-31
+completed_at: 2026-08-07
 ---
 
 # Refactor JVM SDK for the Project model
@@ -26,18 +27,18 @@ form.
 
 ## Tasks
 
-- [ ] Rename the connect option `namespace` → `project`; parse the `project` echo
+- [x] Rename the connect option `namespace` → `project`; parse the `project` echo
       from the welcome.
-- [ ] Add a `policy` field to the pool-enter API (and the underlying pool support
+- [x] Add a `policy` field to the pool-enter API (and the underlying pool support
       if not yet present); keep any legacy client-config form working for
       implicit / non-lockdown Projects.
-- [ ] Add a **`join(project, policy, attributes)`** convenience that connects,
+- [x] Add a **`joinProject(project, options)`** convenience that connects,
       enters the named-or-default policy, and auto-joins the matched session.
-- [ ] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
+- [x] Surface new/renamed errors: `project.forbidden`, `project.not_found`,
       `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`.
-- [ ] Do **not** add the control-plane admin API to the client SDK; document the
+- [x] Do **not** add the control-plane admin API to the client SDK; document the
       boundary.
-- [ ] Update unit tests for the Project + policy API.
+- [x] Update unit tests for the Project + policy API.
 
 ## Acceptance Criteria
 

@@ -9,12 +9,14 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * Builds the `client/hello` payload (§3). A resume hello carries only the resume
- * token — it already binds the namespace — while an initial hello declares the
- * client identity, capabilities, auth, and (optionally) the requested namespace.
+ * token — it already binds the Project (§3.5.1) — while an initial hello declares
+ * the client identity, capabilities, auth, and (optionally) the requested Project.
+ * A missing Project means the server binds the reserved `"default"` Project.
  */
 internal fun buildHelloPayload(
     options: StarfishClientOptions,
     resumeToken: String?,
+    project: String? = options.project,
 ): JsonObject {
     if (resumeToken != null) {
         return buildJsonObject {
@@ -32,7 +34,7 @@ internal fun buildHelloPayload(
         }
         putJsonObject("capabilities") { put("rtc", false) }
         putJsonObject("auth") { put("type", options.auth?.type ?: "none") }
-        options.namespace?.let { put("namespace", it) }
+        project?.let { put("project", it) }
     }
 }
 

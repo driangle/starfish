@@ -14,13 +14,13 @@ class ConnectionTest {
     @Test
     fun `handshake sends hello and applies welcome`() =
         runBlocking {
-            val mock = MockWebSocketTransport(defaultResponder(clientId = "client_x", namespace = "ns-1"))
+            val mock = MockWebSocketTransport(defaultResponder(clientId = "client_x", project = "proj-1"))
             val client = clientWith(mock)
 
             client.connect()
 
             assertEquals("client_x", client.clientId)
-            assertEquals("ns-1", client.namespace)
+            assertEquals("proj-1", client.project)
             assertEquals(ConnectionState.CONNECTED, client.connectionState.value)
 
             val hello = mock.sentWith("client", "hello")!!

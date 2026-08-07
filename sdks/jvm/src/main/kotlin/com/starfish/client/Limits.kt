@@ -7,7 +7,7 @@ object Limits {
     const val MAX_STATE_VALUE_SIZE = 256 * 1024
     const val MAX_CLIENT_META_SIZE = 16 * 1024
     const val MAX_TOPIC_NAME_LENGTH = 128
-    const val MAX_NAMESPACE_LENGTH = 128
+    const val MAX_PROJECT_LENGTH = 128
     const val MAX_INSTANCE_LENGTH = 128
 }
 

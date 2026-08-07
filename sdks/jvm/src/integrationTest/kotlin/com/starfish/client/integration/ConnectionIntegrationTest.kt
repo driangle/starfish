@@ -17,7 +17,7 @@ class ConnectionIntegrationTest {
 
             assertEquals(ConnectionState.CONNECTED, client.connectionState.value)
             assertNotNull(client.clientId, "server should assign a client id")
-            assertNotNull(client.namespace, "server should report a namespace")
+            assertNotNull(client.project, "server should report a Project")
 
             client.disconnect()
             assertEquals(ConnectionState.DISCONNECTED, client.connectionState.value)
