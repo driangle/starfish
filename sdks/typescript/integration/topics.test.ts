@@ -2,6 +2,16 @@ import { describe, it, expect, afterEach } from "vitest";
 import { createClient, uniqueSession } from "./setup.js";
 import type { StarfishClient, StarfishFrame } from "../src/index.js";
 
+/** Poll `predicate` until it is true or `timeout` elapses. */
+async function waitUntil(predicate: () => boolean, timeout = 3000, interval = 50): Promise<void> {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (predicate()) return;
+    await new Promise((r) => setTimeout(r, interval));
+  }
+  throw new Error("timed out waiting for condition");
+}
+
 describe("SDK: topics", () => {
   const clients: StarfishClient[] = [];
   const track = (name?: string) => {
@@ -123,5 +133,32 @@ describe("SDK: topics", () => {
     const [msg1, msg2] = await Promise.all([p1, p2]);
     expect(msg1.payload).toEqual({ action: "go" });
     expect(msg2.payload).toEqual({ action: "go" });
+  });
+
+  it("getTopicPeers() reflects the topic.peers subscriber map", async () => {
+    const session = uniqueSession();
+
+    const peer1 = track("peer1");
+    await peer1.connect();
+    await peer1.join(session, { create: true });
+    await peer1.topics.subscribe("music");
+
+    // After subscribing, peer1's own id appears in the topic.peers map.
+    await waitUntil(() => peer1.topics.getTopicPeers("music").includes(peer1.clientId!));
+
+    const peer2 = track("peer2");
+    await peer2.connect();
+    await peer2.join(session, { create: true });
+    await peer2.topics.subscribe("music");
+
+    // Both subscribers appear once peer2 joins the topic.
+    await waitUntil(() => {
+      const subs = peer1.topics.getTopicPeers("music");
+      return subs.includes(peer1.clientId!) && subs.includes(peer2.clientId!);
+    });
+
+    const subscribers = peer1.topics.getTopicPeers("music");
+    expect(subscribers).toContain(peer1.clientId);
+    expect(subscribers).toContain(peer2.clientId);
   });
 });

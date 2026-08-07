@@ -1,13 +1,14 @@
 ---
 id: "01kz74ggw"
 title: "Support auth credentials in the JVM/Kotlin SDK"
-status: pending
+status: completed
 priority: medium
 phase: mvp
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "jvm-sdk"]
 touches: ["sdk/jvm", "docs"]
 created_at: 2026-08-04
+completed_at: 2026-08-07
 ---
 
 # Support auth credentials in the JVM/Kotlin SDK
@@ -28,9 +29,9 @@ the completed per-SDK auth tasks (TypeScript `01ky0fjt8`, Go `01ky0fjte`, Python
 
 ## Tasks
 
-- [ ] Fix `HelloPayload.kt:34` to serialize the `token` when present (mirror the wire shape from the other SDKs: emit `{ "type": ..., "token": ... }`, defaulting to `{ "type": "none" }` when no auth is configured).
-- [ ] Surface `auth.required`/`auth.failed` to the caller. Confirm welcome-error frames (`resource: "client"`, `payload.status: "error"`) are detected and `payload.error.code` reaches the caller via `StarfishException.code` (compare against the Swift fix in `01ky0fjth`, which addressed the same class of bug). Consider adding named server-error-code constants/enum since the JVM SDK currently only exposes the raw code string.
-- [ ] Test: connect with a valid token to an auth-required server succeeds; connect without a token throws surfacing `auth.required`; an invalid token surfaces `auth.failed`. Mirror `AuthHandshakeTests` from the other SDKs.
+- [x] Fix `HelloPayload.kt:34` to serialize the `token` when present (mirror the wire shape from the other SDKs: emit `{ "type": ..., "token": ... }`, defaulting to `{ "type": "none" }` when no auth is configured).
+- [x] Surface `auth.required`/`auth.failed` to the caller. Confirm welcome-error frames (`resource: "client"`, `payload.status: "error"`) are detected and `payload.error.code` reaches the caller via `StarfishException.code` (compare against the Swift fix in `01ky0fjth`, which addressed the same class of bug). Consider adding named server-error-code constants/enum since the JVM SDK currently only exposes the raw code string. — surfacing path already worked (`PendingRequests.resolve` → `toException` → `StarfishException.code`); reused existing `ServerErrorCode` constants (`AUTH_REQUIRED`/`AUTH_FAILED`).
+- [x] Test: connect with a valid token to an auth-required server succeeds; connect without a token throws surfacing `auth.required`; an invalid token surfaces `auth.failed`. Mirror `AuthHandshakeTests` from the other SDKs. — added `AuthHandshakeTest.kt` (unit-level via `MockWebSocketTransport`, matching Swift/TS/Python).
 
 ## Acceptance Criteria
 

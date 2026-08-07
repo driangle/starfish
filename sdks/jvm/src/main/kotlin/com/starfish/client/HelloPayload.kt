@@ -33,7 +33,10 @@ internal fun buildHelloPayload(
             options.client?.meta?.let { put("meta", it) }
         }
         putJsonObject("capabilities") { put("rtc", false) }
-        putJsonObject("auth") { put("type", options.auth?.type ?: "none") }
+        putJsonObject("auth") {
+            put("type", options.auth?.type ?: "none")
+            options.auth?.token?.let { put("token", it) }
+        }
         project?.let { put("project", it) }
     }
 }

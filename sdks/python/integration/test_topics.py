@@ -128,3 +128,52 @@ class TestTopics:
         msg1, msg2 = await asyncio.wait_for(asyncio.gather(f1, f2), timeout=5.0)
         assert msg1.payload == {"action": "go"}
         assert msg2.payload == {"action": "go"}
+
+    async def test_topic_peers_map(self, clients: list[StarfishClient]):
+        session = unique_session()
+
+        peer1 = create_client("peer1")
+        clients.append(peer1)
+        await peer1.connect()
+        await peer1.join(session, JoinOptions(create=True))
+
+        # Collect every topic.peers event peer1 receives.
+        peers_frames: list[StarfishFrame] = []
+        peer1.on(
+            lambda f: (
+                peers_frames.append(f)
+                if f.header.resource == "topic" and f.header.method == "peers"
+                else None
+            )
+        )
+
+        def latest_subscribers() -> set[str]:
+            return set(peers_frames[-1].payload.get("subscribers", [])) if peers_frames else set()
+
+        async def wait_until(predicate, timeout: float = 3.0, interval: float = 0.05) -> bool:
+            elapsed = 0.0
+            while elapsed < timeout:
+                if predicate():
+                    return True
+                await asyncio.sleep(interval)
+                elapsed += interval
+            return False
+
+        await peer1.subscribe("music")
+
+        # After subscribing, peer1 appears in its own topic.peers map.
+        assert await wait_until(lambda: peer1.client_id in latest_subscribers())
+
+        peer2 = create_client("peer2")
+        clients.append(peer2)
+        await peer2.connect()
+        await peer2.join(session, JoinOptions(create=True))
+        await peer2.subscribe("music")
+
+        # Both subscribers appear once peer2 joins the topic.
+        assert await wait_until(lambda: {peer1.client_id, peer2.client_id} <= latest_subscribers())
+
+        latest = peers_frames[-1]
+        assert latest.header.topic == "music"
+        assert peer1.client_id in latest.payload["subscribers"]
+        assert peer2.client_id in latest.payload["subscribers"]

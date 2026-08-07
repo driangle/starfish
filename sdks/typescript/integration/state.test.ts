@@ -200,4 +200,82 @@ describe("SDK: state", () => {
     expect(scoreChanges).toHaveLength(1);
     expect(scoreChanges[0].value).toBe(100);
   });
+
+  it("set.add() and set.remove() manage a set", async () => {
+    const session = uniqueSession();
+    const client = track("set-ops");
+    await client.connect();
+    await client.join(session, { create: true });
+
+    await client.state.set({ key: "tags", scope: "session", op: "set.add", value: "red" });
+    await client.state.set({ key: "tags", scope: "session", op: "set.add", value: "blue" });
+
+    const afterAdd = await client.state.get<string[]>({ key: "tags", scope: "session" });
+    expect(afterAdd.value).toContain("red");
+    expect(afterAdd.value).toContain("blue");
+
+    await client.state.set({ key: "tags", scope: "session", op: "set.remove", value: "red" });
+
+    const afterRemove = await client.state.get<string[]>({ key: "tags", scope: "session" });
+    expect(afterRemove.value).toContain("blue");
+    expect(afterRemove.value).not.toContain("red");
+  });
+
+  it("list.add() and list.remove() preserve order", async () => {
+    const session = uniqueSession();
+    const client = track("list-ops");
+    await client.connect();
+    await client.join(session, { create: true });
+
+    await client.state.set({ key: "queue", scope: "session", op: "list.add", value: "first" });
+    await client.state.set({ key: "queue", scope: "session", op: "list.add", value: "second" });
+
+    const afterAdd = await client.state.get({ key: "queue", scope: "session" });
+    expect(afterAdd.value).toEqual(["first", "second"]);
+
+    await client.state.set({ key: "queue", scope: "session", op: "list.remove", value: "first" });
+
+    const afterRemove = await client.state.get({ key: "queue", scope: "session" });
+    expect(afterRemove.value).toEqual(["second"]);
+  });
+
+  it("delete removes a key", async () => {
+    const session = uniqueSession();
+    const client = track("delete-test");
+    await client.connect();
+    await client.join(session, { create: true });
+
+    await client.state.set({ key: "temp", scope: "session", op: "replace", value: "exists" });
+    await client.state.set({ key: "temp", scope: "session", op: "delete" });
+
+    const fetched = await client.state.get({ key: "temp", scope: "session" });
+    expect(fetched.value).toBeNull();
+  });
+
+  it("self-scoped state is not readable by another client", async () => {
+    const session = uniqueSession();
+
+    const writer = track("writer");
+    await writer.connect();
+    await writer.join(session, { create: true });
+
+    await writer.state.set({
+      key: "secret",
+      scope: "self",
+      op: "replace",
+      value: "private-data",
+    });
+
+    // The writer reads back its own self-scoped value.
+    const own = await writer.state.get({ key: "secret", scope: "self" });
+    expect(own.value).toBe("private-data");
+
+    // A second client's self store is its own; it never wrote "secret".
+    const reader = track("reader");
+    await reader.connect();
+    await reader.join(session, { create: true });
+
+    const other = await reader.state.get({ key: "secret", scope: "self" });
+    expect(other.value).toBeNull();
+  });
 });

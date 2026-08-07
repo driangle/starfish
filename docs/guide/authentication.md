@@ -404,15 +404,9 @@ Auth: &starfish.AuthOptions{
 
 :::
 
-The Python and Swift clients currently transmit only the `type` and `token`
-fields, so they support the `token` scheme (with any `type` string) but cannot
-carry extra scheme-specific fields like `secret`.
-
-::: warning JVM / Kotlin
-The JVM/Kotlin SDK exposes an `AuthConfig` option, but its handshake does not
-yet transmit the token — authentication is **not functional** there. Track this
-gap before relying on auth from a JVM client.
-:::
+The Python, Swift, and JVM/Kotlin clients currently transmit only the `type` and
+`token` fields, so they support the `token` scheme (with any `type` string) but
+cannot carry extra scheme-specific fields like `secret`.
 
 ## See also
 

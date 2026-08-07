@@ -217,3 +217,89 @@ class TestState:
         await asyncio.sleep(0.5)
 
         assert [r.key for r in received] == ["anything"]
+
+    async def test_set_add_and_remove(self, clients: list[StarfishClient]):
+        session = unique_session()
+        client = create_client("set-ops")
+        clients.append(client)
+        await client.connect()
+        await client.join(session, JoinOptions(create=True))
+
+        await client.state.set(SetOptions(key="tags", scope="session", op="set.add", value="red"))
+        await client.state.set(SetOptions(key="tags", scope="session", op="set.add", value="blue"))
+
+        after_add = await client.state.get("tags", "session")
+        assert "red" in after_add.value
+        assert "blue" in after_add.value
+
+        await client.state.set(
+            SetOptions(key="tags", scope="session", op="set.remove", value="red")
+        )
+
+        after_remove = await client.state.get("tags", "session")
+        assert "blue" in after_remove.value
+        assert "red" not in after_remove.value
+
+    async def test_list_add_and_remove(self, clients: list[StarfishClient]):
+        session = unique_session()
+        client = create_client("list-ops")
+        clients.append(client)
+        await client.connect()
+        await client.join(session, JoinOptions(create=True))
+
+        await client.state.set(
+            SetOptions(key="queue", scope="session", op="list.add", value="first")
+        )
+        await client.state.set(
+            SetOptions(key="queue", scope="session", op="list.add", value="second")
+        )
+
+        after_add = await client.state.get("queue", "session")
+        assert after_add.value == ["first", "second"]
+
+        await client.state.set(
+            SetOptions(key="queue", scope="session", op="list.remove", value="first")
+        )
+
+        after_remove = await client.state.get("queue", "session")
+        assert after_remove.value == ["second"]
+
+    async def test_delete_removes_key(self, clients: list[StarfishClient]):
+        session = unique_session()
+        client = create_client("delete-test")
+        clients.append(client)
+        await client.connect()
+        await client.join(session, JoinOptions(create=True))
+
+        await client.state.set(
+            SetOptions(key="temp", scope="session", op="replace", value="exists")
+        )
+        await client.state.set(SetOptions(key="temp", scope="session", op="delete"))
+
+        fetched = await client.state.get("temp", "session")
+        assert fetched.value is None
+
+    async def test_self_scoped_state_isolated_per_client(self, clients: list[StarfishClient]):
+        session = unique_session()
+
+        writer = create_client("writer")
+        clients.append(writer)
+        await writer.connect()
+        await writer.join(session, JoinOptions(create=True))
+
+        await writer.state.set(
+            SetOptions(key="secret", scope="self", op="replace", value="private-data")
+        )
+
+        # The writer reads back its own self-scoped value.
+        own = await writer.state.get("secret", "self")
+        assert own.value == "private-data"
+
+        # A second client's self store is its own; it never wrote "secret".
+        reader = create_client("reader")
+        clients.append(reader)
+        await reader.connect()
+        await reader.join(session, JoinOptions(create=True))
+
+        other = await reader.state.get("secret", "self")
+        assert other.value is None
