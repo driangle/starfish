@@ -2,6 +2,7 @@ package starfish
 
 import (
 	"context"
+	"fmt"
 	"sync"
 )
 
@@ -36,17 +37,20 @@ func newMedia(rtc *rtcManager, session, clientID func() string, conn frameSender
 	return m
 }
 
-// Share shares a local media track. Pass nil options (or leave both To and Topic
-// unset) to share to the whole session.
-func (m *Media) Share(track TrackLocal, opts *ShareOptions) *Publication {
-	return m.publisher.share(track, resolveScope(opts))
+// Share shares a local media track. Pass a zero ShareOptions{} (or leave both To
+// and Topic unset) to share to the whole session. ctx bounds the best-effort
+// setup work (opening connections to not-yet-connected audience peers); cancelling
+// it stops those pending connection attempts but does not retract already-attached
+// tracks — use the returned Publication's Stop for that.
+func (m *Media) Share(ctx context.Context, track TrackLocal, opts ShareOptions) *Publication {
+	return m.publisher.share(ctx, track, resolveScope(opts))
 }
 
 // Subscribe declares interest in a media topic, reusing the data-topic
 // subscription authority (spec §18.3).
 func (m *Media) Subscribe(ctx context.Context, topic string) error {
 	if err := m.topics.subscribe(ctx, topic); err != nil {
-		return err
+		return fmt.Errorf("starfish: media subscribe %q: %w", topic, err)
 	}
 	m.mu.Lock()
 	m.mediaSubscriptions[topic] = true
@@ -59,13 +63,21 @@ func (m *Media) Unsubscribe(ctx context.Context, topic string) error {
 	m.mu.Lock()
 	delete(m.mediaSubscriptions, topic)
 	m.mu.Unlock()
-	return m.topics.unsubscribe(ctx, topic)
+	if err := m.topics.unsubscribe(ctx, topic); err != nil {
+		return fmt.Errorf("starfish: media unsubscribe %q: %w", topic, err)
+	}
+	return nil
 }
 
-// Tracks returns a channel yielding inbound RemoteStreams: those already known,
+// Streams returns a channel yielding inbound remote streams: those already known,
 // then each new one as it arrives. Each call returns an independent channel.
-func (m *Media) Tracks() <-chan RemoteStream {
-	return m.receiver.tracks()
+//
+// Delivery is buffered and lossy: the channel holds up to streamChannelBuffer
+// streams, and if the caller does not drain it fast enough, further streams are
+// dropped for that channel rather than blocking the RTC callback. For lossless
+// delivery, use OnStream instead (or drain the channel promptly).
+func (m *Media) Streams() <-chan RemoteStream {
+	return m.receiver.streams()
 }
 
 // RemoteStreams returns a snapshot of all current inbound streams.

@@ -15,8 +15,8 @@ type RemoteStream struct {
 	Track  RemoteTrack
 }
 
-// ShareOptions selects the declarative scope of a shared track. Leaving both To
-// and Topic unset shares to the whole session.
+// ShareOptions selects the declarative scope of a shared track. The zero value
+// (both To and Topic unset) shares to the whole session.
 type ShareOptions struct {
 	// To scopes the share to a specific subset of peers.
 	To []string
@@ -43,20 +43,14 @@ type resolvedScope struct {
 }
 
 // resolveScope translates public ShareOptions into an internal resolvedScope.
-func resolveScope(opts *ShareOptions) resolvedScope {
-	if opts != nil && opts.Topic != "" {
+func resolveScope(opts ShareOptions) resolvedScope {
+	if opts.Topic != "" {
 		return resolvedScope{kind: scopeTopic, topic: opts.Topic}
 	}
-	if opts != nil && len(opts.To) > 0 {
+	if len(opts.To) > 0 {
 		to := make([]string, len(opts.To))
 		copy(to, opts.To)
 		return resolvedScope{kind: scopeAudience, to: to}
 	}
 	return resolvedScope{kind: scopeSession}
-}
-
-// remoteTrackEvent is the internal signal emitted when a remote track arrives.
-type remoteTrackEvent struct {
-	peerID string
-	track  RemoteTrack
 }

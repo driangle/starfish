@@ -11,12 +11,12 @@ func mediaMapFrame(from string, tracks []any) *Frame {
 
 func TestReceiverSurfacesTrackOnChannel(t *testing.T) {
 	r := newMediaReceiver()
-	tracks := r.tracks()
+	streams := r.streams()
 
 	r.handleRemoteTrack("peer-a", &fakeRemoteTrack{id: "t1", kind: "audio"})
 
 	select {
-	case rs := <-tracks:
+	case rs := <-streams:
 		if rs.PeerID != "peer-a" || rs.Track.ID() != "t1" || rs.Track.Kind() != "audio" {
 			t.Fatalf("unexpected remote stream: %+v", rs)
 		}
@@ -24,7 +24,7 @@ func TestReceiverSurfacesTrackOnChannel(t *testing.T) {
 			t.Fatalf("session-scope track should have empty topic, got %q", rs.Topic)
 		}
 	default:
-		t.Fatalf("expected a stream on the Tracks channel")
+		t.Fatalf("expected a stream on the streams channel")
 	}
 }
 
@@ -87,18 +87,18 @@ func TestReceiverEmitsStreamEndedOnPeerDisconnect(t *testing.T) {
 	}
 }
 
-func TestReceiverTracksReplaysExistingStreams(t *testing.T) {
+func TestReceiverStreamsReplaysExistingStreams(t *testing.T) {
 	r := newMediaReceiver()
 	r.handleRemoteTrack("peer-a", &fakeRemoteTrack{id: "t1"})
 
 	// A channel created after the track arrived should still replay it.
 	select {
-	case rs := <-r.tracks():
+	case rs := <-r.streams():
 		if rs.Track.ID() != "t1" {
 			t.Fatalf("expected replayed stream t1, got %+v", rs)
 		}
 	default:
-		t.Fatalf("Tracks should replay already-known streams")
+		t.Fatalf("streams should replay already-known streams")
 	}
 }
 

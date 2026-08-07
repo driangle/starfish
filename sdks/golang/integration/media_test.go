@@ -6,6 +6,7 @@
 package integration
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 // feeds it silent samples on a ticker. pion fires the receiver's OnTrack only on
 // the first inbound RTP packet, so an unfed track would never be delivered. The
 // returned stop function halts the feed; call it via t.Cleanup.
-func shareAudio(t *testing.T, c *starfish.Client, id string, opts *starfish.ShareOptions) func() {
+func shareAudio(t *testing.T, c *starfish.Client, id string, opts starfish.ShareOptions) func() {
 	t.Helper()
 	track, err := webrtc.NewTrackLocalStaticSample(
 		webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus},
@@ -27,7 +28,7 @@ func shareAudio(t *testing.T, c *starfish.Client, id string, opts *starfish.Shar
 	if err != nil {
 		t.Fatalf("new track: %v", err)
 	}
-	c.Media.Share(track, opts)
+	c.Media.Share(context.Background(), track, opts)
 
 	done := make(chan struct{})
 	go func() {
@@ -60,7 +61,7 @@ func TestMediaTwoPeersExchangeTrackViaEvent(t *testing.T) {
 	received := make(chan starfish.RemoteStream, 1)
 	b.Media.OnStream(func(rs starfish.RemoteStream) { received <- rs })
 
-	shareAudio(t, a, "cam", nil)
+	shareAudio(t, a, "cam", starfish.ShareOptions{})
 
 	select {
 	case rs := <-received:
@@ -88,17 +89,17 @@ func TestMediaRemoteDeliveredOnTracksChannel(t *testing.T) {
 	a, b, cleanup := connectedRTCPair(t, url)
 	defer cleanup()
 
-	tracks := b.Media.Tracks()
+	streams := b.Media.Streams()
 
-	shareAudio(t, a, "mic", nil)
+	shareAudio(t, a, "mic", starfish.ShareOptions{})
 
 	select {
-	case rs := <-tracks:
+	case rs := <-streams:
 		if rs.PeerID != a.ClientID() || rs.Track.Kind() != "audio" {
-			t.Fatalf("unexpected stream on Tracks channel: %+v", rs)
+			t.Fatalf("unexpected stream on Streams channel: %+v", rs)
 		}
 	case <-time.After(20 * time.Second):
-		t.Fatal("timed out waiting for remote track on Tracks channel")
+		t.Fatal("timed out waiting for remote track on Streams channel")
 	}
 }
 
@@ -112,12 +113,12 @@ func TestMediaRenegotiatesTrackAddedAfterConnect(t *testing.T) {
 	received := make(chan starfish.RemoteStream, 2)
 	b.Media.OnStream(func(rs starfish.RemoteStream) { received <- rs })
 
-	shareAudio(t, a, "first", nil)
+	shareAudio(t, a, "first", starfish.ShareOptions{})
 	if !waitFor(func() bool { return len(received) >= 1 }, 20*time.Second) {
 		t.Fatal("first track was not received")
 	}
 
-	shareAudio(t, a, "second", nil)
+	shareAudio(t, a, "second", starfish.ShareOptions{})
 	if !waitFor(func() bool { return len(received) >= 2 }, 20*time.Second) {
 		t.Fatal("second track (post-connection) was not received; renegotiation may have deadlocked")
 	}

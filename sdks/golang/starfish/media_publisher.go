@@ -1,6 +1,11 @@
 package starfish
 
-import "sync"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+)
 
 // mediaPublisher is the outbound side of the media plane (spec §18). It owns
 // local publications, resolves declarative scope → target peers, attaches tracks
@@ -34,7 +39,7 @@ func newMediaPublisher(rtc *rtcManager, session, clientID func() string, conn fr
 	}
 }
 
-func (p *mediaPublisher) share(track TrackLocal, scope resolvedScope) *Publication {
+func (p *mediaPublisher) share(ctx context.Context, track TrackLocal, scope resolvedScope) *Publication {
 	st := &publicationState{
 		id:             p.idg.Next("pub"),
 		track:          track,
@@ -66,7 +71,12 @@ func (p *mediaPublisher) share(track TrackLocal, scope resolvedScope) *Publicati
 	}
 	p.mu.Unlock()
 
+	// Best-effort: open connections to not-yet-connected audience peers. Honor ctx
+	// cancellation so a cancelled Share stops issuing further connection attempts.
 	for _, peerID := range pending {
+		if ctx != nil && ctx.Err() != nil {
+			break
+		}
 		_ = p.rtc.connect(peerID, nil)
 	}
 
@@ -116,17 +126,21 @@ func (p *mediaPublisher) onPeerDisconnected(peerID string) {
 
 // --- internals (assume p.mu held unless noted) ---
 
-func (p *mediaPublisher) setEnabled(st *publicationState, enabled bool) {
+func (p *mediaPublisher) setEnabled(st *publicationState, enabled bool) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	st.enabled = enabled
-	for _, sender := range st.senders {
-		if enabled {
-			_ = sender.ReplaceTrack(st.track)
-		} else {
-			_ = sender.ReplaceTrack(nil)
+	next := st.track
+	if !enabled {
+		next = nil
+	}
+	var errs []error
+	for peerID, sender := range st.senders {
+		if err := sender.ReplaceTrack(next); err != nil {
+			errs = append(errs, fmt.Errorf("starfish: media set-enabled peer %s: %w", peerID, err))
 		}
 	}
+	return errors.Join(errs...)
 }
 
 func (p *mediaPublisher) replaceTrack(st *publicationState, track TrackLocal) error {
@@ -136,18 +150,22 @@ func (p *mediaPublisher) replaceTrack(st *publicationState, track TrackLocal) er
 	if !st.enabled {
 		return nil // muted: unmute will apply the new track
 	}
-	for _, sender := range st.senders {
+	var errs []error
+	for peerID, sender := range st.senders {
 		if err := sender.ReplaceTrack(track); err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("starfish: media replace-track peer %s: %w", peerID, err))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
-func (p *mediaPublisher) unshare(st *publicationState) {
+func (p *mediaPublisher) unshare(st *publicationState) error {
 	p.mu.Lock()
+	var errs []error
 	for peerID := range st.senders {
-		p.removeFromPeer(st, peerID)
+		if err := p.removeFromPeer(st, peerID); err != nil {
+			errs = append(errs, fmt.Errorf("starfish: media stop peer %s: %w", peerID, err))
+		}
 	}
 	delete(p.publications, st.id)
 	// Withdraw publisher interest once the last publication on the topic stops,
@@ -162,6 +180,7 @@ func (p *mediaPublisher) unshare(st *publicationState) {
 	if stopper, ok := st.track.(interface{ Stop() }); ok {
 		stopper.Stop()
 	}
+	return errors.Join(errs...)
 }
 
 // targets reports whether peerID is currently a target of scope.
@@ -220,7 +239,7 @@ func (p *mediaPublisher) reconcile(st *publicationState) {
 	}
 	for id := range st.senders {
 		if !desired[id] {
-			p.removeFromPeer(st, id)
+			_ = p.removeFromPeer(st, id) // internal churn: best-effort teardown
 		}
 	}
 }
@@ -242,16 +261,17 @@ func (p *mediaPublisher) applyToPeer(st *publicationState, peerID string) {
 	p.rtc.renegotiate(peerID)
 }
 
-func (p *mediaPublisher) removeFromPeer(st *publicationState, peerID string) {
+func (p *mediaPublisher) removeFromPeer(st *publicationState, peerID string) error {
 	sender, has := st.senders[peerID]
 	if !has {
-		return
+		return nil
 	}
 	delete(st.senders, peerID)
 	delete(st.senderTrackIDs, peerID)
-	p.rtc.removeTrackFromPeer(peerID, sender)
+	err := p.rtc.removeTrackFromPeer(peerID, sender)
 	p.sendMediaMap(peerID)
 	p.rtc.renegotiate(peerID)
+	return err
 }
 
 // sendMediaMap sends the current track↔topic map for everything shared with

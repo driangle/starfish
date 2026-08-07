@@ -265,16 +265,17 @@ func (m *rtcManager) addTrackToPeer(peerID string, track TrackLocal) (rtpSender,
 	return pc.AddTrack(track)
 }
 
-// removeTrackFromPeer detaches an RTP sender from a peer's connection.
-func (m *rtcManager) removeTrackFromPeer(peerID string, sender rtpSender) {
+// removeTrackFromPeer detaches an RTP sender from a peer's connection. A missing
+// peer is not an error: the track is already effectively detached.
+func (m *rtcManager) removeTrackFromPeer(peerID string, sender rtpSender) error {
 	entry := m.getPeer(peerID)
 	if entry == nil {
-		return
+		return nil
 	}
 	entry.mu.Lock()
 	pc := entry.pc
 	entry.mu.Unlock()
-	_ = pc.RemoveTrack(sender)
+	return pc.RemoveTrack(sender)
 }
 
 // --- accessors ---
