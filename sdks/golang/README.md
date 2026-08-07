@@ -342,6 +342,27 @@ go doc github.com/driangle/starfish/sdks/golang/starfish
 go doc github.com/driangle/starfish/sdks/golang/starfish.Client
 ```
 
+### Browsable HTML reference
+
+A self-contained, static HTML rendering of the godoc (the same content served
+on the docs site under `/starfish/api/go/`) is generated with
+[gopages](https://github.com/johnstarich/go/gopages):
+
+```bash
+make docs-api
+```
+
+This writes the site to `build/api-docs/` — open `build/api-docs/index.html` in
+a browser to read it (no server required). The exact invocation is:
+
+```bash
+go run github.com/johnstarich/go/gopages@v0.1.29 -out build/api-docs -base /starfish/api/go
+```
+
+Pinning the tool version with `go run <tool>@<version>` keeps the build
+reproducible and leaves this module's `go.mod`/`go.sum` untouched. The
+`build/` directory is gitignored; only source and config are committed.
+
 ## License
 
 MIT

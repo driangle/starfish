@@ -4,6 +4,7 @@ plugins {
     kotlin("jvm") version "2.1.0"
     kotlin("plugin.serialization") version "2.1.0"
     id("org.jlleitschuh.gradle.ktlint") version "12.1.1"
+    id("org.jetbrains.dokka") version "1.9.20"
 }
 
 group = "com.starfish"
@@ -74,4 +75,10 @@ ktlint {
     filter {
         exclude { it.file.path.contains("/build/") }
     }
+}
+
+// Render the public Kotlin API reference as a self-contained static HTML site
+// under build/api-docs so the docs-site aggregation can copy it verbatim.
+tasks.dokkaHtml {
+    outputDirectory.set(layout.buildDirectory.dir("api-docs"))
 }
