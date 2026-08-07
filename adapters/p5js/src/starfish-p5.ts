@@ -174,9 +174,8 @@ export class StarfishP5 {
   }
 
   /**
-   * Policy-based pool entry: match through a declared policy and receive the
-   * match via `onMatch`. Unlike a policy-based `start()`, this does not auto-join
-   * the matched session. Leave with `leavePool(policy)`. See {@link PolicyPoolOptions}.
+   * Policy-based pool entry: match through a declared policy, received via
+   * `onMatch`. Does not auto-join the session; leave with `leavePool(policy)`.
    */
   async joinPolicy(
     policy: string,
@@ -186,7 +185,8 @@ export class StarfishP5 {
     await this.pools.joinByPolicy(policy, options, onMatch);
   }
 
-  async leavePool(pool: string): Promise<void> {
+  /** Leave a pool (or policy) by name. Synchronous — teardown is local, with no awaitable work. */
+  leavePool(pool: string): void {
     this.pools.leave(pool);
   }
 
