@@ -5,6 +5,7 @@ status: completed
 priority: low
 type: chore
 tags: ["docs", "internal", "ts-api-review"]
+touches: ["docs"]
 created_at: "2026-07-30"
 completed_at: 2026-07-30
 ---

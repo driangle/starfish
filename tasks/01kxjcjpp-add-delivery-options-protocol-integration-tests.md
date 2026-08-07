@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["testing", "protocol"]
+touches: ["server/golang", "server/typescript"]
 created_at: "2026-07-15"
 completed_at: 2026-07-26
 ---

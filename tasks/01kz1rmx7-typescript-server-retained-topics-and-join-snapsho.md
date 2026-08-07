@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: ["76508"]
 tags: ["server", "topic", "retain", "snapshot"]
+touches: ["server/typescript"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

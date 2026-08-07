@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["01kwyst4k"]
 tags: ["testing", "integration", "typescript", "protocol"]
+touches: ["server/typescript"]
 created_at: 2026-07-19
 completed_at: 2026-07-20
 ---

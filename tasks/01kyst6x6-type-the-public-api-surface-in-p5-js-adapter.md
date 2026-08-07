@@ -6,6 +6,7 @@ status: completed
 priority: medium
 dependencies: ["01kxnr7sj"]
 tags: ["p5js", "adapter", "api", "p5-api-review"]
+touches: ["adapters"]
 created_at: 2026-07-30
 completed_at: 2026-08-05
 ---

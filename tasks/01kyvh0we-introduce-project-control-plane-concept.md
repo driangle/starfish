@@ -6,6 +6,7 @@ priority: high
 type: feature
 dependencies: []
 tags: ["protocol", "breaking-change", "control-plane", "matchmaking"]
+touches: ["protocol"]
 created_at: 2026-07-31
 completed_at: 2026-07-31
 ---

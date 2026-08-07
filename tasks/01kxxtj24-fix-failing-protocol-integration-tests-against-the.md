@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["01kwyst5m"]
 tags: ["testing", "integration", "golang", "protocol"]
+touches: ["server/golang"]
 created_at: 2026-07-19
 completed_at: 2026-07-19
 ---

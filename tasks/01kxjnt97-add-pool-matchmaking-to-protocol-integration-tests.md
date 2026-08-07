@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["pool", "testing", "integration", "protocol"]
+touches: ["protocol", "server/typescript"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8m7"]
 completed_at: 2026-07-24

@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["76508"]
 tags: ["integration", "topic", "retain", "snapshot"]
+touches: ["server/typescript", "server/golang", "server/python"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

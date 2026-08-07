@@ -8,6 +8,7 @@ type: feature
 phase: mvp
 dependencies: ["01kyn79z9", "01kyn7a52", "01kyn7aab", "01kyn7adr", "01kyn7ah2", "01kyn7ars"]
 tags: ["multi-client", "namespace", "testing", "integration"]
+touches: ["sdk/typescript", "sdk/golang", "sdk/python", "sdk/swift", "server/typescript", "server/golang"]
 created_at: "2026-07-28"
 completed_at: 2026-07-29
 ---

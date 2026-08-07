@@ -7,6 +7,7 @@ effort: large
 phase: mvp-follow-up
 dependencies: []
 tags: ["enhancement", "reliability"]
+touches: ["protocol", "sdk/typescript", "sdk/python", "sdk/golang", "sdk/swift", "sdk/jvm", "server/typescript", "server/golang", "server/python"]
 created_at: 2026-08-02
 ---
 

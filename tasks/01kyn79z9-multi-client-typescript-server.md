@@ -8,6 +8,7 @@ type: feature
 phase: mvp
 parent: "01kwyst4k"
 tags: ["multi-client", "namespace", "server", "typescript"]
+touches: ["server/typescript"]
 created_at: "2026-07-28"
 completed_at: 2026-07-28
 ---

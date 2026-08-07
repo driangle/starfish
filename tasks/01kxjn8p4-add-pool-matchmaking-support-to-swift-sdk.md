@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["pool", "sdk", "swift"]
+touches: ["sdk/swift"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8kw", "01kxjn8m7", "01kxjn8mq"]
 phase: mvp

@@ -6,6 +6,7 @@ status: pending
 priority: low
 type: feature
 tags: ["iot", "bridge", "matter"]
+touches: ["bridge"]
 created_at: "2026-07-18"
 ---
 

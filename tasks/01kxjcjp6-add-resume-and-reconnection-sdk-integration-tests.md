@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: chore
 tags: ["testing", "sdk"]
+touches: ["sdk/typescript", "sdk/python", "server/golang", "server/typescript"]
 created_at: "2026-07-15"
 completed_at: 2026-07-20
 ---

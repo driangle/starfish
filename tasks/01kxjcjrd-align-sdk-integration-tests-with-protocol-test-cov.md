@@ -6,6 +6,7 @@ status: pending
 priority: medium
 type: chore
 tags: ["testing", "sdk"]
+touches: ["sdk/typescript", "sdk/python", "server/golang", "server/typescript"]
 created_at: "2026-07-15"
 ---
 

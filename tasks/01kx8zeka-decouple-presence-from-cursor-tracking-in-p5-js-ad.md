@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["adapter", "p5js", "refactor"]
+touches: ["adapters"]
 created_at: "2026-07-11"
 phase: mvp
 completed_at: 2026-07-12

@@ -7,6 +7,7 @@ effort: small
 parent: "01kxfmdyt"
 dependencies: ["01kxtrwtf"]
 tags: ["bridge", "docs"]
+touches: ["bridge", "docs"]
 created_at: 2026-07-30
 completed_at: 2026-07-30
 ---

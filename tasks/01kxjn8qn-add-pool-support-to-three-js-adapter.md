@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "adapter", "threejs"]
+touches: ["adapters"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8mq"]
 phase: mvp

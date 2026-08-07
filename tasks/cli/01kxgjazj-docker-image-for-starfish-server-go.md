@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["docker", "ci", "deployment"]
+touches: ["server/golang", "tooling"]
 phase: mvp
 created_at: "2026-07-14"
 completed_at: 2026-07-14

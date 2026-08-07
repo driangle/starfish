@@ -7,6 +7,7 @@ effort: small
 phase: mvp
 dependencies: ["76504"]
 tags: ["sdk", "data", "subscription"]
+touches: ["sdk/golang"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

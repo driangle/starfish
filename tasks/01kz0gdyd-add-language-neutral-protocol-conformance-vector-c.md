@@ -7,6 +7,7 @@ parent: "76502"
 phase: critical-feedback
 dependencies: ["01kz0gdtb"]
 tags: ["enhancement"]
+touches: ["protocol"]
 created_at: 2026-08-02
 completed_at: 2026-08-04
 ---

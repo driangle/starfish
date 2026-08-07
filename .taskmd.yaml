@@ -16,42 +16,62 @@ phases:
     name: "SFU Media Router"
     description: "SFU media scaling — optional server-side selective forwarding for large-audience media. See protocol/rfcs/0001-realtime-media.md §9"
 scopes:
-  - id: protocol
-    name: "Protocol"
+  protocol:
     description: "The shared contract — protocol/{spec,schema,rfcs}. High-conflict on purpose: changes here ripple into every SDK and server."
-  - id: sdk/typescript
-    name: "SDK: TypeScript"
+    paths:
+      - "protocol/"
+  sdk/typescript:
     description: "TypeScript SDK — sdks/typescript"
-  - id: sdk/python
-    name: "SDK: Python"
+    paths:
+      - "sdks/typescript/"
+  sdk/python:
     description: "Python SDK — sdks/python"
-  - id: sdk/golang
-    name: "SDK: Go"
+    paths:
+      - "sdks/python/"
+  sdk/golang:
     description: "Go SDK — sdks/golang"
-  - id: sdk/swift
-    name: "SDK: Swift"
+    paths:
+      - "sdks/golang/"
+  sdk/swift:
     description: "Swift SDK — sdks/swift"
-  - id: sdk/jvm
-    name: "SDK: JVM/Kotlin"
+    paths:
+      - "sdks/swift/"
+  sdk/jvm:
     description: "JVM/Kotlin SDK — sdks/jvm"
-  - id: server/typescript
-    name: "Server: TypeScript"
+    paths:
+      - "sdks/jvm/"
+  server/typescript:
     description: "TypeScript server — servers/typescript"
-  - id: server/golang
-    name: "Server: Go"
+    paths:
+      - "servers/typescript/"
+  server/golang:
     description: "Go server — servers/golang"
-  - id: server/python
-    name: "Server: Python"
+    paths:
+      - "servers/golang/"
+  server/python:
     description: "Python server — servers/python"
-  - id: adapters
-    name: "Adapters"
+    paths:
+      - "servers/python/"
+  server/jvm:
+    description: "JVM/Kotlin server — servers/jvm (planned)"
+    paths:
+      - "servers/jvm/"
+  adapters:
     description: "Rendering/integration adapters — adapters/{p5js,threejs,touchdesigner}"
-  - id: bridge
-    name: "Bridge"
+    paths:
+      - "adapters/"
+  bridge:
     description: "Signal bridge CLI and connectors — bridges/bridge (Go)"
-  - id: docs
-    name: "Docs"
+    paths:
+      - "bridges/"
+  docs:
     description: "Documentation — docs/, per-project README.md and CLAUDE.md files"
-  - id: tooling
-    name: "Tooling"
+    paths:
+      - "docs/"
+  tooling:
     description: "Build, CI, and test infra — scripts/, Makefile, .github/workflows, tests/integration"
+    paths:
+      - "scripts/"
+      - "Makefile"
+      - ".github/workflows/"
+      - "tests/integration/"

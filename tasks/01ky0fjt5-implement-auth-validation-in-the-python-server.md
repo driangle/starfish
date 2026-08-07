@@ -6,6 +6,7 @@ status: completed
 priority: medium
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "py-server"]
+touches: ["server/python"]
 created_at: 2026-07-20
 completed_at: 2026-08-04
 ---

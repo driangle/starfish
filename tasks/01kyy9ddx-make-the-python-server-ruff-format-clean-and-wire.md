@@ -6,6 +6,7 @@ status: completed
 priority: low
 type: chore
 tags: ["server", "python", "tooling", "tech-debt"]
+touches: ["server/python", "tooling"]
 created_at: "2026-08-01"
 completed_at: 2026-08-07
 ---

@@ -7,6 +7,7 @@ effort: large
 phase: mvp-follow-up
 dependencies: ["01kxbrhex"]
 tags: ["sdk", "jvm", "kotlin", "webrtc", "rtc"]
+touches: ["sdk/jvm"]
 created_at: 2026-07-23
 ---
 

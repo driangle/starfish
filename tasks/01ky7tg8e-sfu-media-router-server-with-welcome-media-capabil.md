@@ -7,6 +7,7 @@ effort: large
 phase: sfu-media-router
 dependencies: ["01ky7642z"]
 tags: ["server", "sfu", "media", "webrtc", "scaling"]
+touches: ["server/typescript", "server/golang", "server/python"]
 created_at: 2026-07-23
 ---
 

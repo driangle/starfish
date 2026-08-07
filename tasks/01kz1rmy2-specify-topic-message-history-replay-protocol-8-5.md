@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: ["76508"]
 tags: ["protocol", "topic", "history"]
+touches: ["protocol"]
 created_at: 2026-08-02
 ---
 

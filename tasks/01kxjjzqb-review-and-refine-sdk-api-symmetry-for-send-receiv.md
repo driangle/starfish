@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["protocol", "sdk", "api-design"]
+touches: ["protocol", "sdk/typescript"]
 created_at: "2026-07-15"
 phase: mvp
 completed_at: 2026-07-15

@@ -7,6 +7,7 @@ priority: medium
 type: feature
 dependencies: ["01kyvh0we", "01kyvxzp6"]
 tags: ["adapter", "p5js", "protocol", "breaking-change"]
+touches: ["adapters"]
 created_at: 2026-07-31
 completed_at: 2026-08-01
 ---

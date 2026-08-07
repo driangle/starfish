@@ -7,6 +7,7 @@ type: feature
 phase: mvp
 dependencies: ["01kyvy26w"]
 tags: ["sdk", "golang", "protocol", "matchmaking"]
+touches: ["sdk/golang"]
 created_at: "2026-07-31"
 completed_at: 2026-07-31
 ---

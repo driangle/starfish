@@ -6,6 +6,7 @@ priority: medium
 type: feature
 phase: mvp
 tags: ["docs", "research", "positioning"]
+touches: ["docs"]
 created_at: "2026-07-22"
 completed_at: 2026-07-23
 ---

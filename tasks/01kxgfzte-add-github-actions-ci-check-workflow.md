@@ -6,6 +6,7 @@ priority: high
 phase: mvp
 dependencies: []
 tags: ["ci", "github-actions"]
+touches: ["tooling"]
 created_at: 2026-07-14
 completed_at: 2026-07-14
 ---

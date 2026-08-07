@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kwyst79"]
 tags: ["adapter", "threejs", "examples"]
+touches: ["adapters"]
 created_at: 2026-07-08
 phase: mvp
 completed_at: 2026-07-12

@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["76504"]
 tags: ["server", "data", "subscription"]
+touches: ["server/typescript"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

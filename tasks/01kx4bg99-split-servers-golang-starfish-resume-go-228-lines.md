@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["lint", "refactor"]
+touches: ["server/golang"]
 created_at: "2026-07-09"
 phase: mvp
 completed_at: 2026-07-11

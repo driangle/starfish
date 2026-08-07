@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: chore
 tags: ["lint", "code-quality"]
+touches: ["tooling"]
 created_at: "2026-07-09"
 completed_at: 2026-07-09
 phase: mvp

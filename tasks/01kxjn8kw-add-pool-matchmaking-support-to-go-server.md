@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["pool", "server", "golang"]
+touches: ["server/golang"]
 dependencies: ["01kwyst5m", "01kx4bgce"]
 created_at: "2026-07-15"
 phase: mvp

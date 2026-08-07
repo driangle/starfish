@@ -6,6 +6,7 @@ status: pending
 priority: medium
 type: feature
 tags: ["bridge", "midi"]
+touches: ["bridge"]
 created_at: "2026-07-31"
 ---
 

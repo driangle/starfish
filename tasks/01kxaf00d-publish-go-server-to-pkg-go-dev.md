@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["publish", "server", "golang"]
+touches: ["server/golang", "tooling", "docs"]
 phase: mvp
 created_at: "2026-07-12"
 dependencies: [01kwyst5m, 01kxgg8s0]

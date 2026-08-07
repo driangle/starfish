@@ -4,6 +4,7 @@ title: "Spec defect: envelope type declares `v?: 2` but the protocol version is 
 status: completed
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "21"
 phase: critical-feedback

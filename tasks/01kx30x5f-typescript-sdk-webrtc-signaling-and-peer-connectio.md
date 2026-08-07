@@ -7,6 +7,7 @@ effort: large
 parent: "01kwyst27"
 dependencies: []
 tags: ["sdk", "typescript", "webrtc"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-09
 completed_at: 2026-07-09
 phase: mvp

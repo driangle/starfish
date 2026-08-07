@@ -4,6 +4,7 @@ title: "Define what `reliability: \"reliable\"` guarantees across a reconnect"
 status: completed
 dependencies: []
 tags: ["enhancement"]
+touches: ["protocol", "sdk/swift", "sdk/golang", "sdk/jvm", "sdk/typescript", "sdk/python"]
 sync_source: github
 external_id: "5"
 phase: critical-feedback

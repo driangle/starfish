@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["adapter", "p5js", "typescript"]
+touches: ["adapters"]
 created_at: "2026-07-07"
 dependencies: ["01kwyst27"]
 completed_at: 2026-07-09

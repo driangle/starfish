@@ -5,6 +5,7 @@ status: completed
 priority: low
 type: chore
 tags: ["lint", "refactor"]
+touches: ["sdk/typescript"]
 created_at: "2026-07-09"
 phase: mvp
 completed_at: 2026-07-11

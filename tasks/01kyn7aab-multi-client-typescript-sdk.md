@@ -9,6 +9,7 @@ phase: mvp
 parent: "01kwyst27"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "typescript"]
+touches: ["sdk/typescript"]
 created_at: "2026-07-28"
 completed_at: 2026-07-29
 ---

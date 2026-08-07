@@ -5,6 +5,7 @@ status: completed
 priority: low
 type: feature
 tags: ["sdk", "jvm"]
+touches: ["sdk/jvm"]
 created_at: "2026-07-12"
 phase: mvp
 completed_at: 2026-07-30

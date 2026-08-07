@@ -4,6 +4,7 @@ title: "Formalize the subscription reporting contract (rate bounds + version fil
 status: pending
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "14"
 phase: mvp-follow-up

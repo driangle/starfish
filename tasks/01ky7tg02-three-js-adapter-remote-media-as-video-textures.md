@@ -7,6 +7,7 @@ effort: small
 phase: mvp
 dependencies: ["01ky76496"]
 tags: ["adapter", "threejs", "media", "webrtc"]
+touches: ["adapters"]
 created_at: 2026-07-23
 completed_at: 2026-07-25
 ---

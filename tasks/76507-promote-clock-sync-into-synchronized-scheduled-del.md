@@ -4,6 +4,7 @@ title: "Promote clock sync into synchronized scheduled delivery (timed cues)"
 status: completed
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "19"
 phase: critical-feedback

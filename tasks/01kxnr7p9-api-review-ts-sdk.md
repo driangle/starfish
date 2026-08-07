@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["api-review", "typescript", "sdk"]
+touches: ["docs"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst27"]
 completed_at: 2026-07-26

@@ -6,6 +6,7 @@ priority: high
 effort: small
 type: feature
 tags: [server, typescript]
+touches: ["server/typescript"]
 parent: "01kwyst4k"
 dependencies: ["01kx5xcm0"]
 created_at: 2026-07-10

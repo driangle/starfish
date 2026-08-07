@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["sdk", "golang"]
+touches: ["sdk/golang"]
 created_at: "2026-07-07"
 phase: mvp
 completed_at: 2026-07-19

@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["server", "typescript"]
+touches: ["server/typescript"]
 created_at: "2026-07-07"
 phase: mvp
 completed_at: 2026-07-11

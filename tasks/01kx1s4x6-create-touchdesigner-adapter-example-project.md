@@ -5,6 +5,7 @@ status: pending
 priority: medium
 dependencies: ["01kwyst7v"]
 tags: ["adapter", "touchdesigner", "examples"]
+touches: ["adapters"]
 created_at: 2026-07-08
 phase: mvp
 ---

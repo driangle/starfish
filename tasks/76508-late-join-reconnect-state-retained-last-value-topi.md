@@ -4,6 +4,7 @@ title: "Late-join/reconnect state: retained (last-value) topics and a join-time 
 status: completed
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "18"
 phase: critical-feedback

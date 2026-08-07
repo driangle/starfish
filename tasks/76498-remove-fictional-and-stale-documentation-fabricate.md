@@ -4,6 +4,7 @@ title: "Remove fictional and stale documentation (fabricated v1→v2 migration g
 status: completed
 dependencies: []
 tags: ["documentation"]
+touches: ["docs"]
 sync_source: github
 external_id: "28"
 phase: critical-feedback

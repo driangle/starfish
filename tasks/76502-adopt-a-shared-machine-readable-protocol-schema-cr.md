@@ -4,6 +4,7 @@ title: "Canonical machine-readable protocol schema: cross-SDK conformance vector
 status: completed
 dependencies: ["76501", "76505", "76523", "76524", "76525"]
 tags: ["enhancement"]
+touches: ["docs"]
 phase: critical-feedback
 completed_at: 2026-08-02
 ---

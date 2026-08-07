@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: []
 tags: ["sdk", "swift", "webrtc"]
+touches: ["sdk/swift"]
 created_at: 2026-07-14
 completed_at: 2026-07-25
 ---

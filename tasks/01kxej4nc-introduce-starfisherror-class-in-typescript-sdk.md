@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["sdk", "typescript", "error-handling"]
+touches: ["sdk/typescript"]
 created_at: "2026-07-13"
 completed_at: 2026-07-13
 ---

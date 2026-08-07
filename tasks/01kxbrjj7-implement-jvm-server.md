@@ -6,6 +6,7 @@ priority: low
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "jvm", "control-plane"]
+touches: ["server/jvm"]
 created_at: "2026-07-12"
 phase: mvp-follow-up
 ---

@@ -7,6 +7,7 @@ effort: small
 phase: mvp
 dependencies: []
 tags: ["protocol", "spec", "docs"]
+touches: ["protocol"]
 created_at: 2026-07-30
 completed_at: 2026-07-30
 ---

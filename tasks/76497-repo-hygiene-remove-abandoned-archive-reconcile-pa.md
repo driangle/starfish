@@ -4,6 +4,7 @@ title: "Repo hygiene: remove abandoned archive/, reconcile package versions, tri
 status: completed
 dependencies: []
 tags: ["documentation"]
+touches: ["docs", "tooling"]
 sync_source: github
 external_id: "29"
 phase: critical-feedback

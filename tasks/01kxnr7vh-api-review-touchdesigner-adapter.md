@@ -6,6 +6,7 @@ status: pending
 priority: medium
 type: chore
 tags: ["api-review", "touchdesigner", "adapter"]
+touches: ["adapters"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst7v"]
 ---

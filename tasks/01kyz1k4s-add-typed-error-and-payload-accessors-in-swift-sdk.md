@@ -6,6 +6,7 @@ priority: medium
 phase: mvp
 dependencies: ["01kxnr7rk"]
 tags: ["swift", "sdk", "api", "swift-api-review"]
+touches: ["sdk/swift"]
 created_at: 2026-08-01
 completed_at: 2026-08-01
 ---

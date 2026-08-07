@@ -5,6 +5,7 @@ status: completed
 priority: critical
 type: chore
 tags: ["testing", "ci"]
+touches: ["tooling"]
 created_at: "2026-07-15"
 completed_at: 2026-07-19
 ---

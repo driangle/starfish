@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "testing", "integration", "python", "golang"]
+touches: ["sdk/python", "server/golang"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8kw", "01kxjn8nt", "01kyvy26v", "01kyvy26t"]
 completed_at: 2026-08-01

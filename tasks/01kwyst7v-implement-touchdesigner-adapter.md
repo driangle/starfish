@@ -5,6 +5,7 @@ status: pending
 priority: medium
 type: feature
 tags: ["adapter", "touchdesigner", "python", "tox"]
+touches: ["adapters"]
 created_at: "2026-07-07"
 dependencies: ["01kwyst2r", "01kyvh0we", "01kyvy26v"]
 phase: mvp

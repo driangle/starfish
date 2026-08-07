@@ -8,6 +8,7 @@ parent: "01kwyst2r"
 phase: mvp
 dependencies: []
 tags: ["sdk", "python"]
+touches: ["sdk/python", "tooling"]
 created_at: 2026-07-11
 completed_at: 2026-07-12
 ---

@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: ["76509"]
 tags: ["sdk", "typescript", "webtransport"]
+touches: ["sdk/typescript"]
 created_at: 2026-08-02
 ---
 

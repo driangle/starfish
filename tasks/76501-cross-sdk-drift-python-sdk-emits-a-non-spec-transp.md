@@ -4,6 +4,7 @@ title: "Cross-SDK drift: Python SDK emits a non-spec `transport` header field"
 status: completed
 dependencies: []
 tags: ["bug"]
+touches: ["sdk/python", "sdk/swift", "sdk/typescript"]
 sync_source: github
 external_id: "25"
 phase: critical-feedback

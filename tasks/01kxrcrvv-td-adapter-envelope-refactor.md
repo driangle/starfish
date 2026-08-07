@@ -5,6 +5,7 @@ status: cancelled
 priority: medium
 type: feature
 tags: ["adapter", "touchdesigner", "breaking-change"]
+touches: ["adapters"]
 created_at: "2026-07-17"
 cancelled_at: 2026-07-18
 ---

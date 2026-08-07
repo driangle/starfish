@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: ["01ky76g6h", "01kwyst7v"]
 tags: ["adapter", "touchdesigner", "media", "webrtc"]
+touches: ["adapters"]
 created_at: 2026-07-23
 ---
 

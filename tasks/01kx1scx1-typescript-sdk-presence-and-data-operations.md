@@ -7,6 +7,7 @@ effort: medium
 parent: "01kwyst27"
 dependencies: ["01kx1scvj"]
 tags: ["sdk", "typescript"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-08
 completed_at: 2026-07-08
 phase: mvp

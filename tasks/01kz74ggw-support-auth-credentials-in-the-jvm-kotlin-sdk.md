@@ -6,6 +6,7 @@ priority: medium
 phase: mvp
 dependencies: ["01kxh8eby"]
 tags: ["auth", "security", "jvm-sdk"]
+touches: ["sdk/jvm", "docs"]
 created_at: 2026-08-04
 ---
 

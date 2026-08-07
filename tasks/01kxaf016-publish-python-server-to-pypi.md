@@ -5,6 +5,7 @@ status: pending
 priority: low
 type: chore
 tags: ["publish", "server", "python"]
+touches: ["server/python", "tooling", "docs"]
 created_at: "2026-07-12"
 dependencies: [01kwyst53, 01kxrcr2y, 01kyy9ddx, 01ky0fjt5]
 phase: mvp

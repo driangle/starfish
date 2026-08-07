@@ -5,6 +5,7 @@ status: pending
 priority: low
 type: chore
 tags: ["publish", "sdk", "golang"]
+touches: ["sdk/golang", "tooling", "docs"]
 created_at: "2026-07-12"
 dependencies: [01kwyst3n, 01kxnr7r4, 01ky0fjte]
 phase: mvp

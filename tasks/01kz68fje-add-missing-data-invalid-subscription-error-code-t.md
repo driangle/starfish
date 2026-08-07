@@ -6,6 +6,7 @@ priority: high
 phase: critical-feedback
 dependencies: []
 tags: ["bug"]
+touches: ["sdk/typescript", "sdk/python", "protocol", "tooling"]
 created_at: 2026-08-04
 completed_at: 2026-08-04
 ---

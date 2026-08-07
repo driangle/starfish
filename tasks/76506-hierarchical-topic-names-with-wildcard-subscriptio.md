@@ -4,6 +4,7 @@ title: "Hierarchical topic names with wildcard subscriptions"
 status: pending
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "20"
 phase: mvp-follow-up

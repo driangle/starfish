@@ -6,6 +6,7 @@ status: blocked
 priority: high
 type: feature
 tags: ["server", "python", "breaking-change"]
+touches: ["server/python"]
 dependencies: ["01kwyst53"]
 created_at: "2026-07-17"
 ---

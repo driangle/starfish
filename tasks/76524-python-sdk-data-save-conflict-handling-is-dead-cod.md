@@ -4,6 +4,7 @@ title: "Python SDK: data-save conflict handling is dead code (wrong error code a
 status: completed
 dependencies: []
 tags: ["bug"]
+touches: ["sdk/python"]
 sync_source: github
 external_id: "2"
 phase: critical-feedback

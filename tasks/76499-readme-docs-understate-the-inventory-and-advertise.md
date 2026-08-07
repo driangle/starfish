@@ -4,6 +4,7 @@ title: "README/docs understate the inventory and advertise a non-existent messag
 status: completed
 dependencies: []
 tags: ["documentation"]
+touches: ["docs"]
 sync_source: github
 external_id: "27"
 phase: critical-feedback

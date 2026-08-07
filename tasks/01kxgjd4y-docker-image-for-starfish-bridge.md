@@ -5,6 +5,7 @@ status: pending
 priority: low
 type: chore
 tags: ["docker", "ci", "deployment", "bridge"]
+touches: ["bridge", "tooling"]
 dependencies: ["01kxfmdyt"]
 phase: mvp
 created_at: "2026-07-14"

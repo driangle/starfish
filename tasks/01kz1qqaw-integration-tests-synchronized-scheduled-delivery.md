@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["76507"]
 tags: ["test", "scheduling", "integration"]
+touches: ["sdk/typescript", "server/typescript"]
 created_at: 2026-08-02
 completed_at: 2026-08-04
 ---

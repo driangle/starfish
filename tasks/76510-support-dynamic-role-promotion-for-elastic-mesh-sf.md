@@ -4,6 +4,7 @@ title: "Support dynamic role promotion for elastic mesh→SFU scaling"
 status: pending
 dependencies: ["76517"]
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "16"
 phase: critical-feedback

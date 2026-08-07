@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "example", "python"]
+touches: ["sdk/python"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8nt"]
 phase: mvp

@@ -9,6 +9,7 @@ phase: mvp
 parent: "01kx31rc3"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "swift"]
+touches: ["sdk/swift"]
 created_at: "2026-07-28"
 completed_at: 2026-07-29
 ---

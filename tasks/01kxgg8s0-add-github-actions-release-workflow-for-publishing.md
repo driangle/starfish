@@ -6,6 +6,7 @@ priority: high
 phase: mvp
 dependencies: ["01kxgfzte"]
 tags: ["ci", "github-actions", "release"]
+touches: ["tooling"]
 created_at: 2026-07-14
 completed_at: 2026-07-14
 ---

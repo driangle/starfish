@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["adapter", "p5js", "breaking-change"]
+touches: ["adapters"]
 created_at: "2026-07-17"
 completed_at: 2026-07-18
 ---

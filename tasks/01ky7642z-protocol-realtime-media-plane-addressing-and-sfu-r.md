@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: []
 tags: ["protocol", "media", "webrtc"]
+touches: ["protocol"]
 created_at: 2026-07-23
 completed_at: 2026-07-23
 ---

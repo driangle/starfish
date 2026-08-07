@@ -6,6 +6,7 @@ priority: medium
 effort: small
 type: chore
 tags: ["testing", "integration", "python"]
+touches: ["server/python", "tooling"]
 dependencies: ["01kwyst53"]
 created_at: "2026-07-11"
 phase: mvp

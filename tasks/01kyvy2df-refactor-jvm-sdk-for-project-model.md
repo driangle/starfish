@@ -7,6 +7,7 @@ priority: medium
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "jvm", "protocol", "breaking-change"]
+touches: ["sdk/jvm"]
 created_at: 2026-07-31
 completed_at: 2026-08-07
 ---

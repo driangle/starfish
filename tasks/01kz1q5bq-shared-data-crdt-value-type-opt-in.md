@@ -7,6 +7,7 @@ effort: large
 phase: mvp-follow-up
 dependencies: ["76504"]
 tags: ["protocol", "data", "crdt"]
+touches: ["protocol"]
 created_at: 2026-08-02
 ---
 

@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["01kwyst53"]
 tags: ["testing", "integration", "python", "protocol"]
+touches: ["server/python"]
 created_at: 2026-07-19
 completed_at: 2026-07-20
 ---

@@ -4,6 +4,7 @@ title: "Python server not at parity: missing Project control-plane, pluggable au
 status: completed
 dependencies: []
 tags: ["bug"]
+touches: ["server/python"]
 sync_source: github
 external_id: "26"
 phase: critical-feedback

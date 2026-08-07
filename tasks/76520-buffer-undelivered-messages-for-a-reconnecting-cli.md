@@ -4,6 +4,7 @@ title: "Buffer undelivered messages for a reconnecting client during the resume 
 status: pending
 dependencies: ["76521"]
 tags: ["enhancement"]
+touches: ["protocol"]
 sync_source: github
 external_id: "6"
 phase: mvp-follow-up

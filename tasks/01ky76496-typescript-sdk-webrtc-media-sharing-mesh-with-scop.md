@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: ["01ky7642z"]
 tags: ["sdk", "typescript", "media", "webrtc"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-23
 completed_at: 2026-07-24
 ---

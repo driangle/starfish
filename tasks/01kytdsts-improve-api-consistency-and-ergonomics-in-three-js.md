@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kxnr7th"]
 tags: ["threejs", "adapter", "api", "threejs-api-review"]
+touches: ["adapters", "docs"]
 created_at: 2026-07-30
 completed_at: 2026-07-31
 ---

@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["sdk", "typescript", "breaking-change"]
+touches: ["sdk/typescript"]
 created_at: "2026-07-17"
 completed_at: 2026-07-17
 ---

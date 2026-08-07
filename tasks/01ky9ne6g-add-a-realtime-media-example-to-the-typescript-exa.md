@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["01ky76496"]
 tags: ["examples", "media", "typescript", "webrtc"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-24
 completed_at: 2026-07-24
 ---

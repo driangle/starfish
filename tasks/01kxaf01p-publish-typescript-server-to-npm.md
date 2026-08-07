@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["publish", "server", "typescript"]
+touches: ["server/typescript", "tooling", "docs"]
 phase: mvp
 created_at: "2026-07-12"
 dependencies: [01kwyst4k, 01kxgg8s0]

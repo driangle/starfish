@@ -6,6 +6,7 @@ status: pending
 priority: medium
 type: feature
 tags: ["bridge", "cli", "midi", "osc", "mqtt", "dmx", "serial"]
+touches: ["bridge"]
 dependencies: ["01kwyst27"]
 created_at: "2026-07-14"
 ---

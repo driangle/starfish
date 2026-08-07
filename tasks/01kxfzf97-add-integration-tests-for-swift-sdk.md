@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: []
 tags: ["sdk", "swift", "testing"]
+touches: ["sdk/swift", "server/golang", "server/typescript", "server/python", "tooling"]
 created_at: 2026-07-14
 completed_at: 2026-07-25
 ---

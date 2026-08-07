@@ -7,6 +7,7 @@ effort: medium
 phase: sfu-media-router
 dependencies: ["01ky7tg8e", "01ky76496"]
 tags: ["sdk", "typescript", "sfu", "media", "webrtc"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-23
 ---
 

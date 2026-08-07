@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kwyst27"]
 tags: ["sdk", "typescript", "examples"]
+touches: ["sdk/typescript"]
 created_at: 2026-07-08
 completed_at: 2026-07-09
 phase: mvp

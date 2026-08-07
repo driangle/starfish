@@ -7,6 +7,7 @@ priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "swift", "protocol", "breaking-change"]
+touches: ["sdk/swift"]
 created_at: 2026-07-31
 completed_at: 2026-08-01
 ---

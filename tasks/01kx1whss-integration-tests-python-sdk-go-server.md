@@ -6,6 +6,7 @@ priority: medium
 effort: medium
 dependencies: ["01kwyst2r", "01kwyst5m"]
 tags: ["sdk", "python", "testing", "integration"]
+touches: ["sdk/python", "server/golang"]
 created_at: 2026-07-09
 phase: mvp
 completed_at: 2026-07-12

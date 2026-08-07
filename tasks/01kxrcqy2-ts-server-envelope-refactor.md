@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["server", "typescript", "breaking-change"]
+touches: ["server/typescript"]
 created_at: "2026-07-17"
 completed_at: 2026-07-18
 ---

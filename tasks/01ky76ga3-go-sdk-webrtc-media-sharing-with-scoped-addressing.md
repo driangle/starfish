@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: ["01ky7642z", "01ky76hzg"]
 tags: ["sdk", "go", "media", "webrtc"]
+touches: ["sdk/golang"]
 created_at: 2026-07-23
 completed_at: 2026-07-25
 ---

@@ -7,6 +7,7 @@ effort: small
 phase: mvp
 dependencies: []
 tags: ["server", "typescript", "conformance", "bug"]
+touches: ["server/typescript"]
 created_at: 2026-07-30
 completed_at: 2026-07-30
 ---

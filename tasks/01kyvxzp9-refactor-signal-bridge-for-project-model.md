@@ -7,6 +7,7 @@ priority: medium
 type: feature
 dependencies: ["01kyvh0we", "01kyvy26w"]
 tags: ["bridge", "golang", "protocol", "breaking-change"]
+touches: ["bridge"]
 created_at: 2026-07-31
 completed_at: 2026-08-05
 ---

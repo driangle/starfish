@@ -7,6 +7,7 @@ priority: medium
 type: feature
 dependencies: ["01kyvxzp6", "01kyvy26v", "01kyvy26w", "01kyvxzp8", "01kyvy26x"]
 tags: ["examples", "protocol", "breaking-change"]
+touches: ["sdk/typescript", "sdk/python", "sdk/golang", "adapters"]
 created_at: 2026-07-31
 completed_at: 2026-08-06
 ---

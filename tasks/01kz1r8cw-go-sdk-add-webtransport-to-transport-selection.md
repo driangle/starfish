@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: ["76509"]
 tags: ["sdk", "go", "webtransport"]
+touches: ["sdk/golang"]
 created_at: 2026-08-02
 ---
 

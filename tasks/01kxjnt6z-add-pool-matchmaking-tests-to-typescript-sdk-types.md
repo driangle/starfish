@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "testing", "integration", "typescript"]
+touches: ["sdk/typescript", "server/typescript"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8m7", "01kxjn8mq", "01kyvxzp6", "01kyvxzp4"]
 completed_at: 2026-08-01

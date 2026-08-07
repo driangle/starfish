@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["protocol", "naming", "breaking-change"]
+touches: ["protocol", "server/typescript", "server/python", "server/golang", "sdk/typescript", "sdk/python", "sdk/golang", "sdk/swift", "sdk/jvm", "adapters", "docs"]
 created_at: "2026-07-22"
 completed_at: 2026-08-05
 ---

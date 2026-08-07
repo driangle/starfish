@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["api-review", "python", "sdk"]
+touches: ["docs"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst2r"]
 completed_at: 2026-08-01

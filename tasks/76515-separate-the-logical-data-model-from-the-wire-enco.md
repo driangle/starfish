@@ -4,6 +4,7 @@ title: "Separate the logical data model from the wire encoding (add a compact bi
 status: pending
 dependencies: ["76502"]
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "11"
 phase: mvp-follow-up

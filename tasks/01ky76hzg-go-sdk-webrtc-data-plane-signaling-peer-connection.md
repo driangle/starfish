@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: []
 tags: ["sdk", "go", "webrtc", "rtc"]
+touches: ["sdk/golang"]
 created_at: 2026-07-23
 completed_at: 2026-07-25
 ---

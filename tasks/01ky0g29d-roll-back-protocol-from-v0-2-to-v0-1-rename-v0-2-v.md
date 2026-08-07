@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: chore
 tags: ["protocol", "cleanup", "breaking"]
+touches: ["protocol", "sdk/typescript", "sdk/golang", "sdk/python", "sdk/swift", "sdk/jvm", "server/typescript", "server/golang", "server/python", "docs"]
 created_at: "2026-07-20"
 phase: mvp
 completed_at: 2026-07-20

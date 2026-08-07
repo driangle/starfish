@@ -7,6 +7,7 @@ parent: "76502"
 phase: critical-feedback
 dependencies: []
 tags: ["enhancement"]
+touches: ["tooling", "sdk/swift"]
 created_at: 2026-08-02
 completed_at: 2026-08-02
 ---

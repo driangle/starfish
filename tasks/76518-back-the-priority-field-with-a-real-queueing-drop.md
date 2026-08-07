@@ -4,6 +4,7 @@ title: "Back the `priority` field with a real queueing / drop model"
 status: pending
 dependencies: []
 tags: ["enhancement"]
+touches: ["protocol"]
 sync_source: github
 external_id: "8"
 phase: mvp-follow-up

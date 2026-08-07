@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "example", "typescript"]
+touches: ["sdk/typescript"]
 created_at: "2026-07-15"
 dependencies: ["01kxjn8mq"]
 phase: mvp

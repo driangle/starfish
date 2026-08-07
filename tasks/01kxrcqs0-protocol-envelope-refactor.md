@@ -5,6 +5,7 @@ status: completed
 priority: critical
 type: feature
 tags: ["protocol", "breaking-change"]
+touches: ["protocol"]
 created_at: "2026-07-17"
 completed_at: 2026-07-17
 ---

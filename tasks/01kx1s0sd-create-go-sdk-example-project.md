@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kwyst3n"]
 tags: ["sdk", "go", "examples"]
+touches: ["sdk/golang"]
 created_at: 2026-07-08
 phase: mvp
 completed_at: 2026-07-20

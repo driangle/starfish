@@ -7,6 +7,7 @@ effort: small
 phase: mvp
 dependencies: []
 tags: ["server", "webrtc", "rtc", "bug"]
+touches: ["server/golang", "server/typescript"]
 created_at: 2026-07-24
 completed_at: 2026-07-25
 ---

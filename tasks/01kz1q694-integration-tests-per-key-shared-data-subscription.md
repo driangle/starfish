@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["76504"]
 tags: ["testing", "data", "subscription"]
+touches: ["sdk/typescript", "sdk/golang", "sdk/python", "sdk/swift", "sdk/jvm", "server/typescript", "server/golang", "server/python"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

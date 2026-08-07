@@ -4,6 +4,7 @@ title: "Shared data: per-key subscription and an opt-in CRDT value type"
 status: completed
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "22"
 phase: critical-feedback

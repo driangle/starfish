@@ -4,6 +4,7 @@ title: "Add an identity-scoped capability/ACL model for topics, data, and media"
 status: pending
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "12"
 phase: mvp-follow-up

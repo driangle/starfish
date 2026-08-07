@@ -4,6 +4,7 @@ title: "Make commissioning a single first-class, low-friction secure join flow"
 status: pending
 dependencies: ["76514"]
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "13"
 phase: critical-feedback

@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["tests", "breaking-change"]
+touches: ["tooling"]
 created_at: "2026-07-17"
 completed_at: 2026-07-24
 ---

@@ -6,6 +6,7 @@ priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["server", "golang", "protocol", "control-plane", "breaking-change"]
+touches: ["server/golang"]
 created_at: 2026-07-31
 completed_at: 2026-07-31
 ---

@@ -7,6 +7,7 @@ priority: medium
 type: feature
 dependencies: ["01kyvxzp9"]
 tags: ["bridge", "golang", "testing", "integration"]
+touches: ["bridge", "sdk/golang", "server/golang", "tooling", "docs"]
 created_at: "2026-08-05"
 completed_at: 2026-08-07
 ---

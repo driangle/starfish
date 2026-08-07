@@ -4,6 +4,7 @@ title: "TS & Python SDKs drop `op` and `updatedBy` from data-change events"
 status: completed
 dependencies: []
 tags: ["bug"]
+touches: ["sdk/typescript", "sdk/python"]
 sync_source: github
 external_id: "3"
 phase: critical-feedback

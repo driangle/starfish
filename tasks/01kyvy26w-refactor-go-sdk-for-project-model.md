@@ -6,6 +6,7 @@ priority: high
 type: feature
 dependencies: ["01kyvh0we"]
 tags: ["sdk", "golang", "protocol", "breaking-change"]
+touches: ["sdk/golang"]
 created_at: 2026-07-31
 completed_at: 2026-07-31
 ---

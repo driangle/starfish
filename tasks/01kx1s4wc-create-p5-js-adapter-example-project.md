@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kwyst6q"]
 tags: ["adapter", "p5js", "examples"]
+touches: ["adapters"]
 created_at: 2026-07-08
 completed_at: 2026-07-09
 phase: mvp

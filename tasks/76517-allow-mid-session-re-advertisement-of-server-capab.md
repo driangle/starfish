@@ -4,6 +4,7 @@ title: "Allow mid-session re-advertisement of server capabilities"
 status: pending
 dependencies: []
 tags: ["enhancement"]
+touches: ["protocol"]
 sync_source: github
 external_id: "9"
 phase: mvp-follow-up

@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["api-review", "p5js", "adapter"]
+touches: ["docs"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst6q"]
 completed_at: 2026-07-30

@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["bridge", "cli"]
+touches: ["bridge"]
 parent: "01kxfmdyt"
 dependencies: ["01kwyst27"]
 created_at: "2026-07-18"

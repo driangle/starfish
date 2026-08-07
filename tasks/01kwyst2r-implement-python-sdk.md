@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["sdk", "python"]
+touches: ["sdk/python"]
 created_at: "2026-07-07"
 phase: mvp
 completed_at: 2026-07-12

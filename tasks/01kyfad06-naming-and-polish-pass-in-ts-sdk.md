@@ -6,6 +6,7 @@ status: completed
 priority: low
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
+touches: ["sdk/typescript", "adapters", "docs"]
 created_at: 2026-07-26
 ---
 

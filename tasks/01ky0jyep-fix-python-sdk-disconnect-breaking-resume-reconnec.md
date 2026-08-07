@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: bug
 tags: ["sdk", "bug", "python"]
+touches: ["sdk/python"]
 created_at: "2026-07-20"
 completed_at: 2026-07-24
 ---

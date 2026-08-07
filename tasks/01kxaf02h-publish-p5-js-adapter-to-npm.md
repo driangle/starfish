@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["publish", "adapter", "p5js"]
+touches: ["adapters", "tooling", "docs"]
 phase: mvp
 created_at: "2026-07-12"
 dependencies: [01kwyst6q, 01kxgg8s0]

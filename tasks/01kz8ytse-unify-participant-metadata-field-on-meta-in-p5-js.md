@@ -6,6 +6,7 @@ priority: low
 phase: mvp-follow-up
 dependencies: ["01kyfabw6"]
 tags: ["typescript", "adapter", "api"]
+touches: ["adapters"]
 created_at: 2026-08-05
 ---
 

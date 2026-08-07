@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: ["01ky7642z", "01ky76j3g"]
 tags: ["sdk", "jvm", "kotlin", "media", "webrtc"]
+touches: ["sdk/jvm"]
 created_at: 2026-07-23
 ---
 

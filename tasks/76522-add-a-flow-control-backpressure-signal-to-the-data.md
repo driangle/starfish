@@ -4,6 +4,7 @@ title: "Add a flow-control / backpressure signal to the data plane"
 status: pending
 dependencies: ["76518"]
 tags: ["enhancement"]
+touches: ["protocol"]
 sync_source: github
 external_id: "4"
 phase: critical-feedback

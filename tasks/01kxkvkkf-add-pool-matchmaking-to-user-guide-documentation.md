@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["pool", "docs", "guide"]
+touches: ["docs"]
 dependencies: ["01kxjn8mq"]
 created_at: "2026-07-15"
 completed_at: 2026-07-21

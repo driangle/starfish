@@ -4,6 +4,7 @@ title: "Add WebTransport (HTTP/3 / QUIC) as a first-class server transport"
 status: pending
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "17"
 phase: mvp-follow-up

@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: ["76509"]
 tags: ["sdk", "python", "webtransport"]
+touches: ["sdk/python"]
 created_at: 2026-08-02
 ---
 

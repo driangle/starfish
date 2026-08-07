@@ -9,6 +9,7 @@ phase: mvp
 parent: "01kwyst3n"
 dependencies: ["01kyn79z9"]
 tags: ["multi-client", "namespace", "sdk", "golang"]
+touches: ["sdk/golang"]
 created_at: "2026-07-28"
 completed_at: 2026-07-29
 ---

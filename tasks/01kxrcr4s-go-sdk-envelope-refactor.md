@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["sdk", "golang", "breaking-change"]
+touches: ["sdk/golang"]
 created_at: "2026-07-17"
 completed_at: 2026-07-18
 ---

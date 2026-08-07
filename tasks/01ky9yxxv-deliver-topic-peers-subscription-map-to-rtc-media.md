@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: []
 tags: ["protocol", "server", "webrtc", "media", "topics"]
+touches: ["protocol", "server/golang", "server/typescript", "sdk/typescript", "docs"]
 created_at: 2026-07-24
 completed_at: 2026-07-24
 ---

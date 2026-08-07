@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["api-review", "swift", "sdk"]
+touches: ["docs"]
 created_at: "2026-07-16"
 dependencies: ["01kx31rc3"]
 completed_at: 2026-08-01

@@ -6,6 +6,7 @@ priority: medium
 effort: small
 dependencies: ["01kwyst27", "01kwyst4k"]
 tags: ["sdk", "typescript", "testing", "integration"]
+touches: ["sdk/typescript", "server/typescript"]
 created_at: 2026-07-09
 phase: mvp
 completed_at: 2026-07-11

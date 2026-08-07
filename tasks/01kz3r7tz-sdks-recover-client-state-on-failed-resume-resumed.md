@@ -7,6 +7,7 @@ effort: medium
 phase: mvp-follow-up
 dependencies: []
 tags: ["sdk", "resilience", "reconnect"]
+touches: ["sdk/typescript", "sdk/python", "sdk/golang", "sdk/swift", "sdk/jvm"]
 created_at: 2026-08-03
 ---
 

@@ -6,6 +6,7 @@ status: completed
 priority: medium
 type: chore
 tags: ["api-review", "golang", "sdk"]
+touches: ["docs"]
 created_at: "2026-07-16"
 dependencies: ["01kwyst3n"]
 completed_at: 2026-08-01

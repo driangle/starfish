@@ -5,6 +5,7 @@ status: completed
 priority: medium
 type: feature
 tags: ["docs"]
+touches: ["docs"]
 created_at: "2026-07-09"
 phase: mvp
 dependencies: [01kwyst27, 01kx1s2ca]

@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: []
 tags: ["docs", "vitepress"]
+touches: ["docs", "tooling"]
 created_at: 2026-07-08
 phase: mvp
 completed_at: 2026-07-14

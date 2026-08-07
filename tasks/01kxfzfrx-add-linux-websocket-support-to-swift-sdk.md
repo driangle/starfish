@@ -6,6 +6,7 @@ status: pending
 priority: low
 dependencies: []
 tags: ["sdk", "swift", "linux"]
+touches: ["sdk/swift"]
 created_at: 2026-07-14
 ---
 

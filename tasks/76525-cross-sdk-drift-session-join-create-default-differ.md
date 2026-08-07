@@ -4,6 +4,7 @@ title: "Cross-SDK drift: session.join `create` default differs (Go omits it; TS/
 status: completed
 dependencies: []
 tags: ["bug"]
+touches: ["protocol", "sdk/typescript", "sdk/python", "sdk/swift", "sdk/golang", "docs"]
 sync_source: github
 external_id: "1"
 phase: critical-feedback

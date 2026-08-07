@@ -7,6 +7,7 @@ effort: large
 phase: mvp
 dependencies: ["01ky7642z", "01kxfzf96"]
 tags: ["sdk", "swift", "media", "webrtc"]
+touches: ["sdk/swift"]
 created_at: 2026-07-23
 completed_at: 2026-07-26
 ---

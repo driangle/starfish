@@ -6,6 +6,7 @@ status: pending
 priority: low
 type: feature
 tags: ["bridge", "serial"]
+touches: ["bridge"]
 parent: "01kxfmdyt"
 dependencies: ["01kxtrwnb"]
 created_at: "2026-07-18"

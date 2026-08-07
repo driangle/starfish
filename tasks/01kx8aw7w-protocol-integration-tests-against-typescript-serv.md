@@ -6,6 +6,7 @@ priority: high
 effort: small
 type: chore
 tags: ["testing", "integration", "typescript"]
+touches: ["server/typescript", "tooling"]
 created_at: "2026-07-11"
 phase: mvp
 completed_at: 2026-07-11

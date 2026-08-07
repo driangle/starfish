@@ -5,6 +5,7 @@ status: completed
 priority: low
 type: chore
 tags: ["documentation"]
+touches: ["docs"]
 created_at: "2026-07-12"
 completed_at: 2026-07-14
 ---

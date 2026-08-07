@@ -4,6 +4,7 @@ title: "Add resilience against server loss: mesh fallback path and partition/mer
 status: pending
 dependencies: []
 tags: []
+touches: ["protocol"]
 sync_source: github
 external_id: "15"
 phase: mvp-follow-up

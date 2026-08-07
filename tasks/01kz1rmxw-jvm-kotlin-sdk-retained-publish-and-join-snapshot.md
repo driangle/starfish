@@ -7,6 +7,7 @@ effort: medium
 phase: mvp
 dependencies: ["76508"]
 tags: ["sdk", "topic", "retain", "snapshot"]
+touches: ["sdk/jvm"]
 created_at: 2026-08-02
 completed_at: 2026-08-03
 ---

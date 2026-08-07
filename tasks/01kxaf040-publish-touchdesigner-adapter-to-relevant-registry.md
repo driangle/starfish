@@ -5,6 +5,7 @@ status: pending
 priority: medium
 type: chore
 tags: ["publish", "adapter", "touchdesigner"]
+touches: ["adapters", "tooling", "docs"]
 created_at: "2026-07-12"
 dependencies: [01kwyst7v]
 phase: mvp

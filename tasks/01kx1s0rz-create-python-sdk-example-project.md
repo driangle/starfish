@@ -5,6 +5,7 @@ status: completed
 priority: medium
 dependencies: ["01kwyst2r"]
 tags: ["sdk", "python", "examples"]
+touches: ["sdk/python"]
 created_at: 2026-07-08
 phase: mvp
 completed_at: 2026-07-12

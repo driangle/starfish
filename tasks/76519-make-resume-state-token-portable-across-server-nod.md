@@ -4,6 +4,7 @@ title: "Make resume state/token portable across server nodes (cross-node roaming
 status: pending
 dependencies: []
 tags: ["enhancement"]
+touches: ["protocol"]
 sync_source: github
 external_id: "7"
 phase: mvp-follow-up

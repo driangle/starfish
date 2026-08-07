@@ -5,6 +5,7 @@ status: completed
 priority: high
 type: feature
 tags: ["protocol", "security"]
+touches: ["protocol"]
 created_at: "2026-07-14"
 completed_at: 2026-07-20
 ---
