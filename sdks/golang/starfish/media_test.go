@@ -1,6 +1,9 @@
 package starfish
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // newTestMedia builds a full Media facade over a fake-backed rtcManager. The
 // topicManager has a nil connection: these tests exercise frame routing and
@@ -16,7 +19,7 @@ func TestMediaAppliesSharesOnPeerChurn(t *testing.T) {
 	media, m, _, created := newTestMedia("s")
 
 	// Share to the session before any peer connects.
-	media.Share(&fakeTrackLocal{id: "t"}, nil)
+	media.Share(context.Background(), &fakeTrackLocal{id: "t"}, ShareOptions{})
 
 	// Connecting a peer drives the RTC peers observable, which the facade maps to
 	// the publisher automatically.
@@ -31,11 +34,11 @@ func TestMediaRoutesRemoteTracks(t *testing.T) {
 	media, m, _, created := newTestMedia("s")
 	pc := connectPeer(t, m, created, "peer-a")
 
-	tracks := media.Tracks()
+	streams := media.Streams()
 	pc.triggerTrack(&fakeRemoteTrack{id: "r1", kind: "video"})
 
 	select {
-	case rs := <-tracks:
+	case rs := <-streams:
 		if rs.PeerID != "peer-a" || rs.Track.ID() != "r1" {
 			t.Fatalf("unexpected routed stream: %+v", rs)
 		}
@@ -65,7 +68,7 @@ func TestMediaHandleFrameRoutesTopicPeers(t *testing.T) {
 	media, m, _, created := newTestMedia("s")
 	pc := connectPeer(t, m, created, "peer-a")
 
-	media.Share(&fakeTrackLocal{id: "t"}, &ShareOptions{Topic: "stage"})
+	media.Share(context.Background(), &fakeTrackLocal{id: "t"}, ShareOptions{Topic: "stage"})
 	if len(pc.addedTracks) != 0 {
 		t.Fatalf("topic share should wait for subscribers")
 	}

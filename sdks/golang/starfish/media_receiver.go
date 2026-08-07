@@ -5,15 +5,15 @@ import "sync"
 // mediaReceiver is the inbound side of the media plane (spec §18.4). It surfaces
 // remote tracks as RemoteStream{PeerID, Topic, Track}, tags them from the
 // media.map control frame (which may arrive before or after the track — eventual
-// consistency), and exposes both a channel (Tracks) and event callbacks.
+// consistency), and exposes both a channel (streams) and event callbacks.
 //
-// Tracks are correlated by track id: pion preserves the publisher's track id in
+// Streams are correlated by track id: pion preserves the publisher's track id in
 // the SDP msid, so the id observed on the inbound TrackRemote matches the id the
 // publisher advertised in media.map.
 
-// trackChannelBuffer bounds each Tracks() channel so a slow consumer cannot block
-// the RTC callback goroutine; excess streams for that consumer are dropped.
-const trackChannelBuffer = 32
+// streamChannelBuffer bounds each streams() channel so a slow consumer cannot
+// block the RTC callback goroutine; excess streams for that consumer are dropped.
+const streamChannelBuffer = 32
 
 func streamKey(peerID, trackID string) string { return peerID + "::" + trackID }
 
@@ -134,10 +134,11 @@ func (r *mediaReceiver) onPeerDisconnected(peerID string) {
 	}
 }
 
-// tracks returns a channel that yields remote streams: those already known, then
-// each new one as it arrives. Each call returns an independent channel.
-func (r *mediaReceiver) tracks() <-chan RemoteStream {
-	ch := make(chan RemoteStream, trackChannelBuffer)
+// streams returns a channel that yields remote streams: those already known, then
+// each new one as it arrives. Each call returns an independent channel. Delivery
+// is buffered (streamChannelBuffer) and lossy for slow consumers; see Media.Streams.
+func (r *mediaReceiver) streams() <-chan RemoteStream {
+	ch := make(chan RemoteStream, streamChannelBuffer)
 	r.mu.Lock()
 	for _, stream := range r.remote {
 		trySend(ch, *stream)

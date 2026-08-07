@@ -2,12 +2,13 @@
 title: "Polish the Go SDK media API"
 id: "01kyym6p8"
 phase: mvp
-status: pending
+status: completed
 priority: medium
 type: chore
 tags: ["api-review", "golang", "sdk", "media"]
 created_at: "2026-08-01"
 dependencies: ["01kxnr7r4"]
+completed_at: 2026-08-07
 ---
 
 # Polish the Go SDK media API
@@ -48,15 +49,15 @@ error contracts. Source: API review of task `01kxnr7r4`.
 
 ## Tasks
 
-- [ ] Rename `Media.Tracks()` → `Streams()` (or `StreamChan()`); align inbound
+- [x] Rename `Media.Tracks()` → `Streams()` (or `StreamChan()`); align inbound
       vocabulary on "stream"
-- [ ] Document the buffered/lossy contract on the stream channel accessor
-- [ ] Make `Publication` mutators consistent on error reporting
+- [x] Document the buffered/lossy contract on the stream channel accessor
+- [x] Make `Publication` mutators consistent on error reporting
       (`SetEnabled`/`Stop`/`ReplaceTrack`)
-- [ ] Add `ctx context.Context` to `Media.Share`
-- [ ] Wrap media pass-through errors with `%w`
-- [ ] Remove dead `remoteTrackEvent` and the duplicate `Publication` doc comment
-- [ ] Update tests and `integration/` callers
+- [x] Add `ctx context.Context` to `Media.Share`
+- [x] Wrap media pass-through errors with `%w`
+- [x] Remove dead `remoteTrackEvent` and the duplicate `Publication` doc comment
+- [x] Update tests and `integration/` callers
 
 ## Acceptance Criteria
 

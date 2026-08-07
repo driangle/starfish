@@ -1,6 +1,9 @@
 package starfish
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // newTestMediaPublisher builds a publisher over a fake-backed rtcManager. The
 // returned fakeSender captures WS frames (offers, topic register); media.map
@@ -40,7 +43,7 @@ func TestShareSessionScopeAppliesToConnectedPeers(t *testing.T) {
 
 	offersBefore := len(sender.byMethod("rtc", "offer"))
 	track := &fakeTrackLocal{id: "track-1"}
-	p := pub.share(track, resolvedScope{kind: scopeSession})
+	p := pub.share(context.Background(), track, resolvedScope{kind: scopeSession})
 
 	if len(pc.addedTracks) != 1 || pc.addedTracks[0].ID() != "track-1" {
 		t.Fatalf("track should be added to the connected peer, got %+v", pc.addedTracks)
@@ -63,7 +66,7 @@ func TestShareSessionScopeAppliesToLateJoiningPeer(t *testing.T) {
 	pub, m, _, created := newTestMediaPublisher("s")
 
 	track := &fakeTrackLocal{id: "track-1"}
-	pub.share(track, resolvedScope{kind: scopeSession}) // no peers yet
+	pub.share(context.Background(), track, resolvedScope{kind: scopeSession}) // no peers yet
 
 	pc := connectPeer(t, m, created, "peer-a")
 	pub.onPeerConnected("peer-a")
@@ -78,7 +81,7 @@ func TestShareAudienceScopeTargetsOnlyListedPeers(t *testing.T) {
 	pcA := connectPeer(t, m, created, "peer-a")
 	pcB := connectPeer(t, m, created, "peer-b")
 
-	pub.share(&fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeAudience, to: []string{"peer-a"}})
+	pub.share(context.Background(), &fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeAudience, to: []string{"peer-a"}})
 
 	if len(pcA.addedTracks) != 1 {
 		t.Fatalf("peer-a (in audience) should receive the track")
@@ -91,7 +94,7 @@ func TestShareAudienceScopeTargetsOnlyListedPeers(t *testing.T) {
 func TestShareAudienceOpensConnectionToUnconnectedPeer(t *testing.T) {
 	pub, m, sender, _ := newTestMediaPublisher("s")
 
-	pub.share(&fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeAudience, to: []string{"peer-c"}})
+	pub.share(context.Background(), &fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeAudience, to: []string{"peer-c"}})
 
 	if !m.hasPeer("peer-c") {
 		t.Fatalf("share should open a connection to the unconnected audience peer")
@@ -105,7 +108,7 @@ func TestShareTopicScopeResolvesSubscribers(t *testing.T) {
 	pub, m, sender, created := newTestMediaPublisher("s")
 	pc := connectPeer(t, m, created, "peer-a")
 
-	pub.share(&fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeTopic, topic: "stage"})
+	pub.share(context.Background(), &fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeTopic, topic: "stage"})
 	// No subscribers known yet → not applied, but publisher interest is registered.
 	if len(pc.addedTracks) != 0 {
 		t.Fatalf("topic track should not apply before subscribers are known")
@@ -130,7 +133,7 @@ func TestPublicationSetEnabledMutesAndUnmutes(t *testing.T) {
 	pub, m, _, created := newTestMediaPublisher("s")
 	pc := connectPeer(t, m, created, "peer-a")
 	track := &fakeTrackLocal{id: "t"}
-	p := pub.share(track, resolvedScope{kind: scopeSession})
+	p := pub.share(context.Background(), track, resolvedScope{kind: scopeSession})
 	_ = pc
 
 	fs := p.st.senders["peer-a"].(*fakeRTPSender)
@@ -148,7 +151,7 @@ func TestPublicationSetEnabledMutesAndUnmutes(t *testing.T) {
 func TestPublicationReplaceTrack(t *testing.T) {
 	pub, m, _, created := newTestMediaPublisher("s")
 	pc := connectPeer(t, m, created, "peer-a")
-	p := pub.share(&fakeTrackLocal{id: "old"}, resolvedScope{kind: scopeSession})
+	p := pub.share(context.Background(), &fakeTrackLocal{id: "old"}, resolvedScope{kind: scopeSession})
 	fs := p.st.senders["peer-a"].(*fakeRTPSender)
 
 	if err := p.ReplaceTrack(&fakeTrackLocal{id: "new"}); err != nil {
@@ -166,7 +169,7 @@ func TestPublicationReplaceTrack(t *testing.T) {
 func TestPublicationStopDetachesAndRemoves(t *testing.T) {
 	pub, m, sender, created := newTestMediaPublisher("s")
 	pc := connectPeer(t, m, created, "peer-a")
-	p := pub.share(&fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeSession})
+	p := pub.share(context.Background(), &fakeTrackLocal{id: "t"}, resolvedScope{kind: scopeSession})
 
 	offersBefore := len(sender.byMethod("rtc", "offer"))
 	p.Stop()
@@ -187,7 +190,7 @@ func TestMediaMapCarriesTrackAndTopic(t *testing.T) {
 	pc := connectPeer(t, m, created, "peer-a")
 	pub.setTopicSubscribers("stage", []string{"peer-a"})
 
-	pub.share(&fakeTrackLocal{id: "track-9"}, resolvedScope{kind: scopeTopic, topic: "stage"})
+	pub.share(context.Background(), &fakeTrackLocal{id: "track-9"}, resolvedScope{kind: scopeTopic, topic: "stage"})
 
 	ctrl := controlChannel(pc)
 	if ctrl == nil || len(ctrl.sent) == 0 {
@@ -214,17 +217,14 @@ func TestMediaMapCarriesTrackAndTopic(t *testing.T) {
 }
 
 func TestResolveScope(t *testing.T) {
-	if s := resolveScope(nil); s.kind != scopeSession {
-		t.Fatalf("nil options → session, got %q", s.kind)
+	if s := resolveScope(ShareOptions{}); s.kind != scopeSession {
+		t.Fatalf("zero options → session, got %q", s.kind)
 	}
-	if s := resolveScope(&ShareOptions{}); s.kind != scopeSession {
-		t.Fatalf("empty options → session, got %q", s.kind)
-	}
-	if s := resolveScope(&ShareOptions{To: []string{"a"}}); s.kind != scopeAudience || len(s.to) != 1 {
+	if s := resolveScope(ShareOptions{To: []string{"a"}}); s.kind != scopeAudience || len(s.to) != 1 {
 		t.Fatalf("To → audience, got %+v", s)
 	}
 	// Topic takes precedence over To.
-	if s := resolveScope(&ShareOptions{To: []string{"a"}, Topic: "x"}); s.kind != scopeTopic || s.topic != "x" {
+	if s := resolveScope(ShareOptions{To: []string{"a"}, Topic: "x"}); s.kind != scopeTopic || s.topic != "x" {
 		t.Fatalf("Topic → topic scope, got %+v", s)
 	}
 }
