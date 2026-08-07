@@ -47,7 +47,9 @@ class Authenticator(Protocol):
 
     # May be sync or async; an async authenticator runs off the fresh-hello
     # handshake without blocking dispatch (§3.4.3).
-    def authenticate(self, request: AuthRequest) -> AuthResult | Awaitable[AuthResult]: ...
+    def authenticate(
+        self, request: AuthRequest
+    ) -> AuthResult | Awaitable[AuthResult]: ...
 
 
 class AllowAllAuthenticator:

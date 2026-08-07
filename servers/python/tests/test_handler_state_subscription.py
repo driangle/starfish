@@ -17,7 +17,10 @@ def _changed_keys(client: Client) -> list[str]:
     keys: list[str] = []
     while not client._send_queue.empty():
         msg = json.loads(client._send_queue.get_nowait())
-        if msg["header"]["resource"] == "state" and msg["header"]["method"] == "changed":
+        if (
+            msg["header"]["resource"] == "state"
+            and msg["header"]["method"] == "changed"
+        ):
             keys.append(msg["payload"]["key"])
     return keys
 
@@ -39,7 +42,8 @@ class TestStateSubscription:
         client.authenticated = True
         self.hub.register_client(client)
         self.hub.handler.dispatch(
-            client, make_frame("session", "join", session="room1", payload={"create": True})
+            client,
+            make_frame("session", "join", session="room1", payload={"create": True}),
         )
         return client
 
@@ -49,7 +53,9 @@ class TestStateSubscription:
             payload["keys"] = keys
         if prefixes is not None:
             payload["prefixes"] = prefixes
-        self.hub.handler.dispatch(client, make_frame("state", "subscribe", session="room1", payload=payload))
+        self.hub.handler.dispatch(
+            client, make_frame("state", "subscribe", session="room1", payload=payload)
+        )
         return json.loads(client._send_queue.get_nowait())
 
     def _unsubscribe(self, client: Client, keys=None, prefixes=None) -> dict:
@@ -58,14 +64,18 @@ class TestStateSubscription:
             payload["keys"] = keys
         if prefixes is not None:
             payload["prefixes"] = prefixes
-        self.hub.handler.dispatch(client, make_frame("state", "unsubscribe", session="room1", payload=payload))
+        self.hub.handler.dispatch(
+            client, make_frame("state", "unsubscribe", session="room1", payload=payload)
+        )
         return json.loads(client._send_queue.get_nowait())
 
     def _set(self, key: str, value, scope: str = "session") -> None:
         self.hub.handler.dispatch(
             self.writer,
             make_frame(
-                "state", "set", session="room1",
+                "state",
+                "set",
+                session="room1",
                 payload={"key": key, "scope": scope, "op": "replace", "value": value},
             ),
         )
@@ -153,7 +163,10 @@ class TestStateSubscription:
 
     def test_empty_subscribe_rejected(self):
         self.hub.handler.dispatch(
-            self.observer, make_frame("state", "subscribe", session="room1", payload={"scope": "session"})
+            self.observer,
+            make_frame(
+                "state", "subscribe", session="room1", payload={"scope": "session"}
+            ),
         )
         resp = json.loads(self.observer._send_queue.get_nowait())
         assert resp["payload"]["status"] == "error"

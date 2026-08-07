@@ -19,7 +19,9 @@ if TYPE_CHECKING:
 class ClientInfo:
     __slots__ = ("id", "name", "role", "meta")
 
-    def __init__(self, id: str, name: str = "", role: str = "", meta: Any = None) -> None:
+    def __init__(
+        self, id: str, name: str = "", role: str = "", meta: Any = None
+    ) -> None:
         self.id = id
         self.name = name
         self.role = role
@@ -168,4 +170,5 @@ class Client:
 
 def _now_ms() -> int:
     import time
+
     return int(time.time() * 1000)

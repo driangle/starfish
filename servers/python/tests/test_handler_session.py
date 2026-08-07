@@ -49,7 +49,9 @@ class TestHandlerSession:
         client2.authenticated = True
         self.hub.register_client(client2)
 
-        frame2 = make_frame("session", "join", session="room1", payload={"create": True})
+        frame2 = make_frame(
+            "session", "join", session="room1", payload={"create": True}
+        )
         self.hub.handler.dispatch(client2, frame2)
 
         # client_1 should get a connected event

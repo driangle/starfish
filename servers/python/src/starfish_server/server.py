@@ -95,7 +95,9 @@ class StarfishServer:
         """Resolve a session by name within the client's connection Project (§3.5)."""
         return self.get_session(name, client.project)
 
-    def get_or_create_session(self, name: str, project: str = DEFAULT_PROJECT) -> Session:
+    def get_or_create_session(
+        self, name: str, project: str = DEFAULT_PROJECT
+    ) -> Session:
         key = session_key(name, project)
         session = self._sessions.get(key)
         if session:
@@ -138,11 +140,11 @@ class StarfishServer:
         await client.run()
 
     async def _process_request(self, connection: ServerConnection, request: Any) -> Any:
-        if hasattr(request, 'path'):
+        if hasattr(request, "path"):
             path = request.path
         else:
-            path = getattr(request, 'url', '/starfish')
-            if hasattr(path, 'path'):
+            path = getattr(request, "url", "/starfish")
+            if hasattr(path, "path"):
                 path = path.path
 
         if path != "/starfish":

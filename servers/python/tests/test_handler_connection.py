@@ -44,11 +44,19 @@ class TestHandlerConnection:
         assert msg["payload"]["auth"] == {"required": False}
 
     def test_hello_with_client_info(self):
-        frame = make_frame("client", "hello", payload={
-            "versions": [1],
-            "client": {"name": "test-client", "role": "visuals", "meta": {"color": "red"}},
-            "capabilities": {"rtc": True},
-        })
+        frame = make_frame(
+            "client",
+            "hello",
+            payload={
+                "versions": [1],
+                "client": {
+                    "name": "test-client",
+                    "role": "visuals",
+                    "meta": {"color": "red"},
+                },
+                "capabilities": {"rtc": True},
+            },
+        )
         self.hub.handler.dispatch(self.client, frame)
 
         assert self.client.name == "test-client"
@@ -91,7 +99,9 @@ class TestHandlerConnection:
         # New connection resumes with the token
         ws2 = MockWebSocket()
         client2 = Client(self.hub, ws2)  # type: ignore
-        frame2 = make_frame("client", "hello", payload={"versions": [1], "resumeToken": token})
+        frame2 = make_frame(
+            "client", "hello", payload={"versions": [1], "resumeToken": token}
+        )
         self.hub.handler.dispatch(client2, frame2)
 
         assert client2.authenticated is True
@@ -101,7 +111,9 @@ class TestHandlerConnection:
         assert msg2["payload"]["clientId"] == original_id
 
     def test_resume_invalid_token(self):
-        frame = make_frame("client", "hello", payload={"versions": [1], "resumeToken": "rt_invalid"})
+        frame = make_frame(
+            "client", "hello", payload={"versions": [1], "resumeToken": "rt_invalid"}
+        )
         self.hub.handler.dispatch(self.client, frame)
 
         # Should fall through to fresh hello
@@ -114,7 +126,9 @@ class TestHelloAuthValidation:
     """Fresh-hello auth validation against a configured authenticator (§3.4)."""
 
     def setup_method(self):
-        self.hub = StarfishServer(StarfishConfig(port=0, authenticator=TokenAuthenticator("s3cret")))
+        self.hub = StarfishServer(
+            StarfishConfig(port=0, authenticator=TokenAuthenticator("s3cret"))
+        )
         self.ws = MockWebSocket()
         self.client = Client(self.hub, self.ws)  # type: ignore
 
@@ -167,13 +181,19 @@ class TestHelloAuthValidation:
                     return AuthResult(ok=True, project=request.project)
                 return AuthResult(ok=False, code=ERR_AUTH_FAILED)
 
-        hub = StarfishServer(StarfishConfig(port=0, authenticator=AsyncTokenAuthenticator()))
+        hub = StarfishServer(
+            StarfishConfig(port=0, authenticator=AsyncTokenAuthenticator())
+        )
         client = Client(hub, MockWebSocket())  # type: ignore
 
-        frame = make_frame("client", "hello", payload={
-            "versions": [1],
-            "auth": {"type": "token", "token": "async-ok"},
-        })
+        frame = make_frame(
+            "client",
+            "hello",
+            payload={
+                "versions": [1],
+                "auth": {"type": "token", "token": "async-ok"},
+            },
+        )
         hub.handler.dispatch(client, frame)
 
         # dispatch stays synchronous; the auth step completes on a scheduled task.
@@ -201,7 +221,9 @@ class TestTokenAuthenticator:
         assert result.code == ERR_AUTH_REQUIRED
 
     def test_none_scheme_is_required(self):
-        result = TokenAuthenticator("expected").authenticate(self._req({"type": "none"}))
+        result = TokenAuthenticator("expected").authenticate(
+            self._req({"type": "none"})
+        )
         assert result.ok is False
         assert result.code == ERR_AUTH_REQUIRED
 

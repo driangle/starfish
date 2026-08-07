@@ -1,5 +1,6 @@
 """End-to-end: provision a Project over the control plane, then drive
 policy-based matchmaking over real WebSocket connections."""
+
 from __future__ import annotations
 
 import asyncio
@@ -36,29 +37,54 @@ async def hello(ws, project=None, auth=None):
         payload["project"] = project
     if auth is not None:
         payload["auth"] = auth
-    await ws.send(json.dumps({
-        "header": {"id": "h1", "resource": "client", "method": "hello", "kind": "request"},
-        "payload": payload,
-    }))
+    await ws.send(
+        json.dumps(
+            {
+                "header": {
+                    "id": "h1",
+                    "resource": "client",
+                    "method": "hello",
+                    "kind": "request",
+                },
+                "payload": payload,
+            }
+        )
+    )
     return json.loads(await ws.recv())
 
 
 async def enter_policy(ws, policy=None):
     payload = {} if policy is None else {"policy": policy}
-    await ws.send(json.dumps({
-        "header": {"id": "e1", "resource": "pool", "method": "enter", "kind": "request"},
-        "payload": payload,
-    }))
+    await ws.send(
+        json.dumps(
+            {
+                "header": {
+                    "id": "e1",
+                    "resource": "pool",
+                    "method": "enter",
+                    "kind": "request",
+                },
+                "payload": payload,
+            }
+        )
+    )
     return json.loads(await ws.recv())
 
 
 @pytest.mark.asyncio
 async def test_provision_then_policy_matchmaking(server):
     # Provision a declared Project with a default auto policy via the control plane.
-    status, _ = await http_request(server.admin_port, "POST", "/admin/projects", body={
-        "id": "studio-42",
-        "policies": [{"name": "duos", "mode": "auto", "groupSize": 2, "default": True}],
-    })
+    status, _ = await http_request(
+        server.admin_port,
+        "POST",
+        "/admin/projects",
+        body={
+            "id": "studio-42",
+            "policies": [
+                {"name": "duos", "mode": "auto", "groupSize": 2, "default": True}
+            ],
+        },
+    )
     assert status == 201
 
     ws1 = await websockets.connect(f"ws://localhost:{server.config.port}/starfish")
@@ -84,20 +110,36 @@ async def test_provision_then_policy_matchmaking(server):
 
 @pytest.mark.asyncio
 async def test_lockdown_rejects_ad_hoc_over_the_wire(server):
-    status, _ = await http_request(server.admin_port, "POST", "/admin/projects", body={
-        "id": "locked",
-        "lockdown": True,
-        "policies": [{"name": "duos", "mode": "auto", "groupSize": 2, "default": True}],
-    })
+    status, _ = await http_request(
+        server.admin_port,
+        "POST",
+        "/admin/projects",
+        body={
+            "id": "locked",
+            "lockdown": True,
+            "policies": [
+                {"name": "duos", "mode": "auto", "groupSize": 2, "default": True}
+            ],
+        },
+    )
     assert status == 201
 
     ws = await websockets.connect(f"ws://localhost:{server.config.port}/starfish")
     try:
         await hello(ws, project="locked")
-        await ws.send(json.dumps({
-            "header": {"id": "e1", "resource": "pool", "method": "enter", "kind": "request"},
-            "payload": {"pool": "adhoc", "create": True},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "e1",
+                        "resource": "pool",
+                        "method": "enter",
+                        "kind": "request",
+                    },
+                    "payload": {"pool": "adhoc", "create": True},
+                }
+            )
+        )
         msg = json.loads(await ws.recv())
         assert msg["payload"]["error"]["code"] == "project.lockdown"
     finally:

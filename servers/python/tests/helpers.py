@@ -4,7 +4,6 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 
-
 class MockWebSocket:
     """Fake WebSocket that captures sent messages."""
 

@@ -11,19 +11,23 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def handle_clock_sync(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_clock_sync(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     now = int(time.time() * 1000)
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "clock",
-            "method": "sync",
-            "kind": "response",
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {"status": "ok", "serverTime": now},
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "clock",
+                "method": "sync",
+                "kind": "response",
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {"status": "ok", "serverTime": now},
+        }
+    )
 
 
 def handle_ack(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
@@ -40,7 +44,11 @@ def _route_reply(hub: StarfishServer, client: Client, frame: StarfishFrame) -> N
     if not header.get("replyTo"):
         client.send_frame(
             create_error_frame(
-                hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, header.get("resource"), header.get("method")
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                header.get("resource"),
+                header.get("method"),
             )
         )
         return

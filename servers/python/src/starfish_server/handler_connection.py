@@ -26,7 +26,9 @@ if TYPE_CHECKING:
 SUPPORTED_VERSIONS = [1]
 
 
-def handle_client_hello(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_client_hello(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     payload = frame.get("payload") or {}
     header = frame.get("header", {})
 
@@ -34,7 +36,13 @@ def handle_client_hello(hub: StarfishServer, client: Client, frame: StarfishFram
     negotiated = _negotiate_version(client_versions)
     if negotiated is None:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_UNSUPPORTED_VERSION, "client", "welcome")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_UNSUPPORTED_VERSION,
+                "client",
+                "welcome",
+            )
         )
         return
 
@@ -78,13 +86,19 @@ def _handle_resume(
     new_token = hub.id_gen.resume_token()
     hub.resumes.register_token(client, new_token)
 
-    _send_welcome(hub, client, frame, version, {
-        "clientId": client.id,
-        "resumed": True,
-        "resumeToken": new_token,
-        "sessions": list(client.sessions),
-        "pools": list(client.pools),
-    })
+    _send_welcome(
+        hub,
+        client,
+        frame,
+        version,
+        {
+            "clientId": client.id,
+            "resumed": True,
+            "resumeToken": new_token,
+            "sessions": list(client.sessions),
+            "pools": list(client.pools),
+        },
+    )
     return True
 
 
@@ -109,7 +123,9 @@ def _handle_fresh_hello(
     if inspect.isawaitable(result):
         # Async authenticator: finish the handshake on a task so dispatch stays
         # synchronous. The welcome (or rejection) still goes out via send_frame.
-        asyncio.create_task(_await_auth_and_complete(hub, client, frame, payload, version, result))
+        asyncio.create_task(
+            _await_auth_and_complete(hub, client, frame, payload, version, result)
+        )
         return
 
     _complete_fresh_hello(hub, client, frame, payload, version, result)
@@ -130,7 +146,9 @@ async def _await_auth_and_complete(
         # A raising authenticator is treated as a failed credential rather than
         # tearing down the connection task.
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_AUTH_FAILED, "client", "welcome")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_AUTH_FAILED, "client", "welcome"
+            )
         )
         return
     _complete_fresh_hello(hub, client, frame, payload, version, auth_result)
@@ -148,7 +166,9 @@ def _complete_fresh_hello(
 
     if not auth_result.ok:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), auth_result.code, "client", "welcome")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), auth_result.code, "client", "welcome"
+            )
         )
         return
 
@@ -165,7 +185,13 @@ def _complete_fresh_hello(
     if bound is not None:
         if declared_explicit and declared_project != bound.id:
             client.send_frame(
-                create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROJECT_FORBIDDEN, "client", "welcome")
+                create_error_frame(
+                    hub.id_gen,
+                    header.get("id", ""),
+                    ERR_PROJECT_FORBIDDEN,
+                    "client",
+                    "welcome",
+                )
             )
             return
         effective_project = bound.id
@@ -184,7 +210,13 @@ def _complete_fresh_hello(
             meta_size = len(json.dumps(meta))
             if meta_size > MAX_CLIENT_META_SIZE:
                 client.send_frame(
-                    create_error_frame(hub.id_gen, header.get("id", ""), ERR_PAYLOAD_TOO_LARGE, "client", "welcome")
+                    create_error_frame(
+                        hub.id_gen,
+                        header.get("id", ""),
+                        ERR_PAYLOAD_TOO_LARGE,
+                        "client",
+                        "welcome",
+                    )
                 )
                 return
         client.name = client_info.get("name", "")
@@ -201,11 +233,17 @@ def _complete_fresh_hello(
     hub.register_client(client)
     hub.resumes.register_token(client, resume_token)
 
-    _send_welcome(hub, client, frame, version, {
-        "clientId": client_id,
-        "resumeToken": resume_token,
-        "sessionRequired": True,
-    })
+    _send_welcome(
+        hub,
+        client,
+        frame,
+        version,
+        {
+            "clientId": client_id,
+            "resumeToken": resume_token,
+            "sessionRequired": True,
+        },
+    )
 
 
 def _restore_client(client: Client, entry: ResumeEntry) -> None:
@@ -263,20 +301,24 @@ def _send_welcome(
     }
 
     if hub.config.ice_servers:
-        payload["rtc"] = {"iceServers": [{"urls": s.urls} for s in hub.config.ice_servers]}
+        payload["rtc"] = {
+            "iceServers": [{"urls": s.urls} for s in hub.config.ice_servers]
+        }
 
-    client.send_frame({
-        "header": {
-            "v": 1,
-            "id": hub.id_gen.message_id(),
-            "resource": "client",
-            "method": "welcome",
-            "kind": "response",
-            "ts": now,
-            "replyTo": frame.get("header", {}).get("id", ""),
-        },
-        "payload": payload,
-    })
+    client.send_frame(
+        {
+            "header": {
+                "v": 1,
+                "id": hub.id_gen.message_id(),
+                "resource": "client",
+                "method": "welcome",
+                "kind": "response",
+                "ts": now,
+                "replyTo": frame.get("header", {}).get("id", ""),
+            },
+            "payload": payload,
+        }
+    )
 
 
 def _now_ms() -> int:

@@ -19,10 +19,14 @@ class TestInMemoryProjectStore:
         assert project.policies == []
 
     def test_create_parses_policies(self):
-        project = self.store.create({
-            "id": "p",
-            "policies": [{"name": "duos", "mode": "auto", "groupSize": 2, "default": True}],
-        })
+        project = self.store.create(
+            {
+                "id": "p",
+                "policies": [
+                    {"name": "duos", "mode": "auto", "groupSize": 2, "default": True}
+                ],
+            }
+        )
         assert project is not None
         assert len(project.policies) == 1
         assert project.policies[0].name == "duos"
@@ -60,27 +64,33 @@ class TestInMemoryProjectStore:
         assert self.store.get("a") is None
 
     def test_find_by_key(self):
-        self.store.create({
-            "id": "keyed",
-            "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
-        })
+        self.store.create(
+            {
+                "id": "keyed",
+                "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
+            }
+        )
         match = self.store.find_by_key({"type": "shared-secret", "secret": "s3cr3t"})
         assert match is not None and match.id == "keyed"
         # Extra fields on the presented auth are allowed; declared fields must match.
-        assert self.store.find_by_key({"type": "shared-secret", "secret": "wrong"}) is None
+        assert (
+            self.store.find_by_key({"type": "shared-secret", "secret": "wrong"}) is None
+        )
         assert self.store.find_by_key(None) is None
 
 
 class TestPolicyLookup:
     def setup_method(self):
         self.store = InMemoryProjectStore()
-        self.project = self.store.create({
-            "id": "p",
-            "policies": [
-                {"name": "duos", "mode": "auto", "groupSize": 2, "default": True},
-                {"name": "trios", "mode": "auto", "groupSize": 3},
-            ],
-        })
+        self.project = self.store.create(
+            {
+                "id": "p",
+                "policies": [
+                    {"name": "duos", "mode": "auto", "groupSize": 2, "default": True},
+                    {"name": "trios", "mode": "auto", "groupSize": 3},
+                ],
+            }
+        )
 
     def test_default_policy(self):
         policy = default_policy(self.project)
@@ -91,8 +101,10 @@ class TestPolicyLookup:
         assert find_policy(self.project, "missing") is None
 
     def test_no_default_policy(self):
-        project = self.store.create({
-            "id": "q",
-            "policies": [{"name": "solo", "mode": "auto", "groupSize": 1}],
-        })
+        project = self.store.create(
+            {
+                "id": "q",
+                "policies": [{"name": "solo", "mode": "auto", "groupSize": 1}],
+            }
+        )
         assert default_policy(project) is None

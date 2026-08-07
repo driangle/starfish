@@ -28,7 +28,13 @@ def handle_state_set(hub: StarfishServer, client: Client, frame: StarfishFrame) 
 
     if not key or scope not in ("session", "self"):
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, "state", "set")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                "state",
+                "set",
+            )
         )
         return
 
@@ -36,7 +42,9 @@ def handle_state_set(hub: StarfishServer, client: Client, frame: StarfishFrame) 
     value_size = len(json.dumps(value if value is not None else None))
     if value_size > MAX_STATE_VALUE_SIZE:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PAYLOAD_TOO_LARGE, "state", "set")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_PAYLOAD_TOO_LARGE, "state", "set"
+            )
         )
         return
 
@@ -51,37 +59,48 @@ def handle_state_set(hub: StarfishServer, client: Client, frame: StarfishFrame) 
         entry = session.state.apply(op, key, scope, client.id, value, expected_version)
     except ConflictError as e:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_STATE_CONFLICT, "state", "set", {
-                "key": key,
-                "expectedVersion": expected_version,
-                "actualVersion": e.actual_version,
-                "currentValue": e.current_value,
-            })
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_STATE_CONFLICT,
+                "state",
+                "set",
+                {
+                    "key": key,
+                    "expectedVersion": expected_version,
+                    "actualVersion": e.actual_version,
+                    "currentValue": e.current_value,
+                },
+            )
         )
         return
     except (ValueError, Exception):
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_STATE_INVALID_OP, "state", "set")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_STATE_INVALID_OP, "state", "set"
+            )
         )
         return
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "state",
-            "method": "set",
-            "kind": "response",
-            "session": session_name,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {
-            "status": "ok",
-            "key": key,
-            "scope": scope,
-            "value": entry.value,
-            "version": entry.version,
-        },
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "state",
+                "method": "set",
+                "kind": "response",
+                "session": session_name,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {
+                "status": "ok",
+                "key": key,
+                "scope": scope,
+                "value": entry.value,
+                "version": entry.version,
+            },
+        }
+    )
 
     # self-scoped values are private to the client and are never fanned out (§12.4).
     # Delivery of session-scoped changes is filtered by each connection's per-key
@@ -119,7 +138,13 @@ def handle_state_get(hub: StarfishServer, client: Client, frame: StarfishFrame) 
 
     if not key or scope not in ("session", "self"):
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, "state", "get")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                "state",
+                "get",
+            )
         )
         return
 
@@ -129,20 +154,22 @@ def handle_state_get(hub: StarfishServer, client: Client, frame: StarfishFrame) 
 
     entry = session.state.get(key, scope, client.id)
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "state",
-            "method": "get",
-            "kind": "response",
-            "session": session_name,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {
-            "status": "ok",
-            "key": key,
-            "scope": scope,
-            "value": entry.value,
-            "version": entry.version,
-        },
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "state",
+                "method": "get",
+                "kind": "response",
+                "session": session_name,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {
+                "status": "ok",
+                "key": key,
+                "scope": scope,
+                "value": entry.value,
+                "version": entry.version,
+            },
+        }
+    )

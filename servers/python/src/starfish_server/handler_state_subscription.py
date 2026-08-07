@@ -34,7 +34,9 @@ def _subscription_response(
     }
 
 
-def handle_state_subscribe(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_state_subscribe(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     payload = frame.get("payload") or {}
 
@@ -45,7 +47,11 @@ def handle_state_subscribe(hub: StarfishServer, client: Client, frame: StarfishF
     if not keys and not prefixes:
         client.send_frame(
             create_error_frame(
-                hub.id_gen, header.get("id", ""), ERR_STATE_INVALID_SUBSCRIPTION, "state", "subscribe"
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_STATE_INVALID_SUBSCRIPTION,
+                "state",
+                "subscribe",
             )
         )
         return
@@ -57,7 +63,9 @@ def handle_state_subscribe(hub: StarfishServer, client: Client, frame: StarfishF
     client.send_frame(_subscription_response(hub, frame, "subscribe"))
 
 
-def handle_state_unsubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_state_unsubscribe(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     payload = frame.get("payload") or {}
 
@@ -65,7 +73,9 @@ def handle_state_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
     session = hub.get_session_for(client, header["session"])
     assert session is not None
     session.unsubscribe_state(
-        client.id, _string_list(payload.get("keys")), _string_list(payload.get("prefixes"))
+        client.id,
+        _string_list(payload.get("keys")),
+        _string_list(payload.get("prefixes")),
     )
 
     client.send_frame(_subscription_response(hub, frame, "unsubscribe"))

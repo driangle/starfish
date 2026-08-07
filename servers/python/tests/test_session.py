@@ -1,4 +1,3 @@
-
 from helpers import MockWebSocket
 
 from starfish_server.client import Client
@@ -48,7 +47,14 @@ class TestSession:
         session.add_client(self.client)
         session.add_client(client2)
 
-        frame = {"header": {"id": "test", "resource": "test", "method": "msg", "kind": "event"}}
+        frame = {
+            "header": {
+                "id": "test",
+                "resource": "test",
+                "method": "msg",
+                "kind": "event",
+            }
+        }
         session.broadcast(frame, exclude_id="client_1")
 
         # client_1 should not receive, client_2 should

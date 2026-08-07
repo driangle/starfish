@@ -21,7 +21,9 @@ class TestHandlerPool:
 
     def test_enter_creates_pool(self):
         c = self._make_client("c1")
-        frame = make_frame("pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2})
+        frame = make_frame(
+            "pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2}
+        )
         self.hub.handler.dispatch(c, frame)
 
         msg = json.loads(c._send_queue.get_nowait())
@@ -42,11 +44,15 @@ class TestHandlerPool:
         c1 = self._make_client("c1")
         c2 = self._make_client("c2")
 
-        frame = make_frame("pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2})
+        frame = make_frame(
+            "pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2}
+        )
         self.hub.handler.dispatch(c1, frame)
         c1._send_queue.get_nowait()  # entered response
 
-        frame = make_frame("pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2})
+        frame = make_frame(
+            "pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2}
+        )
         self.hub.handler.dispatch(c2, frame)
         c2._send_queue.get_nowait()  # entered response
 
@@ -62,7 +68,9 @@ class TestHandlerPool:
 
     def test_leave_pool(self):
         c = self._make_client("c1")
-        frame = make_frame("pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2})
+        frame = make_frame(
+            "pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2}
+        )
         self.hub.handler.dispatch(c, frame)
         c._send_queue.get_nowait()
 
@@ -78,11 +86,19 @@ class TestHandlerPool:
         c1 = self._make_client("c1")
         c2 = self._make_client("c2")
 
-        frame = make_frame("pool", "enter", payload={"pool": "pick", "create": True, "mode": "claim", "groupSize": 2})
+        frame = make_frame(
+            "pool",
+            "enter",
+            payload={"pool": "pick", "create": True, "mode": "claim", "groupSize": 2},
+        )
         self.hub.handler.dispatch(c1, frame)
         c1._send_queue.get_nowait()
 
-        frame = make_frame("pool", "enter", payload={"pool": "pick", "create": True, "mode": "claim", "groupSize": 2})
+        frame = make_frame(
+            "pool",
+            "enter",
+            payload={"pool": "pick", "create": True, "mode": "claim", "groupSize": 2},
+        )
         self.hub.handler.dispatch(c2, frame)
         c2._send_queue.get_nowait()
 

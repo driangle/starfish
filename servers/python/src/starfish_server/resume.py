@@ -116,16 +116,18 @@ class ResumeRegistry:
             sess = self._hub.get_session(sess_name, entry.project)
             if sess is None:
                 continue
-            sess.broadcast({
-                "header": {
-                    "id": self._hub.id_gen.message_id(),
-                    "resource": "session",
-                    "method": "disconnected",
-                    "kind": "event",
-                    "session": sess_name,
-                },
-                "payload": {"clientId": entry.client_id, "reason": "timeout"},
-            })
+            sess.broadcast(
+                {
+                    "header": {
+                        "id": self._hub.id_gen.message_id(),
+                        "resource": "session",
+                        "method": "disconnected",
+                        "kind": "event",
+                        "session": sess_name,
+                    },
+                    "payload": {"clientId": entry.client_id, "reason": "timeout"},
+                }
+            )
 
         for pool_name in entry.pools:
             pool = self._hub.get_pool(pool_name, entry.project)
@@ -144,16 +146,18 @@ class ResumeRegistry:
 
             empty = sess.remove_client(client.id)
 
-            sess.broadcast({
-                "header": {
-                    "id": self._hub.id_gen.message_id(),
-                    "resource": "session",
-                    "method": "disconnected",
-                    "kind": "event",
-                    "session": sess_name,
-                },
-                "payload": {"clientId": client.id, "reason": "left"},
-            })
+            sess.broadcast(
+                {
+                    "header": {
+                        "id": self._hub.id_gen.message_id(),
+                        "resource": "session",
+                        "method": "disconnected",
+                        "kind": "event",
+                        "session": sess_name,
+                    },
+                    "payload": {"clientId": client.id, "reason": "left"},
+                }
+            )
 
             if empty:
                 self._hub.remove_session(sess_name, client.project)

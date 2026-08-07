@@ -49,20 +49,32 @@ class TestAdminServer:
         assert status == 401
 
     async def test_full_crud_lifecycle(self, admin_port):
-        status, body = await http_request(admin_port, "POST", "/admin/projects", body={
-            "id": "studio-42",
-            "policies": [{"name": "duos", "mode": "auto", "groupSize": 2, "default": True}],
-        })
+        status, body = await http_request(
+            admin_port,
+            "POST",
+            "/admin/projects",
+            body={
+                "id": "studio-42",
+                "policies": [
+                    {"name": "duos", "mode": "auto", "groupSize": 2, "default": True}
+                ],
+            },
+        )
         assert status == 201 and body["id"] == "studio-42"
 
-        status, body = await http_request(admin_port, "GET", "/admin/projects/studio-42")
+        status, body = await http_request(
+            admin_port, "GET", "/admin/projects/studio-42"
+        )
         assert status == 200 and body["id"] == "studio-42"
 
-        status, body = await http_request(admin_port, "PATCH", "/admin/projects/studio-42",
-                                          body={"lockdown": True})
+        status, body = await http_request(
+            admin_port, "PATCH", "/admin/projects/studio-42", body={"lockdown": True}
+        )
         assert status == 200 and body["lockdown"] is True
 
-        status, _ = await http_request(admin_port, "DELETE", "/admin/projects/studio-42")
+        status, _ = await http_request(
+            admin_port, "DELETE", "/admin/projects/studio-42"
+        )
         assert status == 204
 
         status, _ = await http_request(admin_port, "GET", "/admin/projects/studio-42")
@@ -70,7 +82,9 @@ class TestAdminServer:
 
     async def test_conflict(self, admin_port):
         await http_request(admin_port, "POST", "/admin/projects", body={"id": "dup"})
-        status, _ = await http_request(admin_port, "POST", "/admin/projects", body={"id": "dup"})
+        status, _ = await http_request(
+            admin_port, "POST", "/admin/projects", body={"id": "dup"}
+        )
         assert status == 409
 
 
