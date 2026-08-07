@@ -2,11 +2,12 @@
 title: "Make the TypeScript server prettier-clean and wire into format-check"
 id: "01kyy9ewe"
 phase: mvp
-status: in-progress
+status: completed
 priority: low
 type: chore
 tags: ["server", "typescript", "tooling", "tech-debt"]
 created_at: "2026-08-01"
+completed_at: 2026-08-07
 ---
 
 # Make the TypeScript server prettier-clean and wire into format-check
@@ -27,15 +28,15 @@ projects.
 
 ## Tasks
 
-- [ ] Add `prettier` as a devDependency in `servers/typescript/package.json` and a
+- [x] Add `prettier` as a devDependency in `servers/typescript/package.json` and a
       `.prettierrc` (match the config used by `sdks/typescript`).
-- [ ] Run `prettier --write .` in `servers/typescript/` and commit the churn as a
+- [x] Run `prettier --write .` in `servers/typescript/` and commit the churn as a
       standalone, formatting-only change (separate from behavior edits).
-- [ ] Add a `format-check-server-typescript` target (`prettier --check .`) and wire
+- [x] Add a `format-check-server-typescript` target (`prettier --check .`) and wire
       it into the top-level `format-check` target.
-- [ ] Add `prettier --write (servers/typescript)` to the top-level `format` target.
-- [ ] Add the new target(s) to the `.PHONY` line.
-- [ ] Confirm `make format-check` and `make check-server-typescript` both pass.
+- [x] Add `prettier --write (servers/typescript)` to the top-level `format` target.
+- [x] Add the new target(s) to the `.PHONY` line.
+- [x] Confirm `make format-check` and `make check-server-typescript` both pass.
 
 ## Acceptance Criteria
 

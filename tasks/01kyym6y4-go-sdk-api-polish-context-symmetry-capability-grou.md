@@ -2,12 +2,13 @@
 title: "Go SDK API polish: context symmetry, capability grouping, and GoDoc"
 id: "01kyym6y4"
 phase: mvp
-status: in-progress
+status: completed
 priority: low
 type: chore
 tags: ["api-review", "golang", "sdk"]
 created_at: "2026-08-01"
 dependencies: ["01kxnr7r4"]
+completed_at: 2026-08-07
 ---
 
 # Go SDK API polish: context symmetry, capability grouping, and GoDoc
@@ -58,12 +59,12 @@ they raise the professional finish. Source: API review of task `01kxnr7r4`.
 
 ## Tasks
 
-- [ ] Decide and apply `Disconnect(ctx) error` (or document the current contract)
-- [ ] Document reconnect's context behavior (or make it cancellable)
-- [ ] Add `Media()` accessor + unexport the field; add an `RTC()` sub-accessor
-- [ ] Add GoDoc to all exported constants and struct fields flagged above
-- [ ] Document `RemoteTrack` interface methods; gloss spec cross-references
-- [ ] Drop redundant `"starfish:"` error prefixes; lowercase error labels; fix
+- [x] Decide and apply `Disconnect(ctx) error` (or document the current contract)
+- [x] Document reconnect's context behavior (or make it cancellable)
+- [x] Add `Media()` accessor + unexport the field; add an `RTC()` sub-accessor
+- [x] Add GoDoc to all exported constants and struct fields flagged above
+- [x] Document `RemoteTrack` interface methods; gloss spec cross-references
+- [x] Drop redundant `"starfish:"` error prefixes; lowercase error labels; fix
       the `Target.MarshalJSON` doc
 
 ## Acceptance Criteria

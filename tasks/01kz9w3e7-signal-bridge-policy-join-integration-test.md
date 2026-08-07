@@ -2,12 +2,13 @@
 title: "Signal bridge: policy-join integration test"
 id: "01kz9w3e7"
 phase: mvp
-status: in-progress
+status: completed
 priority: medium
 type: feature
 dependencies: ["01kyvxzp9"]
 tags: ["bridge", "golang", "testing", "integration"]
 created_at: "2026-08-05"
+completed_at: 2026-08-07
 ---
 
 # Signal bridge: policy-join integration test
@@ -40,7 +41,7 @@ harness support:
 
 ## Prerequisite check
 
-- [ ] Confirm the Go server's `auto`-mode matchmaking with `groupSize: 2` is
+- [x] Confirm the Go server's `auto`-mode matchmaking with `groupSize: 2` is
       complete enough to match two policy entrants into one minted session
       (see `servers/golang/starfish/handler_pool_enter.go` / `server_pool.go`
       and the Go SDK's `join_project_test.go`). If it is not, this task is
@@ -48,22 +49,22 @@ harness support:
 
 ## Tasks
 
-- [ ] Teach the bridge integration runner to launch a **control-plane-enabled**
+- [x] Teach the bridge integration runner to launch a **control-plane-enabled**
       server: pass `-mgmt-key` (or `STARFISH_MGMT_KEY`) in
       `scripts/run-bridge-integration-tests.sh` (and any per-server starter that
       needs it), and surface the key + admin base URL to the test process.
-- [ ] Add an **admin-provisioning helper** to `integration/bridgetest` that
+- [x] Add an **admin-provisioning helper** to `integration/bridgetest` that
       `POST`s a Project with a matchmaking policy (e.g.
       `{name: "pair", mode: "auto", groupSize: 2, default: true}`) to
       `/admin/projects` using the management key, and cleans it up.
-- [ ] Extend the harness so a peer can **enter the same policy pool** (not just
+- [x] Extend the harness so a peer can **enter the same policy pool** (not just
       join a fixed session), so the server can match the bridge and the peer.
-- [ ] Add `integration/bridge/` (or reuse an existing connector suite) with a
+- [x] Add `integration/bridge/` (or reuse an existing connector suite) with a
       test that provisions the Project, runs the bridge with
       `--project <p> --policy pair`, enters a peer into the same pool, and
       asserts both land in the minted session and a topic message flows
       (mirroring the fixed-session `midi`/`osc` assertions).
-- [ ] Wire the new suite into the Makefile (`test-bridge*`) so
+- [x] Wire the new suite into the Makefile (`test-bridge*`) so
       `make test-bridge` runs it, and document it in the bridge `CLAUDE.md`
       Testing section.
 
