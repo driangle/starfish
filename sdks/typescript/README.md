@@ -72,7 +72,7 @@ observable. Reconnection is automatic when `reconnect.enabled` is set; the clien
 restores its session, pool, topic, and presence memberships via a resume token.
 
 ```typescript
-client.connection$.subscribe((state) => console.log("connection:", state));
+client.connectionState$.subscribe((state) => console.log("connection:", state));
 ```
 
 ### Observables
@@ -181,8 +181,8 @@ const res = await client.state.set({
 
 const got = await client.state.get({ key: "score", scope: "session" });
 
-client.state.changed$.subscribe((r) => console.log(r.key, r.value));
-client.state.key$("score").subscribe((r) => console.log("score:", r.value));
+client.state.changes$.subscribe((r) => console.log(r.key, r.value));
+client.state.keyChanges$("score").subscribe((r) => console.log("score:", r.value));
 ```
 
 ## Pool matchmaking
@@ -238,7 +238,7 @@ off();
 await client.clock.sync(); // samples round-trip offset
 client.clock.now(); // estimated server time (ms)
 client.clock.offset; // current offset (ms)
-client.clock.at(serverTime, () => fireCue()); // schedule at a server time
+client.clock.runAt(serverTime, () => fireCue()); // schedule at a server time; returns a cancel handle
 ```
 
 ## WebRTC (optional)

@@ -6,15 +6,15 @@ type SharedWatcher = (value: unknown) => void;
 export interface SharedStateClient {
   state: {
     get(options: { key: string; scope: "self" | "session" }): Promise<StateResult>;
-    key$(key: string): { subscribe(cb: (result: StateResult) => void): Unsubscribe };
-    changed$: { subscribe(cb: (result: StateResult) => void): Unsubscribe };
+    keyChanges$(key: string): { subscribe(cb: (result: StateResult) => void): Unsubscribe };
+    changes$: { subscribe(cb: (result: StateResult) => void): Unsubscribe };
   };
 }
 
 /**
  * Session-scoped shared key/value store with lazy hydration.
  *
- * The cache starts empty on join and is filled by future `changed$` events. To
+ * The cache starts empty on join and is filled by future `changes$` events. To
  * also surface state that existed *before* this peer joined, reads and watches
  * pull the current server value into the cache on demand (adapter review C3).
  * Both `get` and `watch` share this one cache, so they agree for the same key.
@@ -33,7 +33,7 @@ export class SharedState {
   /** Begin tracking change events and deliver any deferred initial values. */
   start(): void {
     this.subscriptions.push(
-      this.getClient().state.changed$.subscribe((result) => {
+      this.getClient().state.changes$.subscribe((result) => {
         if (result.scope === "session") this.cache.set(result.key, result.value);
       }),
     );
@@ -58,7 +58,7 @@ export class SharedState {
 
   watch(key: string, cb: SharedWatcher): Unsubscribe {
     const unsub = this.getClient()
-      .state.key$(key)
+      .state.keyChanges$(key)
       .subscribe((result) => {
         if (result.scope === "session") cb(result.value);
       });

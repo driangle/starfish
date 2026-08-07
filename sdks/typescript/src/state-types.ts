@@ -3,6 +3,12 @@
  * event and `set`/`get` responses are surfaced as a `StateResult`.
  */
 
+/**
+ * A state mutation (§12). Whole-value ops are bare verbs (`replace`, `merge`,
+ * `delete`); ops that act on a container use the deliberate `type.action`
+ * grammar (`set.add`, `list.remove`, `counter.add`) so the target data structure
+ * is explicit at the call site. The two forms are intentional, not an oversight.
+ */
 export type StateOp =
   | "replace"
   | "merge"

@@ -26,7 +26,7 @@ describe("StarfishThree shared data", () => {
   it("getShared returns cached value", async () => {
     await sf.start();
 
-    mockClient.state.changed$.emit({ key: "bg", scope: "session", value: "#fff", version: 1 });
+    mockClient.state.changes$.emit({ key: "bg", scope: "session", value: "#fff", version: 1 });
 
     expect(sf.getShared("bg")).toBe("#fff");
   });

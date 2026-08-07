@@ -22,8 +22,8 @@ const client = new StarfishClient({
   reconnect: {
     enabled: true,
     maxRetries: 10,
-    baseDelay: 1000,
-    maxDelay: 30_000,
+    baseDelayMs: 1000,
+    maxDelayMs: 30_000,
   },
   rtc: {
     peerConnectionFactory: (config) => new RTCPeerConnection(config),
@@ -158,10 +158,10 @@ Controls automatic reconnection when the connection drops. The client uses expon
 |-------|------|---------|-------------|
 | `enabled` | `boolean` | `true` | Enable automatic reconnection |
 | `maxRetries` | `number` | `Infinity` | Maximum reconnection attempts |
-| `baseDelay` | `number` | `1000` | Initial delay in milliseconds |
-| `maxDelay` | `number` | `30000` | Maximum delay cap in milliseconds |
+| `baseDelayMs` | `number` | `1000` | Initial delay in milliseconds |
+| `maxDelayMs` | `number` | `30000` | Maximum delay cap in milliseconds |
 
-The delay formula is: `min(baseDelay * 2^attempt + random jitter, maxDelay)`
+The delay formula is: `min(baseDelayMs * 2^attempt + random jitter, maxDelayMs)`
 
 ### `rtc` (TypeScript only)
 

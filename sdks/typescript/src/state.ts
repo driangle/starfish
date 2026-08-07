@@ -23,7 +23,8 @@ export class State {
   private keyStreams = new Map<string, EventStream<StateResult>>();
   private subs = new StateSubscriptions();
 
-  readonly changed$ = new EventStream<StateResult>();
+  /** Every state change for keys this connection is subscribed to (the firehose). */
+  readonly changes$ = new EventStream<StateResult>();
 
   constructor(connection: Connection, session: Session) {
     this.connection = connection;
@@ -51,7 +52,7 @@ export class State {
         op: frame.payload.op as StateOp | undefined,
         updatedBy: frame.payload.updatedBy as string | undefined,
       };
-      this.changed$.emit(result);
+      this.changes$.emit(result);
 
       const stream = this.keyStreams.get(result.key);
       if (stream) {
@@ -60,7 +61,8 @@ export class State {
     }
   }
 
-  key$<T = unknown>(key: string): EventStream<StateResult<T>> {
+  /** Changes for a single `key` (memoized: repeated calls return the same stream). */
+  keyChanges$<T = unknown>(key: string): EventStream<StateResult<T>> {
     let stream = this.keyStreams.get(key);
     if (!stream) {
       stream = new EventStream<StateResult>();
@@ -126,9 +128,9 @@ export class State {
    * Registers a per-key/prefix subscription for `session`-scoped state (§12.4).
    * At least one key or prefix is required. Repeated calls are additive: the
    * connection's subscription set becomes the union of everything registered.
-   * Once any subscription is active, `state/changed` events (and both `changed$`
-   * and `key$` streams) fire only for keys that exactly match a subscribed key
-   * or start with a subscribed prefix.
+   * Once any subscription is active, `state/changed` events (and both `changes$`
+   * and `keyChanges$`) fire only for keys that exactly match a subscribed key or
+   * start with a subscribed prefix.
    */
   async subscribe(options: StateSubscribeOptions): Promise<void> {
     const keys = options.keys ?? [];
@@ -145,11 +147,9 @@ export class State {
   }
 
   /**
-   * Removes specific keys and/or prefixes from the subscription set. Omitting
-   * both clears **all** state subscriptions for the connection, restoring the
-   * firehose. Idempotent (§12.4): removing something never subscribed is a
-   * no-op. Delivery is fire-and-forget (mirroring topic unsubscribe); the local
-   * set is updated regardless.
+   * Removes specific keys/prefixes from the subscription set; omitting both
+   * clears **all** subscriptions (restoring the firehose). Idempotent (§12.4)
+   * and fire-and-forget: the local set is updated regardless.
    */
   unsubscribe(options: StateSubscribeOptions = {}): void {
     const keys = options.keys ?? [];

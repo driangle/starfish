@@ -247,10 +247,10 @@ describe("State", () => {
 
   // --- state.changed handling ---
 
-  it("handleFrame emits state.changed to changed$", () => {
+  it("handleFrame emits state.changed to changes$", () => {
     const state = new State(mockConnection(), mockSession());
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame({
       header: {
@@ -278,7 +278,7 @@ describe("State", () => {
   it("handleFrame surfaces op and updatedBy from a state.changed event", () => {
     const state = new State(mockConnection(), mockSession());
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame({
       header: {
@@ -311,8 +311,8 @@ describe("State", () => {
     const state = new State(mockConnection(), mockSession());
     const scoreCb = vi.fn();
     const healthCb = vi.fn();
-    state.key$("score").subscribe(scoreCb);
-    state.key$("health").subscribe(healthCb);
+    state.keyChanges$("score").subscribe(scoreCb);
+    state.keyChanges$("health").subscribe(healthCb);
 
     state.handleFrame({
       header: {
@@ -331,7 +331,7 @@ describe("State", () => {
   it("handleFrame ignores non-state.changed frames", () => {
     const state = new State(mockConnection(), mockSession());
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame({
       header: {
@@ -349,7 +349,7 @@ describe("State", () => {
   it("handleFrame ignores state.changed without payload", () => {
     const state = new State(mockConnection(), mockSession());
     const cb = vi.fn();
-    state.changed$.subscribe(cb);
+    state.changes$.subscribe(cb);
 
     state.handleFrame({
       header: {
@@ -363,13 +363,13 @@ describe("State", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("key$() returns the same stream for the same key", () => {
+  it("keyChanges$() returns the same stream for the same key", () => {
     const state = new State(mockConnection(), mockSession());
-    expect(state.key$("score")).toBe(state.key$("score"));
+    expect(state.keyChanges$("score")).toBe(state.keyChanges$("score"));
   });
 
-  it("key$() returns different streams for different keys", () => {
+  it("keyChanges$() returns different streams for different keys", () => {
     const state = new State(mockConnection(), mockSession());
-    expect(state.key$("score")).not.toBe(state.key$("health"));
+    expect(state.keyChanges$("score")).not.toBe(state.keyChanges$("health"));
   });
 });

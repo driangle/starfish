@@ -70,8 +70,8 @@ The default reconnection settings work well for most cases, but you may want to 
   reconnect: {
     enabled: true,
     maxRetries: Infinity,
-    baseDelay: 500,   // start retrying faster
-    maxDelay: 10_000, // cap at 10 seconds
+    baseDelayMs: 500,   // start retrying faster
+    maxDelayMs: 10_000, // cap at 10 seconds
   },
 }
 ```
@@ -83,8 +83,8 @@ The default reconnection settings work well for most cases, but you may want to 
   reconnect: {
     enabled: true,
     maxRetries: 20,
-    baseDelay: 2000,
-    maxDelay: 60_000,
+    baseDelayMs: 2000,
+    maxDelayMs: 60_000,
   },
 }
 ```
@@ -102,7 +102,7 @@ Monitor connection state to update your UI:
 ::: code-group
 
 ```ts [TypeScript]
-client.connection$.subscribe((state) => {
+client.connectionState$.subscribe((state) => {
   switch (state) {
     case "connected":
       showStatus("Connected");
@@ -190,7 +190,7 @@ const cleanups: (() => void)[] = [];
 
 cleanups.push(client.topic$("cursor").subscribe(handleCursor));
 cleanups.push(client.presence$.subscribe(handlePresence));
-cleanups.push(client.connection$.subscribe(handleState));
+cleanups.push(client.connectionState$.subscribe(handleState));
 
 // On shutdown
 function cleanup() {

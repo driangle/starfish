@@ -50,7 +50,7 @@ Because the cue is a shared server timestamp and every phone synced its clock on
 ```ts
 client.messages$.subscribe((frame) => {
   if (frame.payload.kind === "pulse") {
-    client.clock.at(frame.payload.at, () => {
+    client.clock.runAt(frame.payload.at, () => {
       pulseMyStar();
       launchShootingStar();
     });

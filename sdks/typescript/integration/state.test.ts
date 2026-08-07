@@ -146,7 +146,7 @@ describe("SDK: state", () => {
     await observer.join(session, { create: true });
 
     const changed = new Promise<StateResult>((resolve) => {
-      observer.state.changed$.subscribe(resolve);
+      observer.state.changes$.subscribe(resolve);
     });
 
     await writer.state.set({
@@ -173,10 +173,10 @@ describe("SDK: state", () => {
     await observer.join(session, { create: true });
 
     const colorChanges: StateResult[] = [];
-    observer.state.key$("color").subscribe((r) => colorChanges.push(r));
+    observer.state.keyChanges$("color").subscribe((r) => colorChanges.push(r));
 
     const scoreChanges: StateResult[] = [];
-    observer.state.key$("score").subscribe((r) => scoreChanges.push(r));
+    observer.state.keyChanges$("score").subscribe((r) => scoreChanges.push(r));
 
     await writer.state.set({
       key: "color",

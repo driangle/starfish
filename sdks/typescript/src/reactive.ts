@@ -20,7 +20,7 @@ export interface Subscribable<T> {
 /**
  * The read-only public view of an `Observable`: subscribers can read the current
  * `value` and `subscribe` to changes, but cannot mutate it. Public SDK state
- * (`connection$`, `peers$`, `presence$`, `members$`, …) is exposed through this
+ * (`connectionState$`, `peers$`, `presence$`, `members$`, …) is exposed through this
  * type so consumers can't `set()` internal state and desync the client.
  */
 export interface ReadonlyObservable<T> extends Subscribable<T> {

@@ -21,16 +21,16 @@ describe("SDK: connection", () => {
 
     expect(client.clientId).toBeDefined();
     expect(typeof client.clientId).toBe("string");
-    expect(client.connection$.value).toBe("connected");
+    expect(client.connectionState$.value).toBe("connected");
   });
 
   it("disconnect() transitions to disconnected state", async () => {
     const client = track("disc-test");
     await client.connect();
-    expect(client.connection$.value).toBe("connected");
+    expect(client.connectionState$.value).toBe("connected");
 
     await client.disconnect();
-    expect(client.connection$.value).toBe("disconnected");
+    expect(client.connectionState$.value).toBe("disconnected");
   });
 
   it("clock.sync() estimates server time offset", async () => {

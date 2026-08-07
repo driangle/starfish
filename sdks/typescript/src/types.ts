@@ -30,8 +30,9 @@ export interface DeliveryOptions {
 export interface HeaderOptions {
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
+  /** Time-to-live in milliseconds; the server drops the frame if it can't be delivered in time. */
   ttl?: number;
-  /** Server-clock time at which receivers should surface the message (§22.3). */
+  /** Server-clock time (ms) at which receivers should surface the message (§22.3). */
   execAt?: number;
   meta?: Record<string, unknown>;
 }
@@ -48,6 +49,11 @@ export interface PublishOptions extends HeaderOptions {
 }
 
 export interface StarfishHeader {
+  /**
+   * Protocol version. Kept as the terse wire name `v` deliberately — it is a
+   * hot, every-frame field shared verbatim across all SDKs and the wire schema,
+   * so it is documented here rather than renamed. Currently always `1`.
+   */
   v?: 1;
   id: string;
   resource: string;
@@ -72,7 +78,9 @@ export interface StarfishHeader {
   transport?: "ws" | "rtc";
   delivery?: DeliveryOptions;
   priority?: "low" | "normal" | "high" | "critical";
+  /** Time-to-live in milliseconds. */
   ttl?: number;
+  /** Server-clock time in milliseconds (§22.3). */
   execAt?: number;
   meta?: Record<string, unknown>;
 }
@@ -102,8 +110,10 @@ export type WebSocketFactory = (url: string) => WebSocketLike;
 export interface ReconnectOptions {
   enabled?: boolean;
   maxRetries?: number;
-  baseDelay?: number;
-  maxDelay?: number;
+  /** Initial backoff before the first retry, in milliseconds (default 1000). */
+  baseDelayMs?: number;
+  /** Upper bound on the exponential backoff between retries, in milliseconds (default 30000). */
+  maxDelayMs?: number;
 }
 
 /**

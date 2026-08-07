@@ -17,7 +17,7 @@ describe("public reactive views are read-only (H3)", () => {
   });
 
   it("StarfishClient state getters expose the read-only view", () => {
-    expectTypeOf<StarfishClient["connection$"]>().toEqualTypeOf<
+    expectTypeOf<StarfishClient["connectionState$"]>().toEqualTypeOf<
       ReadonlyObservable<ConnectionState>
     >();
     expectTypeOf<StarfishClient["clients$"]>().toEqualTypeOf<ReadonlyObservable<ClientInfo[]>>();

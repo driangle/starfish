@@ -23,7 +23,7 @@ function commitStroke(tileKey, stroke) {
 }
 
 // Watch the tiles on screen and redraw as strokes arrive.
-client.state.key$(tileKey).subscribe((result) => redrawTile(tileKey, result.value));
+client.state.keyChanges$(tileKey).subscribe((result) => redrawTile(tileKey, result.value));
 ```
 
 A running total of every stroke ever made is just as safe to share, using a counter
@@ -31,7 +31,7 @@ that stays correct even under simultaneous edits.
 
 ```ts
 client.state.set({ key: "stroke-count", scope: "session", op: "counter.add", value: 1 });
-client.state.key$("stroke-count").subscribe((result) => showCounter(result.value));
+client.state.keyChanges$("stroke-count").subscribe((result) => showCounter(result.value));
 ```
 
 **[Scopes](../guide/core-concepts#scopes) — shared vs. private.** The `session` scope is the shared canvas everyone

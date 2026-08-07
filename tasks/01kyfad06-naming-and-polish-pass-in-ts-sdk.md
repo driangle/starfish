@@ -2,7 +2,7 @@
 id: "01kyfad06"
 phase: mvp
 title: "Naming and polish pass in TS SDK public API"
-status: pending
+status: completed
 priority: low
 dependencies: ["01kxnr7p9"]
 tags: ["typescript", "sdk", "api", "ts-api-review"]
@@ -20,31 +20,45 @@ these files. Project is pre-release, so renames are free.
 
 ## Tasks
 
-- [ ] **L1** `connection$` → `connectionState$` (emits `ConnectionState`, not a connection)
-- [ ] **L2** `changed$` → `dataChanged$`; `key$(key)` → `keyChanges$(key)`
-- [ ] **L3** Rename the `save`/`get` pair (reads as a property getter) → `read`/`write`
-      or `getData`/`saveData`
-- [ ] **L4** Clarify `clients$` (includes self) vs `peers$` (excludes self) via names
-      (`allClients$`/`otherClients$`) or JSDoc
-- [ ] **L5** `Media` `"streamended"` event casing → `"streamEnded"` / `"stream-ended"`
-      (folds into M2 if media moves to streams)
-- [ ] **L6** `DeliveryOptions.reliability: "latest"` — move coalescing semantics out of
-      the `reliability` field (`retention?` or rename field to `mode`)
-- [ ] **L7** Add units to time fields: `baseDelayMs`/`maxDelayMs`/`ttlMs` (or JSDoc)
-- [ ] **L8** `StarfishHeader.v?: 1` → `version` (wire-name can stay `v` via serialization)
-- [ ] **L9** `Clock.at` → `scheduleAt`/`runAt`; return an `Unsubscribe`-style cancel
-      instead of an env-specific timer type
-- [ ] **L10** `RTCOptions.factory` → `peerConnectionFactory`; document or normalize the
-      mixed `DataOp` grammar (`set.add` vs bare `replace`)
-- [ ] **L11** Reconcile divergent shapes for one concept: `send(to: string|string[])`
-      vs `ShareOptions.to: string[]`; `RemoteStream.topic: string|null` vs
-      `ShareOptions.topic?: string` (null vs undefined); note `ConnectionState` vs
-      `RTCPeerState` and `join` (session) vs `enter` (pool) divergences deliberately
-- [ ] Add/refresh JSDoc on public symbols touched (JSDoc coverage was thin)
-- [ ] Update examples/docs affected by renames; run the SDK verification suite
+- [x] **L1** `connection$` → `connectionState$` (emits `ConnectionState`, not a connection)
+- [x] **L2** `changed$` → `changes$`; `key$(key)` → `keyChanges$(key)` (see note)
+- [x] **L3** `save`/`get` (see note — already migrated to the idiomatic `set`/`get` pair)
+- [x] **L4** Clarify `clients$` (includes self) vs `peers$` (excludes self) — JSDoc added
+- [x] **L5** Media stream events — already `streamAdded$` / `streamEnded$` streams (folded into M2)
+- [x] **L6** `DeliveryOptions.reliability: "latest"` — documented deliberately (see note)
+- [x] **L7** Units on time fields: `baseDelay`/`maxDelay` → `baseDelayMs`/`maxDelayMs`; `ttl`/`execAt` JSDoc'd (see note)
+- [x] **L8** `StarfishHeader.v` — documented deliberately as the wire version field (see note)
+- [x] **L9** `Clock.at` → `runAt`; returns an `Unsubscribe`-style cancel
+- [x] **L10** `RTCOptions.factory` already `peerConnectionFactory`; `StateOp` grammar documented
+- [x] **L11** Divergent shapes documented deliberately (`send.to`/`ShareOptions.to`,
+      `RemoteStream.topic` null vs `ShareOptions.topic` undefined, `ConnectionState` vs
+      `RTCPeerState`, session `join` vs pool `enter`)
+- [x] Add/refresh JSDoc on public symbols touched
+- [x] Update examples/docs affected by renames; run the SDK verification suite
 
 ## Acceptance Criteria
 
 - Public names convey what they emit/do; units are explicit
 - Divergent representations of one concept are unified or deliberately documented
 - Public symbols touched have JSDoc; all four SDK checks pass
+
+## Notes
+
+The codebase had drifted well past the 2026-07-26 review; several items were already
+resolved (L5 media streams, L10 `peerConnectionFactory`) or superseded.
+
+- **L2** — Renamed `changed$` → `changes$` and `key$` → `keyChanges$`. Kept noun form
+  (not the review's `dataChanged$`), which reads better now that these live under
+  `client.state.*` (`client.state.dataChanged$` would be redundant).
+- **L3** — The `save`/`get` mismatch is already gone: the store now exposes the symmetric,
+  idiomatic `set`/`get` pair (Map/Storage-like). Renaming to `read`/`write` would be a
+  regression, so left as-is.
+- **L6 / L8** — `reliability: "latest"` and `StarfishHeader.v` are wire-level fields shared
+  verbatim by every SDK and the protocol schema/vectors. Renaming them in the TS SDK alone
+  would break cross-SDK/wire consistency, so both are documented deliberately (via JSDoc)
+  rather than renamed — the "deliberately documented" path the acceptance criteria allow.
+- **L7** — `baseDelay`/`maxDelay` (TS-local reconnect config) renamed to `*Ms`. `ttl`/`execAt`
+  are wire header fields, so their units were added via JSDoc instead of renaming.
+- Consumers updated to match the renames: TS examples, the p5js and three.js adapters
+  (source + test mocks), the docs site (TS tabs only — Python/Swift tabs left untouched),
+  and SDK integration tests. All four checks pass for the SDK and both adapters.

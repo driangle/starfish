@@ -37,7 +37,7 @@ export function wireClientState(
   },
 ): Unsubscribe[] {
   return [
-    client.connection$.subscribe((state) => handlers.onConnected(state === "connected")),
+    client.connectionState$.subscribe((state) => handlers.onConnected(state === "connected")),
     client.presence$.subscribe((presence) => handlers.onPresence(presence)),
   ];
 }

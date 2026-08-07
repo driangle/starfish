@@ -12,7 +12,7 @@
 // optimistic-concurrency version check.
 //
 // SDK features: state.set() with list.add / counter.add / replace, state.get(),
-//               state.key$(), session vs self scope, expectedVersion
+//               state.keyChanges$(), session vs self scope, expectedVersion
 
 import { StarfishClient } from "@starfish/client";
 import WebSocket from "ws";
@@ -41,11 +41,11 @@ async function main() {
   console.log("Both painters joined the mural.\n");
 
   // Watch the tile and the running total redraw as strokes land.
-  ada.state.key$(TILE).subscribe((result) => {
+  ada.state.keyChanges$(TILE).subscribe((result) => {
     const strokes = (result.value as unknown[]) ?? [];
     console.log(`[ada] ${TILE} now has ${strokes.length} stroke(s)`);
   });
-  bo.state.key$("stroke-count").subscribe((result) => {
+  bo.state.keyChanges$("stroke-count").subscribe((result) => {
     console.log(`[bo] total strokes: ${result.value}`);
   });
 

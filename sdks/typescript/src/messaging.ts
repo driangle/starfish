@@ -30,7 +30,7 @@ export class Messaging {
   messagesFrom$<T = Record<string, unknown>>(peerId: string): EventStream<StarfishFrame<T>> {
     let filtered = this.peerStreams.get(peerId);
     if (!filtered) {
-      // Memoize per peer for stable identity (mirrors topic$/key$). `.filter()`
+      // Memoize per peer for stable identity (mirrors topic$/keyChanges$). `.filter()`
       // binds to messages$ lazily and reference-counted, so any number of
       // subscribers to this peer share a single upstream listener that is torn
       // down when the last one leaves.
@@ -42,6 +42,12 @@ export class Messaging {
     return filtered as unknown as EventStream<StarfishFrame<T>>;
   }
 
+  /**
+   * Send a direct message to one or more peers. `to` accepts a bare id or an
+   * array as an ergonomic shorthand for the common single-recipient case; the
+   * media plane's `ShareOptions.to` is always an array because sharing to one
+   * peer is rare. The divergence is deliberate.
+   */
   send(to: string | string[], payload: unknown, options?: HeaderOptions): void {
     const sessionName = this.requireSession();
     requireRecipients(to, "send to");

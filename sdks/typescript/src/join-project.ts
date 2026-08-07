@@ -23,7 +23,7 @@ export async function joinProject(
   project: string,
   options?: JoinProjectOptions,
 ): Promise<JoinResult> {
-  if (client.connection$.value !== "connected") {
+  if (client.connectionState$.value !== "connected") {
     await client.connect(project);
   }
   // Subscribe before entering so an immediate match isn't missed.

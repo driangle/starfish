@@ -4,9 +4,9 @@ import { Observable, EventStream } from "@driangle/starfish-client";
 import type { StarfishFrame, StateResult, PoolMatchedEvent } from "@driangle/starfish-client";
 
 export function createMockClient() {
-  const connection$ = new Observable<string>("disconnected");
+  const connectionState$ = new Observable<string>("disconnected");
   const presence$ = new Observable<Map<string, any>>(new Map());
-  const changed$ = new EventStream<StateResult>();
+  const changes$ = new EventStream<StateResult>();
   const clients$ = new Observable<any[]>([]);
   const peers$ = new Observable<any[]>([]);
   const presence = { set: vi.fn(), clear: vi.fn() } as any;
@@ -16,7 +16,7 @@ export function createMockClient() {
   const poolMatched$ = new EventStream<PoolMatchedEvent>();
 
   const state = {
-    changed$,
+    changes$,
     set: vi.fn(async () => ({
       key: "",
       scope: "session",
@@ -29,14 +29,14 @@ export function createMockClient() {
       value: undefined,
       version: 0,
     })),
-    key$: vi.fn((key: string) => {
+    keyChanges$: vi.fn((key: string) => {
       if (!keyStreams.has(key)) keyStreams.set(key, new EventStream());
       return keyStreams.get(key)!;
     }),
   };
 
   return {
-    connection$,
+    connectionState$,
     presence$,
     clients$,
     peers$,
@@ -44,10 +44,10 @@ export function createMockClient() {
     state,
     clientId: "test-client-id",
     connect: vi.fn(async () => {
-      connection$.set("connected");
+      connectionState$.set("connected");
     }),
     disconnect: vi.fn(async () => {
-      connection$.set("disconnected");
+      connectionState$.set("disconnected");
     }),
     join: vi.fn(async () => ({})),
     joinProject: vi.fn(async () => ({})),
@@ -86,7 +86,7 @@ export function createStarfishThree(mockClient: MockClient) {
   // Re-subscribe observables to mock
   (sf as any).subscriptions = [];
   (sf as any).subscriptions.push(
-    mockClient.connection$.subscribe((state: string) => {
+    mockClient.connectionState$.subscribe((state: string) => {
       (sf as any)._connected = state === "connected";
     }),
   );

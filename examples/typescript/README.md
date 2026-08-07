@@ -31,7 +31,7 @@ npm run build
 
 Client setup, WebSocket handshake, session join/leave, and connection state tracking.
 
-**SDK features:** `StarfishClient`, `connect()`, `join()`, `leave()`, `disconnect()`, `connection$`, `clients$`
+**SDK features:** `StarfishClient`, `connect()`, `join()`, `leave()`, `disconnect()`, `connectionState$`, `clients$`
 
 ### Pub/Sub (`npm run pubsub`)
 
@@ -49,7 +49,7 @@ Two clients set and update presence data, observing each other's changes in real
 
 Collaborative state using replace, merge, and counter operations with version tracking.
 
-**SDK features:** `state.set()`, `state.get()`, `state.changed$`, `state.key$()`
+**SDK features:** `state.set()`, `state.get()`, `state.changes$`, `state.keyChanges$()`
 
 ### Clock Sync (`npm run clock-sync`)
 

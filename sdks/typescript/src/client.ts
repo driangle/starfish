@@ -72,7 +72,8 @@ export class StarfishClient {
     this.scheduledDelivery.bind(this.connection, this._rtc);
     bindConnectionLifecycle(this.connection, this.heartbeat, this.clock);
   }
-  get connection$(): ReadonlyObservable<ConnectionState> {
+  /** Reactive connection state (`disconnected`/`connecting`/`connected`/`reconnecting`). */
+  get connectionState$(): ReadonlyObservable<ConnectionState> {
     return this.connection.state$;
   }
   get clientId(): string | null {
@@ -96,12 +97,19 @@ export class StarfishClient {
     this._rtc?.closeAll();
     await this.connection.disconnect();
   }
+  /** Everyone in the session, including this client. Use {@link peers$} to exclude self. */
   get clients$(): ReadonlyObservable<ClientInfo[]> {
     return this._session.clients$;
   }
+  /** Everyone in the session except this client. Use {@link clients$} to include self. */
   get peers$(): ReadonlyObservable<ClientInfo[]> {
     return this._session.peers$;
   }
+  /**
+   * Enter a session (§6). Named `join` for sessions and `enter` for pools
+   * ({@link Pool.enter}) — the verbs are deliberately distinct because a session
+   * is a place you occupy while a pool is a matchmaking queue you enter and leave.
+   */
   async join(session: string, options?: JoinOptions): Promise<JoinResult> {
     return this._session.join(session, options);
   }
@@ -138,7 +146,7 @@ export class StarfishClient {
   }
   /**
    * The durable shared-state store (§12). Reach set/get, per-key subscriptions,
-   * and the `changed$` / `key$` streams through it: `client.state.set(...)`,
+   * and the `changes$` / `keyChanges$` streams through it: `client.state.set(...)`,
    * `client.state.get(...)`, `client.state.subscribe(...)`.
    */
   get state(): State {

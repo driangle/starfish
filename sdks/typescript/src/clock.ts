@@ -1,5 +1,6 @@
 import type { Connection } from "./connection.js";
 import { StarfishError } from "./types.js";
+import type { Unsubscribe } from "./emitter.js";
 import { nextId } from "./id.js";
 
 const MIN_SAMPLE_COUNT = 5;
@@ -127,11 +128,14 @@ export class Clock {
    * Schedule `callback` to run at `serverTime` (server clock). The offset is
    * captured at call time — a later `sync()` won't retime an already-scheduled
    * callback. A `serverTime` already in the past fires on the next tick (delay 0).
+   * Returns an {@link Unsubscribe} that cancels the pending callback if called
+   * before it fires (environment-neutral — no raw timer handle to clear).
    */
-  at(serverTime: number, callback: () => void): ReturnType<typeof setTimeout> {
+  runAt(serverTime: number, callback: () => void): Unsubscribe {
     const clockRate = Math.max(Number.EPSILON, 1 + this.driftRate);
     const delay = Math.max(0, (serverTime - this.now()) / clockRate);
-    return setTimeout(callback, delay);
+    const timer = setTimeout(callback, delay);
+    return () => clearTimeout(timer);
   }
 
   private scheduleResync(): void {

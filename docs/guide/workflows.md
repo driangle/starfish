@@ -373,7 +373,7 @@ await client.state.set({
 });
 
 // Watch counter changes
-client.state.key$("likes").subscribe((result) => {
+client.state.keyChanges$("likes").subscribe((result) => {
   document.getElementById("likes").textContent = result.value;
 });
 ```
@@ -513,7 +513,7 @@ client.topics.publish("sync", { action: "flash", at: targetTime });
 
 // Each client schedules the action at the same server time
 client.topics.topic$("sync").subscribe((frame) => {
-  client.at(frame.payload.at, () => {
+  client.clock.runAt(frame.payload.at, () => {
     triggerFlash();
   });
 });
