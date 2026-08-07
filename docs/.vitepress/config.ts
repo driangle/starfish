@@ -18,6 +18,20 @@ export default defineConfig({
       { text: "Cookbook", link: "/cookbook/" },
       { text: "Scenarios", link: "/scenarios/" },
       { text: "Reference", link: "/reference/" },
+      {
+        // Generated SDK API references live under docs/public/api/<lang>/ and
+        // are served as static sites. They open in a new tab so the browser
+        // navigates to them directly instead of VitePress's SPA router.
+        text: "SDK API",
+        items: [
+          { text: "Overview", link: "/reference/sdk-api" },
+          { text: "TypeScript", link: "/api/typescript/", target: "_blank" },
+          { text: "Go", link: "/api/go/", target: "_blank" },
+          { text: "Python", link: "/api/python/", target: "_blank" },
+          { text: "Swift", link: "/api/swift/", target: "_blank" },
+          { text: "JVM / Kotlin", link: "/api/jvm/", target: "_blank" },
+        ],
+      },
       { text: "Adapters", link: "/adapters/" },
       { text: "Bridge", link: "/bridge/" },
     ],
@@ -127,6 +141,19 @@ export default defineConfig({
             { text: "Project Provisioning API", link: "/reference/projects" },
             { text: "Pool Matchmaking API", link: "/reference/pool" },
             { text: "Realtime Media API", link: "/reference/media" },
+          ],
+        },
+        {
+          text: "SDK API Reference",
+          items: [
+            { text: "Overview", link: "/reference/sdk-api" },
+            // Static generated sites — open in a new tab (see nav above).
+            { text: "TypeScript", link: "/api/typescript/", target: "_blank" },
+            { text: "Go", link: "/api/go/", target: "_blank" },
+            { text: "Python", link: "/api/python/", target: "_blank" },
+            { text: "Swift", link: "/api/swift/", target: "_blank" },
+            { text: "JVM / Kotlin", link: "/api/jvm/", target: "_blank" },
+            { text: "Conventions", link: "/reference/sdk-api-conventions" },
           ],
         },
       ],

@@ -1,7 +1,7 @@
 ---
 id: "01kzea5pr"
 title: "Establish SDK API-reference docs pipeline in the docs site"
-status: pending
+status: completed
 priority: low
 type: docs
 effort: medium
@@ -11,6 +11,7 @@ tags: ["docs", "api-reference", "tooling"]
 touches: ["docs", "tooling"]
 context: ["docs/.vitepress/config.ts", "docs/reference/index.md", "docs/package.json"]
 created_at: 2026-08-07
+completed_at: 2026-08-07
 ---
 
 # Establish SDK API-reference docs pipeline in the docs site
@@ -51,26 +52,26 @@ dir.
 
 ## Tasks
 
-- [ ] Decide and document the static-HTML + `docs/public/api/<lang>/` convention
+- [x] Decide and document the static-HTML + `docs/public/api/<lang>/` convention
       in a short `docs/reference/sdk-api-conventions.md` (or a section in the
       contributor guide) so each SDK task has an exact target to hit
-- [ ] Create the `/reference/` landing surface for SDK API refs: replace the
+- [x] Create the `/reference/` landing surface for SDK API refs: replace the
       "Coming soon" list in `docs/reference/index.md` with links to each SDK's
       generated reference, and add an `docs/reference/sdk-api.md` index page
       describing the five references and how they are generated
-- [ ] Add nav + sidebar entries in `docs/.vitepress/config.ts` for all five SDK
+- [x] Add nav + sidebar entries in `docs/.vitepress/config.ts` for all five SDK
       references (link out to `/api/<lang>/`), including entries for SDKs whose
       generator has not landed yet
-- [ ] Add lightweight placeholder pages under each `docs/public/api/<lang>/`
+- [x] Add lightweight placeholder pages under each `docs/public/api/<lang>/`
       (or a build-time guard) so the site links do not 404 before the
       generators are wired up
-- [ ] Add the aggregation step: a top-level `docs:api` build script (in
+- [x] Add the aggregation step: a top-level `docs:api` build script (in
       `docs/package.json` and/or a `Makefile` target) that runs each SDK's
       conventional doc target and copies output into `docs/public/api/<lang>/`;
       wire it to run before `docs:build`
-- [ ] Gitignore generated output (`docs/public/api/*/`) so built HTML is never
+- [x] Gitignore generated output (`docs/public/api/*/`) so built HTML is never
       committed; keep placeholder pages tracked
-- [ ] Document the convention for SDK task authors (what target name to expose,
+- [x] Document the convention for SDK task authors (what target name to expose,
       where output must land) in the conventions doc above
 
 ## Acceptance Criteria

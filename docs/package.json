@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "docs:dev": "vitepress dev",
-    "docs:build": "vitepress build",
+    "docs:api": "../scripts/build-api-docs.sh",
+    "docs:api:placeholders": "../scripts/build-api-docs.sh --placeholders",
+    "docs:dev": "npm run docs:api:placeholders && vitepress dev",
+    "docs:build": "npm run docs:api && vitepress build",
     "docs:preview": "vitepress preview"
   },
   "devDependencies": {

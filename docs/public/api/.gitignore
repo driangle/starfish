@@ -1,0 +1,9 @@
+# Generated SDK API reference sites.
+#
+# Everything in this directory is produced at build time by
+# scripts/build-api-docs.sh (real generator output, or a "not yet generated"
+# placeholder from scripts/api-docs-placeholder.html). None of it is committed.
+# This .gitignore is the only tracked file here; it keeps the api/ slot present
+# in the repo while ignoring all generated content.
+*
+!.gitignore
