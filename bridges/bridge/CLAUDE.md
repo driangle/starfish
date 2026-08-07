@@ -30,6 +30,16 @@ topics. Core lives in `bridge/`; protocol connectors in `connectors/`.
   builds and starts a server (`golang` by default) on a random port, exports
   `STARFISH_SERVER_URL`, runs `integration/<connector>/`, and tears everything
   down regardless of outcome.
+- **The `integration/policy/` suite covers the `--policy` landing path** (as
+  opposed to the fixed-`--session` path the connector suites use). It provisions
+  a Project + matchmaking policy through the control-plane admin API, so the Go
+  starter now boots with `-mgmt-key` and surfaces `STARFISH_MGMT_KEY` +
+  `STARFISH_ADMIN_URL` to the tests (via `bridgetest.RequireAdmin` /
+  `ProvisionPairProject`). The bridge enters the policy and a `bridgetest.PolicyPeer`
+  enters the same pool, so the server matches them into one minted session; the
+  suite then asserts a topic message flows. It skips cleanly when the admin
+  env is unset (e.g. a non-Go server). Run it with `make test-bridge-policy`;
+  `make test-bridge` includes it.
 - **Connectors expose a `NewWith…` seam** so tests inject a fake in place of real
   hardware — MIDI's `NewWithDriver(newDriver)` and OSC's
   `NewOSCWithTransport(newTransport)`. The seam takes a factory for the connector's

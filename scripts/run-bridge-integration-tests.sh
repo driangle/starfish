@@ -62,10 +62,15 @@ start_golang() {
   local port=$1
   echo "Building Go server..."
   (cd "$ROOT_DIR/servers/golang" && go build -o "$ROOT_DIR/.build/starfish-golang" .)
-  echo "Starting Go server on port $port..."
-  "$ROOT_DIR/.build/starfish-golang" -addr ":$port" &
+  # Enable the control plane (§26) so policy-based suites can provision a Project
+  # via POST /admin/projects. The key + admin base URL are surfaced to the tests.
+  local mgmt_key="${STARFISH_MGMT_KEY:-bridge-integration-mgmt-key}"
+  echo "Starting Go server on port $port (control plane enabled)..."
+  "$ROOT_DIR/.build/starfish-golang" -addr ":$port" -mgmt-key "$mgmt_key" &
   SERVER_PID=$!
   wait_for_server "$port"
+  export STARFISH_MGMT_KEY="$mgmt_key"
+  export STARFISH_ADMIN_URL="http://localhost:$port"
 }
 
 start_typescript() {
