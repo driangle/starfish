@@ -1,0 +1,13 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.json",
+  "out": "build/api-docs",
+  "name": "Starfish TypeScript SDK",
+  "readme": "README.md",
+  "exclude": ["**/*.test.ts", "**/*.test-d.ts", "**/node_modules/**"],
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "excludeExternals": true,
+  "githubPages": false
+}
