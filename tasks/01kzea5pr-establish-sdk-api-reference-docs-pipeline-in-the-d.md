@@ -5,7 +5,7 @@ status: pending
 priority: low
 type: docs
 effort: medium
-phase: mvp-follow-up
+phase: mvp
 dependencies: ["01kx1s2ca"]
 tags: ["docs", "api-reference", "tooling"]
 touches: ["docs", "tooling"]

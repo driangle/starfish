@@ -5,7 +5,7 @@ status: pending
 priority: low
 type: docs
 effort: small
-phase: mvp-follow-up
+phase: mvp
 dependencies: ["01kzea5pr"]
 tags: ["docs", "api-reference", "sdk-python"]
 touches: ["sdk/python"]
