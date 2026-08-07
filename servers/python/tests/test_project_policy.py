@@ -14,7 +14,9 @@ class TestProjectResolution:
     def _hello(self, payload):
         ws = MockWebSocket()
         client = Client(self.hub, ws)  # type: ignore
-        self.hub.handler.dispatch(client, make_frame("client", "hello", payload=payload))
+        self.hub.handler.dispatch(
+            client, make_frame("client", "hello", payload=payload)
+        )
         msg = json.loads(client._send_queue.get_nowait())
         return client, msg
 
@@ -38,28 +40,36 @@ class TestProjectResolution:
         assert client.project_config.lockdown is True
 
     def test_credential_binding_overrides_declared(self):
-        self.hub.store.create({
-            "id": "keyed",
-            "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
-        })
+        self.hub.store.create(
+            {
+                "id": "keyed",
+                "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
+            }
+        )
         # No declared project, but the credential binds to "keyed".
-        client, msg = self._hello({
-            "versions": [1],
-            "auth": {"type": "shared-secret", "secret": "s3cr3t"},
-        })
+        client, msg = self._hello(
+            {
+                "versions": [1],
+                "auth": {"type": "shared-secret", "secret": "s3cr3t"},
+            }
+        )
         assert client.project == "keyed"
         assert msg["payload"]["project"] == "keyed"
 
     def test_credential_mismatch_is_forbidden(self):
-        self.hub.store.create({
-            "id": "keyed",
-            "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
-        })
-        client, msg = self._hello({
-            "versions": [1],
-            "project": "other",  # explicit, and different from the bound project
-            "auth": {"type": "shared-secret", "secret": "s3cr3t"},
-        })
+        self.hub.store.create(
+            {
+                "id": "keyed",
+                "keys": [{"type": "shared-secret", "secret": "s3cr3t"}],
+            }
+        )
+        client, msg = self._hello(
+            {
+                "versions": [1],
+                "project": "other",  # explicit, and different from the bound project
+                "auth": {"type": "shared-secret", "secret": "s3cr3t"},
+            }
+        )
         assert msg["payload"]["error"]["code"] == "project.forbidden"
         assert client.authenticated is False
 
@@ -67,13 +77,15 @@ class TestProjectResolution:
 class TestPolicyMatchmaking:
     def setup_method(self):
         self.hub = StarfishServer(StarfishConfig(port=0))
-        self.hub.store.create({
-            "id": "studio-42",
-            "policies": [
-                {"name": "duos", "mode": "auto", "groupSize": 2, "default": True},
-                {"name": "trios", "mode": "auto", "groupSize": 3},
-            ],
-        })
+        self.hub.store.create(
+            {
+                "id": "studio-42",
+                "policies": [
+                    {"name": "duos", "mode": "auto", "groupSize": 2, "default": True},
+                    {"name": "trios", "mode": "auto", "groupSize": 3},
+                ],
+            }
+        )
 
     def _client(self, client_id, project="studio-42"):
         ws = MockWebSocket()
@@ -95,22 +107,28 @@ class TestPolicyMatchmaking:
 
     def test_named_policy(self):
         c = self._client("c1")
-        self.hub.handler.dispatch(c, make_frame("pool", "enter", payload={"policy": "trios"}))
+        self.hub.handler.dispatch(
+            c, make_frame("pool", "enter", payload={"policy": "trios"})
+        )
         msg = json.loads(c._send_queue.get_nowait())
         assert msg["payload"]["pool"] == "trios"
         assert msg["payload"]["groupSize"] == 3
 
     def test_unknown_policy_not_found(self):
         c = self._client("c1")
-        self.hub.handler.dispatch(c, make_frame("pool", "enter", payload={"policy": "nope"}))
+        self.hub.handler.dispatch(
+            c, make_frame("pool", "enter", payload={"policy": "nope"})
+        )
         msg = json.loads(c._send_queue.get_nowait())
         assert msg["payload"]["error"]["code"] == "pool.policy_not_found"
 
     def test_policy_required_when_no_default(self):
-        self.hub.store.create({
-            "id": "no-default",
-            "policies": [{"name": "solo", "mode": "auto", "groupSize": 1}],
-        })
+        self.hub.store.create(
+            {
+                "id": "no-default",
+                "policies": [{"name": "solo", "mode": "auto", "groupSize": 1}],
+            }
+        )
         c = self._client("c1", project="no-default")
         self.hub.handler.dispatch(c, make_frame("pool", "enter", payload={}))
         msg = json.loads(c._send_queue.get_nowait())
@@ -127,9 +145,13 @@ class TestPolicyMatchmaking:
     def test_policy_auto_match_mints_session(self):
         c1 = self._client("c1")
         c2 = self._client("c2")
-        self.hub.handler.dispatch(c1, make_frame("pool", "enter", payload={"policy": "duos"}))
+        self.hub.handler.dispatch(
+            c1, make_frame("pool", "enter", payload={"policy": "duos"})
+        )
         c1._send_queue.get_nowait()  # entered
-        self.hub.handler.dispatch(c2, make_frame("pool", "enter", payload={"policy": "duos"}))
+        self.hub.handler.dispatch(
+            c2, make_frame("pool", "enter", payload={"policy": "duos"})
+        )
         c2._send_queue.get_nowait()  # entered
 
         matched = json.loads(c1._send_queue.get_nowait())
@@ -159,14 +181,21 @@ class TestProjectIsolation:
 
         for c in (a, b):
             self.hub.handler.dispatch(
-                c, make_frame("pool", "enter", payload={"pool": "lobby", "create": True, "groupSize": 2})
+                c,
+                make_frame(
+                    "pool",
+                    "enter",
+                    payload={"pool": "lobby", "create": True, "groupSize": 2},
+                ),
             )
             c._send_queue.get_nowait()  # entered
 
         # Distinct pools under distinct Projects — no cross-Project auto-match.
         assert a._send_queue.empty()
         assert b._send_queue.empty()
-        assert self.hub.get_pool("lobby", "proj-a") is not self.hub.get_pool("lobby", "proj-b")
+        assert self.hub.get_pool("lobby", "proj-a") is not self.hub.get_pool(
+            "lobby", "proj-b"
+        )
 
     def test_same_session_name_different_projects_are_distinct(self):
         a = self._client("a", "proj-a")
@@ -174,7 +203,10 @@ class TestProjectIsolation:
 
         for c in (a, b):
             self.hub.handler.dispatch(
-                c, make_frame("session", "join", payload={"create": True}, session="lobby")
+                c,
+                make_frame(
+                    "session", "join", payload={"create": True}, session="lobby"
+                ),
             )
 
         sess_a = self.hub.get_session("lobby", "proj-a")
@@ -186,11 +218,15 @@ class TestProjectIsolation:
 class TestLockdown:
     def setup_method(self):
         self.hub = StarfishServer(StarfishConfig(port=0))
-        self.hub.store.create({
-            "id": "locked",
-            "lockdown": True,
-            "policies": [{"name": "duos", "mode": "auto", "groupSize": 2, "default": True}],
-        })
+        self.hub.store.create(
+            {
+                "id": "locked",
+                "lockdown": True,
+                "policies": [
+                    {"name": "duos", "mode": "auto", "groupSize": 2, "default": True}
+                ],
+            }
+        )
 
     def _client(self, client_id, project="locked"):
         ws = MockWebSocket()
@@ -220,7 +256,9 @@ class TestLockdown:
 
     def test_policy_form_still_allowed(self):
         c = self._client("c1")
-        self.hub.handler.dispatch(c, make_frame("pool", "enter", payload={"policy": "duos"}))
+        self.hub.handler.dispatch(
+            c, make_frame("pool", "enter", payload={"policy": "duos"})
+        )
         msg = json.loads(c._send_queue.get_nowait())
         assert msg["payload"]["status"] == "ok"
         assert msg["payload"]["pool"] == "duos"

@@ -23,11 +23,15 @@ class TestErrors:
 
     def test_create_error_frame_with_resource_and_method(self):
         gen = IDGenerator()
-        frame = create_error_frame(gen, "msg_1", ERR_PROTOCOL_INVALID_FRAME, "topic", "publish")
+        frame = create_error_frame(
+            gen, "msg_1", ERR_PROTOCOL_INVALID_FRAME, "topic", "publish"
+        )
         assert frame["header"]["resource"] == "topic"
         assert frame["header"]["method"] == "publish"
 
     def test_create_error_frame_with_details(self):
         gen = IDGenerator()
-        frame = create_error_frame(gen, "msg_1", ERR_STATE_CONFLICT, details={"key": "x"})
+        frame = create_error_frame(
+            gen, "msg_1", ERR_STATE_CONFLICT, details={"key": "x"}
+        )
         assert frame["payload"]["details"] == {"key": "x"}

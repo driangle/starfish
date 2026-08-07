@@ -1,4 +1,5 @@
 """Integration tests using real WebSocket connections."""
+
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +14,9 @@ from starfish_server import StarfishConfig, StarfishServer
 @pytest.fixture
 async def server():
     """Start a real server on a random port."""
-    config = StarfishConfig(port=0, heartbeat_interval_ms=60_000, heartbeat_timeout_ms=60_000)
+    config = StarfishConfig(
+        port=0, heartbeat_interval_ms=60_000, heartbeat_timeout_ms=60_000
+    )
     srv = StarfishServer(config)
     await srv.start()
     # Get the actual port assigned
@@ -30,10 +33,23 @@ async def connect(port: int):
 
 async def hello(ws) -> dict:
     """Send client.hello and return the welcome response."""
-    await ws.send(json.dumps({
-        "header": {"id": "h1", "resource": "client", "method": "hello", "kind": "request"},
-        "payload": {"versions": [1], "client": {"name": "test"}, "capabilities": {"rtc": False}},
-    }))
+    await ws.send(
+        json.dumps(
+            {
+                "header": {
+                    "id": "h1",
+                    "resource": "client",
+                    "method": "hello",
+                    "kind": "request",
+                },
+                "payload": {
+                    "versions": [1],
+                    "client": {"name": "test"},
+                    "capabilities": {"rtc": False},
+                },
+            }
+        )
+    )
     return json.loads(await ws.recv())
 
 
@@ -63,18 +79,38 @@ async def test_session_join_and_messaging(server):
         client2_id = welcome2["payload"]["clientId"]
 
         # Client 1 joins session
-        await ws1.send(json.dumps({
-            "header": {"id": "j1", "resource": "session", "method": "join", "kind": "request", "session": "test-room"},
-            "payload": {"create": True, "name": "player1"},
-        }))
+        await ws1.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "j1",
+                        "resource": "session",
+                        "method": "join",
+                        "kind": "request",
+                        "session": "test-room",
+                    },
+                    "payload": {"create": True, "name": "player1"},
+                }
+            )
+        )
         join_resp = json.loads(await ws1.recv())
         assert join_resp["payload"]["status"] == "ok"
 
         # Client 2 joins session
-        await ws2.send(json.dumps({
-            "header": {"id": "j2", "resource": "session", "method": "join", "kind": "request", "session": "test-room"},
-            "payload": {"create": True, "name": "player2"},
-        }))
+        await ws2.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "j2",
+                        "resource": "session",
+                        "method": "join",
+                        "kind": "request",
+                        "session": "test-room",
+                    },
+                    "payload": {"create": True, "name": "player2"},
+                }
+            )
+        )
         join_resp2 = json.loads(await ws2.recv())
         assert join_resp2["payload"]["status"] == "ok"
         assert len(join_resp2["payload"]["clients"]) == 2
@@ -85,10 +121,21 @@ async def test_session_join_and_messaging(server):
         assert connected_evt["payload"]["client"]["id"] == client2_id
 
         # Client 1 sends direct message to client 2
-        await ws1.send(json.dumps({
-            "header": {"id": "m1", "resource": "message", "method": "send", "kind": "request", "session": "test-room", "to": client2_id},
-            "payload": {"text": "hello!"},
-        }))
+        await ws1.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "m1",
+                        "resource": "message",
+                        "method": "send",
+                        "kind": "request",
+                        "session": "test-room",
+                        "to": client2_id,
+                    },
+                    "payload": {"text": "hello!"},
+                }
+            )
+        )
         msg = json.loads(await ws2.recv())
         assert msg["header"]["method"] == "message"
         assert msg["header"]["from"] == client1_id
@@ -108,10 +155,20 @@ async def test_topic_pubsub(server):
 
         # Both join session
         for ws in (ws1, ws2):
-            await ws.send(json.dumps({
-                "header": {"id": "j1", "resource": "session", "method": "join", "kind": "request", "session": "room"},
-                "payload": {"create": True},
-            }))
+            await ws.send(
+                json.dumps(
+                    {
+                        "header": {
+                            "id": "j1",
+                            "resource": "session",
+                            "method": "join",
+                            "kind": "request",
+                            "session": "room",
+                        },
+                        "payload": {"create": True},
+                    }
+                )
+            )
             await ws.recv()  # join response
 
         # Consume connected event on ws1
@@ -119,9 +176,20 @@ async def test_topic_pubsub(server):
 
         # Both subscribe to topic
         for ws in (ws1, ws2):
-            await ws.send(json.dumps({
-                "header": {"id": "s1", "resource": "topic", "method": "subscribe", "kind": "request", "session": "room", "topic": "chat"},
-            }))
+            await ws.send(
+                json.dumps(
+                    {
+                        "header": {
+                            "id": "s1",
+                            "resource": "topic",
+                            "method": "subscribe",
+                            "kind": "request",
+                            "session": "room",
+                            "topic": "chat",
+                        },
+                    }
+                )
+            )
             await ws.recv()  # subscribe response
             await ws.recv()  # peers event
 
@@ -133,10 +201,21 @@ async def test_topic_pubsub(server):
             pass
 
         # ws1 publishes
-        await ws1.send(json.dumps({
-            "header": {"id": "p1", "resource": "topic", "method": "publish", "kind": "request", "session": "room", "topic": "chat"},
-            "payload": {"text": "hi there"},
-        }))
+        await ws1.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "p1",
+                        "resource": "topic",
+                        "method": "publish",
+                        "kind": "request",
+                        "session": "room",
+                        "topic": "chat",
+                    },
+                    "payload": {"text": "hi there"},
+                }
+            )
+        )
 
         # Both should receive topic message
         msg1 = json.loads(await asyncio.wait_for(ws1.recv(), timeout=1))
@@ -157,17 +236,42 @@ async def test_state_store(server):
     ws = await connect(server.config.port)
     try:
         await hello(ws)
-        await ws.send(json.dumps({
-            "header": {"id": "j1", "resource": "session", "method": "join", "kind": "request", "session": "room"},
-            "payload": {"create": True},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "j1",
+                        "resource": "session",
+                        "method": "join",
+                        "kind": "request",
+                        "session": "room",
+                    },
+                    "payload": {"create": True},
+                }
+            )
+        )
         await ws.recv()
 
         # Set state
-        await ws.send(json.dumps({
-            "header": {"id": "d1", "resource": "state", "method": "set", "kind": "request", "session": "room"},
-            "payload": {"key": "score", "scope": "session", "op": "replace", "value": 100},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "d1",
+                        "resource": "state",
+                        "method": "set",
+                        "kind": "request",
+                        "session": "room",
+                    },
+                    "payload": {
+                        "key": "score",
+                        "scope": "session",
+                        "op": "replace",
+                        "value": 100,
+                    },
+                }
+            )
+        )
         resp = json.loads(await ws.recv())
         assert resp["payload"]["status"] == "ok"
         assert resp["payload"]["version"] == 1
@@ -178,10 +282,20 @@ async def test_state_store(server):
         assert changed["header"]["method"] == "changed"
 
         # Get state
-        await ws.send(json.dumps({
-            "header": {"id": "d2", "resource": "state", "method": "get", "kind": "request", "session": "room"},
-            "payload": {"key": "score", "scope": "session"},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "d2",
+                        "resource": "state",
+                        "method": "get",
+                        "kind": "request",
+                        "session": "room",
+                    },
+                    "payload": {"key": "score", "scope": "session"},
+                }
+            )
+        )
         resp = json.loads(await ws.recv())
         assert resp["payload"]["value"] == 100
         assert resp["payload"]["version"] == 1
@@ -198,10 +312,20 @@ async def test_resume(server):
         token = welcome["payload"]["resumeToken"]
 
         # Join a session
-        await ws.send(json.dumps({
-            "header": {"id": "j1", "resource": "session", "method": "join", "kind": "request", "session": "room"},
-            "payload": {"create": True},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "j1",
+                        "resource": "session",
+                        "method": "join",
+                        "kind": "request",
+                        "session": "room",
+                    },
+                    "payload": {"create": True},
+                }
+            )
+        )
         await ws.recv()
     finally:
         await ws.close()
@@ -211,10 +335,19 @@ async def test_resume(server):
 
     ws2 = await connect(server.config.port)
     try:
-        await ws2.send(json.dumps({
-            "header": {"id": "h2", "resource": "client", "method": "hello", "kind": "request"},
-            "payload": {"versions": [1], "resumeToken": token},
-        }))
+        await ws2.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "h2",
+                        "resource": "client",
+                        "method": "hello",
+                        "kind": "request",
+                    },
+                    "payload": {"versions": [1], "resumeToken": token},
+                }
+            )
+        )
         welcome2 = json.loads(await ws2.recv())
         assert welcome2["payload"]["resumed"] is True
         assert welcome2["payload"]["clientId"] == client_id
@@ -241,9 +374,18 @@ async def test_heartbeat_ping_pong(server):
     try:
         await hello(ws)
 
-        await ws.send(json.dumps({
-            "header": {"id": "ping1", "resource": "heartbeat", "method": "ping", "kind": "request"},
-        }))
+        await ws.send(
+            json.dumps(
+                {
+                    "header": {
+                        "id": "ping1",
+                        "resource": "heartbeat",
+                        "method": "ping",
+                        "kind": "request",
+                    },
+                }
+            )
+        )
         resp = json.loads(await ws.recv())
         assert resp["header"]["method"] == "pong"
         assert resp["payload"]["status"] == "ok"

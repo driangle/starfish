@@ -11,46 +11,72 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def resolve_pool(hub: StarfishServer, client: Client, frame: StarfishFrame) -> Pool | None:
+def resolve_pool(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> Pool | None:
     payload = frame.get("payload") or {}
     pool_name = payload.get("pool")
     pool = hub.get_pool(pool_name, client.project) if pool_name else None
     if pool is None:
         header = frame.get("header", {})
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_POOL_NOT_FOUND, "pool", header.get("method"))
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_POOL_NOT_FOUND,
+                "pool",
+                header.get("method"),
+            )
         )
     return pool
 
 
-def require_pool_member(pool: Pool, hub: StarfishServer, client: Client, frame: StarfishFrame) -> bool:
+def require_pool_member(
+    pool: Pool, hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> bool:
     if not pool.has_member(client.id):
         header = frame.get("header", {})
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_POOL_NOT_MEMBER, "pool", header.get("method"))
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_POOL_NOT_MEMBER,
+                "pool",
+                header.get("method"),
+            )
         )
         return False
     return True
 
 
-def send_matched_to_group(hub: StarfishServer, result: MatchResult, pool_name: str) -> None:
+def send_matched_to_group(
+    hub: StarfishServer, result: MatchResult, pool_name: str
+) -> None:
     for peer in result.peers:
         c = hub.get_client(peer["id"])
         if c:
             # Each member sees the other members of the group, not itself.
             other_peers = [p for p in result.peers if p["id"] != peer["id"]]
-            c.send_frame({
-                "header": {
-                    "id": hub.id_gen.message_id(),
-                    "resource": "pool",
-                    "method": "matched",
-                    "kind": "event",
-                },
-                "payload": {"pool": pool_name, "session": result.session, "peers": other_peers},
-            })
+            c.send_frame(
+                {
+                    "header": {
+                        "id": hub.id_gen.message_id(),
+                        "resource": "pool",
+                        "method": "matched",
+                        "kind": "event",
+                    },
+                    "payload": {
+                        "pool": pool_name,
+                        "session": result.session,
+                        "peers": other_peers,
+                    },
+                }
+            )
 
 
-def broadcast_matched_members_left(hub: StarfishServer, pool: Pool, matched_ids: list[str]) -> None:
+def broadcast_matched_members_left(
+    hub: StarfishServer, pool: Pool, matched_ids: list[str]
+) -> None:
     if not pool.is_claim_based():
         return
     for matched_id in matched_ids:

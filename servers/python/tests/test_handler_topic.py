@@ -51,7 +51,9 @@ class TestHandlerTopic:
 
     def test_unsubscribe_not_subscribed(self):
         # Unsubscribe from a topic the client never subscribed to
-        frame = make_frame("topic", "unsubscribe", session="room1", topic="never-subscribed")
+        frame = make_frame(
+            "topic", "unsubscribe", session="room1", topic="never-subscribed"
+        )
         self.hub.handler.dispatch(self.client, frame)
 
         msg = json.loads(self.client._send_queue.get_nowait())
@@ -87,7 +89,9 @@ class TestHandlerTopic:
             client2._send_queue.get_nowait()
 
         # client_1 publishes
-        frame = make_frame("topic", "publish", session="room1", topic="chat", payload={"text": "hello"})
+        frame = make_frame(
+            "topic", "publish", session="room1", topic="chat", payload={"text": "hello"}
+        )
         self.hub.handler.dispatch(self.client, frame)
 
         # Both should receive the message

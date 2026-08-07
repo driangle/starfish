@@ -81,7 +81,9 @@ class TestStateStore:
     def test_expected_version_success(self):
         store = StateStore()
         store.apply("replace", "key1", "session", "c1", "v1")
-        entry = store.apply("replace", "key1", "session", "c1", "v2", expected_version=1)
+        entry = store.apply(
+            "replace", "key1", "session", "c1", "v2", expected_version=1
+        )
         assert entry.value == "v2"
 
     def test_expected_version_conflict(self):

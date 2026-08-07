@@ -139,7 +139,9 @@ class Pool:
             s.discard(client_id)
 
     def _remove_proposals_from(self, client_id: str) -> None:
-        to_remove = [to for to, from_id in self._proposals.items() if from_id == client_id]
+        to_remove = [
+            to for to, from_id in self._proposals.items() if from_id == client_id
+        ]
         for to in to_remove:
             del self._proposals[to]
 
@@ -155,9 +157,9 @@ class Pool:
         return True
 
     def _filters_match(self, a: PoolMember, b: PoolMember) -> bool:
-        return self._evaluate_filter(a.filter, a.attributes, b.attributes) and self._evaluate_filter(
-            b.filter, b.attributes, a.attributes
-        )
+        return self._evaluate_filter(
+            a.filter, a.attributes, b.attributes
+        ) and self._evaluate_filter(b.filter, b.attributes, a.attributes)
 
     def _evaluate_filter(
         self,

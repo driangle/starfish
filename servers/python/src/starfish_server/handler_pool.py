@@ -20,7 +20,9 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def handle_pool_enter(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_pool_enter(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     payload = frame.get("payload") or {}
 
     # Two forms (§7.3): policy-based (a declared policy owns the config) and
@@ -45,16 +47,25 @@ def _enter_by_policy(
     policy_name = payload.get("policy")
     policy: MatchmakingPolicy | None = None
     if config is not None:
-        policy = find_policy(config, policy_name) if policy_name else default_policy(config)
+        policy = (
+            find_policy(config, policy_name) if policy_name else default_policy(config)
+        )
 
     if policy is None:
         code = ERR_POOL_POLICY_NOT_FOUND if policy_name else ERR_POOL_POLICY_REQUIRED
-        client.send_frame(create_error_frame(hub.id_gen, header.get("id", ""), code, "pool", "enter"))
+        client.send_frame(
+            create_error_frame(hub.id_gen, header.get("id", ""), code, "pool", "enter")
+        )
         return
 
-    pool = hub.get_or_create_pool(policy.name, policy.mode, policy.group_size, client.project)
+    pool = hub.get_or_create_pool(
+        policy.name, policy.mode, policy.group_size, client.project
+    )
     _admit_member(
-        hub, client, frame, pool,
+        hub,
+        client,
+        frame,
+        pool,
         role=payload.get("role"),
         attributes=payload.get("attributes"),
         filter_val=policy.filter,
@@ -71,14 +82,18 @@ def _enter_ad_hoc(
 
     if client.project_config is not None and client.project_config.lockdown:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROJECT_LOCKDOWN, "pool", "enter")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_PROJECT_LOCKDOWN, "pool", "enter"
+            )
         )
         return
 
     pool_name = payload.get("pool")
     if not pool_name:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_POOL_NOT_FOUND, "pool", "enter")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_POOL_NOT_FOUND, "pool", "enter"
+            )
         )
         return
 
@@ -86,15 +101,27 @@ def _enter_ad_hoc(
     if pool is None:
         if not payload.get("create", False):
             client.send_frame(
-                create_error_frame(hub.id_gen, header.get("id", ""), ERR_POOL_NOT_FOUND, "pool", "enter")
+                create_error_frame(
+                    hub.id_gen,
+                    header.get("id", ""),
+                    ERR_POOL_NOT_FOUND,
+                    "pool",
+                    "enter",
+                )
             )
             return
         pool = hub.get_or_create_pool(
-            pool_name, payload.get("mode", "auto"), payload.get("groupSize", 2), client.project
+            pool_name,
+            payload.get("mode", "auto"),
+            payload.get("groupSize", 2),
+            client.project,
         )
 
     _admit_member(
-        hub, client, frame, pool,
+        hub,
+        client,
+        frame,
+        pool,
         role=payload.get("role"),
         attributes=payload.get("attributes"),
         filter_val=payload.get("filter"),
@@ -126,16 +153,18 @@ def _admit_member(
     if pool.is_claim_based():
         response_payload["members"] = pool.get_member_list(exclude_id=client.id)
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "pool",
-            "method": "enter",
-            "kind": "response",
-            "replyTo": header.get("id", ""),
-        },
-        "payload": response_payload,
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "pool",
+                "method": "enter",
+                "kind": "response",
+                "replyTo": header.get("id", ""),
+            },
+            "payload": response_payload,
+        }
+    )
 
     broadcast_pool_member_joined(hub, pool, client.id, attrs)
 
@@ -145,22 +174,33 @@ def _admit_member(
             _send_match(hub, pool, match)
 
 
-def handle_pool_leave(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_pool_leave(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     payload = frame.get("payload") or {}
 
     pool_name = payload.get("pool")
     if not pool_name:
         from .errors import ERR_PROTOCOL_INVALID_FRAME
+
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, "pool", "leave")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                "pool",
+                "leave",
+            )
         )
         return
 
     pool = hub.get_pool(pool_name, client.project)
     if pool is None or not pool.has_member(client.id):
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_POOL_NOT_MEMBER, "pool", "leave")
+            create_error_frame(
+                hub.id_gen, header.get("id", ""), ERR_POOL_NOT_MEMBER, "pool", "leave"
+            )
         )
         return
 
@@ -171,20 +211,23 @@ def handle_pool_leave(hub: StarfishServer, client: Client, frame: StarfishFrame)
     if pool.is_empty:
         hub.remove_pool(pool_name, client.project)
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "pool",
-            "method": "leave",
-            "kind": "response",
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {"status": "ok", "pool": pool_name},
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "pool",
+                "method": "leave",
+                "kind": "response",
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {"status": "ok", "pool": pool_name},
+        }
+    )
 
 
 def _send_match(hub: StarfishServer, pool: Pool, match: Any) -> None:
     from .pool import MatchResult
+
     assert isinstance(match, MatchResult)
 
     for peer in match.peers:
@@ -193,16 +236,18 @@ def _send_match(hub: StarfishServer, pool: Pool, match: Any) -> None:
             client.pools.discard(pool.name)
             # Each member sees the other members of the group, not itself.
             other_peers = [p for p in match.peers if p["id"] != peer["id"]]
-            client.send_frame({
-                "header": {
-                    "id": hub.id_gen.message_id(),
-                    "resource": "pool",
-                    "method": "matched",
-                    "kind": "event",
-                },
-                "payload": {
-                    "pool": pool.name,
-                    "session": match.session,
-                    "peers": other_peers,
-                },
-            })
+            client.send_frame(
+                {
+                    "header": {
+                        "id": hub.id_gen.message_id(),
+                        "resource": "pool",
+                        "method": "matched",
+                        "kind": "event",
+                    },
+                    "payload": {
+                        "pool": pool.name,
+                        "session": match.session,
+                        "peers": other_peers,
+                    },
+                }
+            )

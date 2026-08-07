@@ -44,10 +44,14 @@ class StateStore:
 
         if op == "delete":
             store.pop(key, None)
-            return StateEntry(value=None, version=existing.version + 1, updated_by=client_id)
+            return StateEntry(
+                value=None, version=existing.version + 1, updated_by=client_id
+            )
 
         new_value = _apply_op(op, existing.value, value)
-        entry = StateEntry(value=new_value, version=existing.version + 1, updated_by=client_id)
+        entry = StateEntry(
+            value=new_value, version=existing.version + 1, updated_by=client_id
+        )
         store[key] = entry
         return entry
 

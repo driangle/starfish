@@ -20,7 +20,9 @@ class TestRetainAndSnapshot:
         payload = {"create": True}
         if snapshot is not None:
             payload["snapshot"] = {"state": snapshot}
-        self.hub.handler.dispatch(client, make_frame("session", "join", session="room1", payload=payload))
+        self.hub.handler.dispatch(
+            client, make_frame("session", "join", session="room1", payload=payload)
+        )
         return client
 
     @staticmethod
@@ -35,13 +37,17 @@ class TestRetainAndSnapshot:
         return json.loads(client._send_queue.get_nowait())
 
     def _publish(self, client: Client, topic: str, payload, retain: bool) -> None:
-        frame = make_frame("topic", "publish", session="room1", topic=topic, retain=retain)
+        frame = make_frame(
+            "topic", "publish", session="room1", topic=topic, retain=retain
+        )
         if payload is not None:
             frame["payload"] = payload
         self.hub.handler.dispatch(client, frame)
 
     def _subscribe(self, client: Client, topic: str) -> None:
-        self.hub.handler.dispatch(client, make_frame("topic", "subscribe", session="room1", topic=topic))
+        self.hub.handler.dispatch(
+            client, make_frame("topic", "subscribe", session="room1", topic=topic)
+        )
 
     # --- Retained topics (§8.4) ---
 
@@ -99,12 +105,19 @@ class TestRetainAndSnapshot:
     # --- Join snapshot (§6.5) ---
 
     def _set_presence(self, client: Client, payload: dict) -> None:
-        self.hub.handler.dispatch(client, make_frame("presence", "set", session="room1", payload=payload))
+        self.hub.handler.dispatch(
+            client, make_frame("presence", "set", session="room1", payload=payload)
+        )
 
     def _set(self, client: Client, key: str, scope: str, value) -> None:
         self.hub.handler.dispatch(
             client,
-            make_frame("state", "set", session="room1", payload={"key": key, "scope": scope, "op": "replace", "value": value}),
+            make_frame(
+                "state",
+                "set",
+                session="room1",
+                payload={"key": key, "scope": scope, "op": "replace", "value": value},
+            ),
         )
 
     def test_join_includes_peer_presence(self):

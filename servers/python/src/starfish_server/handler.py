@@ -3,7 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Callable
 
 from .client import Client
-from .errors import ERR_AUTH_REQUIRED, ERR_PROTOCOL_INVALID_FRAME, ERR_SESSION_NOT_FOUND, create_error_frame
+from .errors import (
+    ERR_AUTH_REQUIRED,
+    ERR_PROTOCOL_INVALID_FRAME,
+    ERR_SESSION_NOT_FOUND,
+    create_error_frame,
+)
 from .types import StarfishFrame
 
 if TYPE_CHECKING:
@@ -75,8 +80,12 @@ class Handler:
         self._handlers["heartbeat/ping"] = lambda c, f: self._handle_ping(c, f)
 
         # Auth-required handlers
-        self._handlers["session/join"] = self._require_auth(lambda c, f: handle_session_join(hub, c, f))
-        self._handlers["session/leave"] = self._require_auth(lambda c, f: handle_session_leave(hub, c, f))
+        self._handlers["session/join"] = self._require_auth(
+            lambda c, f: handle_session_join(hub, c, f)
+        )
+        self._handlers["session/leave"] = self._require_auth(
+            lambda c, f: handle_session_leave(hub, c, f)
+        )
 
         # Auth + session required
         self._handlers["topic/subscribe"] = self._require_auth(
@@ -135,19 +144,35 @@ class Handler:
         )
 
         # Auth-required, no session needed
-        self._handlers["pool/enter"] = self._require_auth(lambda c, f: handle_pool_enter(hub, c, f))
-        self._handlers["pool/leave"] = self._require_auth(lambda c, f: handle_pool_leave(hub, c, f))
-        self._handlers["pool/claim"] = self._require_auth(lambda c, f: handle_pool_claim(hub, c, f))
-        self._handlers["pool/accept"] = self._require_auth(lambda c, f: handle_pool_accept(hub, c, f))
-        self._handlers["pool/reject"] = self._require_auth(lambda c, f: handle_pool_reject(hub, c, f))
-        self._handlers["pool/assign"] = self._require_auth(lambda c, f: handle_pool_assign(hub, c, f))
+        self._handlers["pool/enter"] = self._require_auth(
+            lambda c, f: handle_pool_enter(hub, c, f)
+        )
+        self._handlers["pool/leave"] = self._require_auth(
+            lambda c, f: handle_pool_leave(hub, c, f)
+        )
+        self._handlers["pool/claim"] = self._require_auth(
+            lambda c, f: handle_pool_claim(hub, c, f)
+        )
+        self._handlers["pool/accept"] = self._require_auth(
+            lambda c, f: handle_pool_accept(hub, c, f)
+        )
+        self._handlers["pool/reject"] = self._require_auth(
+            lambda c, f: handle_pool_reject(hub, c, f)
+        )
+        self._handlers["pool/assign"] = self._require_auth(
+            lambda c, f: handle_pool_assign(hub, c, f)
+        )
 
         # No auth required
         self._handlers["clock/sync"] = lambda c, f: handle_clock_sync(hub, c, f)
 
         # Auth-required
-        self._handlers["ack/ack"] = self._require_auth(lambda c, f: handle_ack(hub, c, f))
-        self._handlers["ack/nack"] = self._require_auth(lambda c, f: handle_nack(hub, c, f))
+        self._handlers["ack/ack"] = self._require_auth(
+            lambda c, f: handle_ack(hub, c, f)
+        )
+        self._handlers["ack/nack"] = self._require_auth(
+            lambda c, f: handle_nack(hub, c, f)
+        )
 
     def _require_auth(self, fn: HandlerFunc) -> HandlerFunc:
         def wrapper(client: Client, frame: StarfishFrame) -> None:
@@ -204,4 +229,5 @@ class Handler:
 
 def _now_ms() -> int:
     import time
+
     return int(time.time() * 1000)

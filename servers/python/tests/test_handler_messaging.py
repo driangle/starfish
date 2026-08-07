@@ -25,7 +25,9 @@ class TestHandlerMessaging:
 
         # Both join session
         for c in (self.client1, self.client2):
-            frame = make_frame("session", "join", session="room1", payload={"create": True})
+            frame = make_frame(
+                "session", "join", session="room1", payload={"create": True}
+            )
             self.hub.handler.dispatch(c, frame)
             c._send_queue.get_nowait()
 
@@ -36,7 +38,9 @@ class TestHandlerMessaging:
             self.client2._send_queue.get_nowait()
 
     def test_direct_message(self):
-        frame = make_frame("message", "send", session="room1", to="client_2", payload={"text": "hi"})
+        frame = make_frame(
+            "message", "send", session="room1", to="client_2", payload={"text": "hi"}
+        )
         self.hub.handler.dispatch(self.client1, frame)
 
         msg = json.loads(self.client2._send_queue.get_nowait())
@@ -61,14 +65,18 @@ class TestHandlerMessaging:
         assert msg["header"]["execAt"] == 1783440002000
 
     def test_direct_message_nonexistent_target(self):
-        frame = make_frame("message", "send", session="room1", to="nonexistent", payload={"text": "hi"})
+        frame = make_frame(
+            "message", "send", session="room1", to="nonexistent", payload={"text": "hi"}
+        )
         self.hub.handler.dispatch(self.client1, frame)
 
         msg = json.loads(self.client1._send_queue.get_nowait())
         assert msg["payload"]["error"]["code"] == "client.not_found"
 
     def test_broadcast(self):
-        frame = make_frame("session", "broadcast", session="room1", payload={"text": "hello all"})
+        frame = make_frame(
+            "session", "broadcast", session="room1", payload={"text": "hello all"}
+        )
         self.hub.handler.dispatch(self.client1, frame)
 
         # client_2 receives (sender excluded by default)

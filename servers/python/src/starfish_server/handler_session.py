@@ -16,12 +16,22 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_session_join(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     session_name = header.get("session")
 
     if not session_name:
-        client.send_frame(create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, "session", "join"))
+        client.send_frame(
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                "session",
+                "join",
+            )
+        )
         return
 
     payload = frame.get("payload") or {}
@@ -30,14 +40,26 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
     if session is None:
         if not payload.get("create"):
             client.send_frame(
-                create_error_frame(hub.id_gen, header.get("id", ""), ERR_SESSION_NOT_FOUND, "session", "join")
+                create_error_frame(
+                    hub.id_gen,
+                    header.get("id", ""),
+                    ERR_SESSION_NOT_FOUND,
+                    "session",
+                    "join",
+                )
             )
             return
         # Ad-hoc creation is forbidden in a lockdown Project (§3.5.2, §6.2); only
         # sessions minted by a declared policy may be joined.
         if client.project_config is not None and client.project_config.lockdown:
             client.send_frame(
-                create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROJECT_LOCKDOWN, "session", "join")
+                create_error_frame(
+                    hub.id_gen,
+                    header.get("id", ""),
+                    ERR_PROJECT_LOCKDOWN,
+                    "session",
+                    "join",
+                )
             )
             return
         session = hub.get_or_create_session(session_name, client.project)
@@ -60,21 +82,25 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
             info["presence"] = presence
 
     response_payload = {"status": "ok", "clientId": client.id, "clients": clients}
-    snapshot = build_join_snapshot(session, (payload.get("snapshot") or {}).get("state"))
+    snapshot = build_join_snapshot(
+        session, (payload.get("snapshot") or {}).get("state")
+    )
     if snapshot is not None:
         response_payload["snapshot"] = snapshot
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "session",
-            "method": "join",
-            "kind": "response",
-            "session": session_name,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": response_payload,
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "session",
+                "method": "join",
+                "kind": "response",
+                "session": session_name,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": response_payload,
+        }
+    )
 
     session.broadcast(
         {
@@ -91,35 +117,51 @@ def handle_session_join(hub: StarfishServer, client: Client, frame: StarfishFram
     )
 
 
-def handle_session_leave(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_session_leave(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     session_name = header.get("session")
 
     if not session_name:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PROTOCOL_INVALID_FRAME, "session", "leave")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PROTOCOL_INVALID_FRAME,
+                "session",
+                "leave",
+            )
         )
         return
 
     if session_name not in client.sessions:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_SESSION_NOT_FOUND, "session", "leave")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_SESSION_NOT_FOUND,
+                "session",
+                "leave",
+            )
         )
         return
 
     remove_client_from_session(hub, client, session_name, "left")
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "session",
-            "method": "leave",
-            "kind": "response",
-            "session": session_name,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {"status": "ok"},
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "session",
+                "method": "leave",
+                "kind": "response",
+                "session": session_name,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {"status": "ok"},
+        }
+    )
 
 
 def remove_client_from_session(
@@ -135,16 +177,18 @@ def remove_client_from_session(
     client.sessions.discard(session_name)
     empty = session.remove_client(client.id)
 
-    session.broadcast({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "session",
-            "method": "disconnected",
-            "kind": "event",
-            "session": session_name,
-        },
-        "payload": {"clientId": client.id, "reason": reason},
-    })
+    session.broadcast(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "session",
+                "method": "disconnected",
+                "kind": "event",
+                "session": session_name,
+            },
+            "payload": {"clientId": client.id, "reason": reason},
+        }
+    )
 
     if empty:
         hub.remove_session(session_name, client.project)

@@ -12,14 +12,22 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def handle_presence_set(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_presence_set(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     header = frame.get("header", {})
     payload = frame.get("payload")
 
     payload_size = len(json.dumps(payload if payload is not None else None))
     if payload_size > MAX_PRESENCE_SIZE:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_PAYLOAD_TOO_LARGE, "presence", "set")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_PAYLOAD_TOO_LARGE,
+                "presence",
+                "set",
+            )
         )
         return
 

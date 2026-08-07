@@ -79,10 +79,14 @@ class Session:
 
     # Per-key state subscription management (§12.4) delegates to StateSubscriptions.
 
-    def subscribe_state(self, client_id: str, keys: list[str], prefixes: list[str]) -> None:
+    def subscribe_state(
+        self, client_id: str, keys: list[str], prefixes: list[str]
+    ) -> None:
         self._state_subs.add(client_id, keys, prefixes)
 
-    def unsubscribe_state(self, client_id: str, keys: list[str], prefixes: list[str]) -> None:
+    def unsubscribe_state(
+        self, client_id: str, keys: list[str], prefixes: list[str]
+    ) -> None:
         self._state_subs.remove(client_id, keys, prefixes)
 
     def broadcast_state_changed(

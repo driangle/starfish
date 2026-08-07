@@ -11,18 +11,28 @@ if TYPE_CHECKING:
     from .server import StarfishServer
 
 
-def _validate_topic(hub: StarfishServer, client: Client, frame: StarfishFrame) -> str | None:
+def _validate_topic(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> str | None:
     header = frame.get("header", {})
     topic = header.get("topic")
     if not topic or not isinstance(topic, str) or len(topic) > MAX_TOPIC_NAME_LENGTH:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_TOPIC_INVALID, "topic", header.get("method"))
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_TOPIC_INVALID,
+                "topic",
+                header.get("method"),
+            )
         )
         return None
     return topic
 
 
-def handle_topic_subscribe(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_topic_subscribe(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     topic = _validate_topic(hub, client, frame)
     if topic is None:
         return
@@ -38,42 +48,48 @@ def handle_topic_subscribe(hub: StarfishServer, client: Client, frame: StarfishF
         client.topics[session_name] = set()
     client.topics[session_name].add(topic)
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "topic",
-            "method": "subscribe",
-            "kind": "response",
-            "session": session_name,
-            "topic": topic,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {"status": "ok"},
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "topic",
+                "method": "subscribe",
+                "kind": "response",
+                "session": session_name,
+                "topic": topic,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {"status": "ok"},
+        }
+    )
 
     # If the topic has a retained value, deliver it immediately after the
     # subscribe response as a topic/message with header.retained: true, preserving
     # the original publisher's `from` (§8.4).
     retained = session.get_retained(topic)
     if retained is not None:
-        client.send_frame({
-            "header": {
-                "id": hub.id_gen.message_id(),
-                "resource": "topic",
-                "method": "message",
-                "kind": "event",
-                "session": session_name,
-                "topic": topic,
-                "from": retained.from_,
-                "retained": True,
-            },
-            "payload": retained.payload,
-        })
+        client.send_frame(
+            {
+                "header": {
+                    "id": hub.id_gen.message_id(),
+                    "resource": "topic",
+                    "method": "message",
+                    "kind": "event",
+                    "session": session_name,
+                    "topic": topic,
+                    "from": retained.from_,
+                    "retained": True,
+                },
+                "payload": retained.payload,
+            }
+        )
 
     _send_topic_peers(hub, session, topic)
 
 
-def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_topic_unsubscribe(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     topic = _validate_topic(hub, client, frame)
     if topic is None:
         return
@@ -87,7 +103,13 @@ def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
     session_topics = client.topics.get(session_name)
     if not session_topics or topic not in session_topics:
         client.send_frame(
-            create_error_frame(hub.id_gen, header.get("id", ""), ERR_TOPIC_NOT_SUBSCRIBED, "topic", "unsubscribe")
+            create_error_frame(
+                hub.id_gen,
+                header.get("id", ""),
+                ERR_TOPIC_NOT_SUBSCRIBED,
+                "topic",
+                "unsubscribe",
+            )
         )
         return
 
@@ -97,23 +119,27 @@ def handle_topic_unsubscribe(hub: StarfishServer, client: Client, frame: Starfis
     if not session_topics:
         del client.topics[session_name]
 
-    client.send_frame({
-        "header": {
-            "id": hub.id_gen.message_id(),
-            "resource": "topic",
-            "method": "unsubscribe",
-            "kind": "response",
-            "session": session_name,
-            "topic": topic,
-            "replyTo": header.get("id", ""),
-        },
-        "payload": {"status": "ok"},
-    })
+    client.send_frame(
+        {
+            "header": {
+                "id": hub.id_gen.message_id(),
+                "resource": "topic",
+                "method": "unsubscribe",
+                "kind": "response",
+                "session": session_name,
+                "topic": topic,
+                "replyTo": header.get("id", ""),
+            },
+            "payload": {"status": "ok"},
+        }
+    )
 
     _send_topic_peers(hub, session, topic)
 
 
-def handle_topic_register(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_topic_register(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     """Record the client as a publisher for a topic (§17.2) and immediately deliver
     the current subscriber map so it can start sending without subscribing."""
     topic = _validate_topic(hub, client, frame)
@@ -130,7 +156,9 @@ def handle_topic_register(hub: StarfishServer, client: Client, frame: StarfishFr
     _send_topic_peers(hub, session, topic)
 
 
-def handle_topic_unregister(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_topic_unregister(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     """Withdraw the client's publisher interest for a topic. Idempotent: withdrawing
     interest never held is not an error (unlike topic/unsubscribe)."""
     topic = _validate_topic(hub, client, frame)
@@ -145,7 +173,9 @@ def handle_topic_unregister(hub: StarfishServer, client: Client, frame: Starfish
     session.unregister(topic, client.id)
 
 
-def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFrame) -> None:
+def handle_topic_publish(
+    hub: StarfishServer, client: Client, frame: StarfishFrame
+) -> None:
     topic = _validate_topic(hub, client, frame)
     if topic is None:
         return
@@ -166,23 +196,26 @@ def handle_topic_publish(hub: StarfishServer, client: Client, frame: StarfishFra
 
     subscribers = session.get_subscribers(topic)
     for sub in subscribers:
-        sub.send_frame({
-            "header": {
-                "id": hub.id_gen.message_id(),
-                "resource": "topic",
-                "method": "message",
-                "kind": "event",
-                "session": session_name,
-                "topic": topic,
-                "from": client.id,
-                **({"execAt": header["execAt"]} if "execAt" in header else {}),
-            },
-            "payload": frame.get("payload"),
-        })
+        sub.send_frame(
+            {
+                "header": {
+                    "id": hub.id_gen.message_id(),
+                    "resource": "topic",
+                    "method": "message",
+                    "kind": "event",
+                    "session": session_name,
+                    "topic": topic,
+                    "from": client.id,
+                    **({"execAt": header["execAt"]} if "execAt" in header else {}),
+                },
+                "payload": frame.get("payload"),
+            }
+        )
 
 
 def _send_topic_peers(hub: StarfishServer, session: object, topic: str) -> None:
     from .session import Session
+
     assert isinstance(session, Session)
 
     subscriber_ids = session.get_topic_subscriber_ids(topic)
