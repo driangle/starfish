@@ -14,7 +14,11 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-export function handleStateSubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleStateSubscribe(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   const payload = frame.payload as StateSubscribePayload | undefined;
   const keys = stringArray(payload?.keys);
   const prefixes = stringArray(payload?.prefixes);
@@ -22,7 +26,13 @@ export function handleStateSubscribe(hub: StarfishServer, client: Client, frame:
   // At least one key or prefix must be present (§12.4).
   if (keys.length === 0 && prefixes.length === 0) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_STATE_INVALID_SUBSCRIPTION, "state", "subscribe"),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_STATE_INVALID_SUBSCRIPTION,
+        "state",
+        "subscribe",
+      ),
     );
     return;
   }
@@ -33,7 +43,11 @@ export function handleStateSubscribe(hub: StarfishServer, client: Client, frame:
   client.sendFrame(subscriptionResponse(hub, frame, "subscribe"));
 }
 
-export function handleStateUnsubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleStateUnsubscribe(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   const payload = frame.payload as StateSubscribePayload | undefined;
 
   // Omitting both keys and prefixes clears all subscriptions. Idempotent (§12.4).

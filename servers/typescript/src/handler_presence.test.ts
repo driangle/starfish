@@ -4,7 +4,11 @@ import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { createTestHub, createTestClient, authenticate } from "./test-helpers.js";
 
-function joinSession(hub: StarfishServer, client: Client & { sent: StarfishFrame[] }, session: string): void {
+function joinSession(
+  hub: StarfishServer,
+  client: Client & { sent: StarfishFrame[] },
+  session: string,
+): void {
   hub.handler.dispatch(client, {
     header: {
       id: "join",

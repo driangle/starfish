@@ -4,11 +4,7 @@ import type { StarfishServer } from "./starfish_server.js";
 import { parseTo } from "./types.js";
 import { createErrorFrame, ERR_PROTOCOL_INVALID_FRAME } from "./errors.js";
 
-export function handleClockSync(
-  hub: StarfishServer,
-  client: Client,
-  frame: StarfishFrame,
-): void {
+export function handleClockSync(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const now = Date.now();
   client.sendFrame({
     header: {
@@ -22,26 +18,24 @@ export function handleClockSync(
   });
 }
 
-export function handleAck(
-  hub: StarfishServer,
-  client: Client,
-  frame: StarfishFrame,
-): void {
+export function handleAck(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   routeReply(hub, client, frame);
 }
 
-export function handleNack(
-  hub: StarfishServer,
-  client: Client,
-  frame: StarfishFrame,
-): void {
+export function handleNack(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   routeReply(hub, client, frame);
 }
 
 function routeReply(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   if (!frame.header.replyTo) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, frame.header.resource, frame.header.method),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_PROTOCOL_INVALID_FRAME,
+        frame.header.resource,
+        frame.header.method,
+      ),
     );
     return;
   }

@@ -22,7 +22,12 @@ function enter(hub: StarfishServer, client: TC, payload: Record<string, unknown>
   return client.sent[client.sent.length - 1];
 }
 
-function join(hub: StarfishServer, client: TC, session: string, payload: Record<string, unknown>): StarfishFrame {
+function join(
+  hub: StarfishServer,
+  client: TC,
+  session: string,
+  payload: Record<string, unknown>,
+): StarfishFrame {
   hub.handler.dispatch(client, {
     header: { id: "j", resource: "session", method: "join", kind: "request", session },
     payload,
@@ -97,7 +102,10 @@ describe("policy-based pool entry", () => {
   });
 
   it("rejects entry with no named/default policy via pool.policy_required", () => {
-    hub.store.create({ id: "no-default", policies: [{ name: "solo", mode: "auto", groupSize: 1 }] });
+    hub.store.create({
+      id: "no-default",
+      policies: [{ name: "solo", mode: "auto", groupSize: 1 }],
+    });
     const c = createTestClient(hub);
     hello(hub, c, { project: "no-default" });
     const res = enter(hub, c, {});
@@ -174,7 +182,11 @@ describe("credential → project binding", () => {
     const c = createTestClient(hub) as TC;
     hub.handler.dispatch(c, {
       header: { id: "hello", resource: "client", method: "hello", kind: "request" },
-      payload: { versions: [1], project: "studio-42", auth: { type: "shared-secret", secret: "s3cr3t" } },
+      payload: {
+        versions: [1],
+        project: "studio-42",
+        auth: { type: "shared-secret", secret: "s3cr3t" },
+      },
     });
     expect(c.project).toBe("studio-42");
   });
@@ -183,7 +195,11 @@ describe("credential → project binding", () => {
     const c = createTestClient(hub) as TC;
     hub.handler.dispatch(c, {
       header: { id: "hello", resource: "client", method: "hello", kind: "request" },
-      payload: { versions: [1], project: "other", auth: { type: "shared-secret", secret: "s3cr3t" } },
+      payload: {
+        versions: [1],
+        project: "other",
+        auth: { type: "shared-secret", secret: "s3cr3t" },
+      },
     });
     expect(errorCode(c.sent[0])).toBe("project.forbidden");
     expect(c.authenticated).toBe(false);

@@ -127,7 +127,13 @@ describe("propose mode", () => {
     c2 = createTestClient(hub);
     authenticate(hub, c1);
     authenticate(hub, c2);
-    enterPool(hub, c1, { pool: "lobby", create: true, mode: "propose", groupSize: 2, attributes: { name: "alice" } });
+    enterPool(hub, c1, {
+      pool: "lobby",
+      create: true,
+      mode: "propose",
+      groupSize: 2,
+      attributes: { name: "alice" },
+    });
     enterPool(hub, c2, { pool: "lobby", attributes: { name: "bob" } });
     c1.sent.length = 0;
     c2.sent.length = 0;
@@ -198,7 +204,13 @@ describe("delegated mode", () => {
     authenticate(hub, matchmaker);
     authenticate(hub, c1);
     authenticate(hub, c2);
-    enterPool(hub, matchmaker, { pool: "ranked", create: true, mode: "delegated", groupSize: 2, role: "matchmaker" });
+    enterPool(hub, matchmaker, {
+      pool: "ranked",
+      create: true,
+      mode: "delegated",
+      groupSize: 2,
+      role: "matchmaker",
+    });
     matchmaker.sent.length = 0;
   });
 
@@ -207,7 +219,10 @@ describe("delegated mode", () => {
 
     const joined = findFrames(matchmaker, "pool", "member-joined");
     expect(joined).toHaveLength(1);
-    const member = (joined[0].payload as Record<string, unknown>).member as { id: string; attributes: Record<string, unknown> };
+    const member = (joined[0].payload as Record<string, unknown>).member as {
+      id: string;
+      attributes: Record<string, unknown>;
+    };
     expect(member.id).toBe(c1.id);
     expect(member.attributes).toEqual({ elo: 1200 });
   });
@@ -237,7 +252,10 @@ describe("delegated mode", () => {
     const assigned = findFrames(matchmaker, "pool", "assign");
     expect(assigned).toHaveLength(1);
     expect(assigned[0].header.replyTo).toBe("assign1");
-    const matched = (assigned[0].payload as Record<string, unknown>).matched as { group: string[]; session: string }[];
+    const matched = (assigned[0].payload as Record<string, unknown>).matched as {
+      group: string[];
+      session: string;
+    }[];
     expect(matched).toHaveLength(1);
     expect(matched[0].group).toEqual([c1.id, c2.id]);
     expect(matched[0].session).toBeDefined();
@@ -326,7 +344,13 @@ describe("error paths", () => {
   });
 
   it("pool.assign with wrong group size returns pool.invalid_group", () => {
-    enterPool(hub, c1, { pool: "ranked", create: true, mode: "delegated", groupSize: 2, role: "matchmaker" });
+    enterPool(hub, c1, {
+      pool: "ranked",
+      create: true,
+      mode: "delegated",
+      groupSize: 2,
+      role: "matchmaker",
+    });
     const c2 = createTestClient(hub);
     authenticate(hub, c2);
     enterPool(hub, c2, { pool: "ranked" });
@@ -340,7 +364,13 @@ describe("error paths", () => {
   });
 
   it("pool.assign with nonexistent member returns pool.target_not_found", () => {
-    enterPool(hub, c1, { pool: "ranked", create: true, mode: "delegated", groupSize: 2, role: "matchmaker" });
+    enterPool(hub, c1, {
+      pool: "ranked",
+      create: true,
+      mode: "delegated",
+      groupSize: 2,
+      role: "matchmaker",
+    });
     const c2 = createTestClient(hub);
     authenticate(hub, c2);
     enterPool(hub, c2, { pool: "ranked" });

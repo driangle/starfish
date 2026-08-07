@@ -1,4 +1,5 @@
 import type { IDGenerator } from "./id.js";
+import { filtersMatch } from "./pool_filter.js";
 
 export type PoolMode = "auto" | "claim" | "mutual" | "propose" | "delegated";
 
@@ -31,7 +32,12 @@ export class Pool {
     this.groupSize = groupSize;
   }
 
-  addMember(clientId: string, role: string, attributes: Record<string, unknown>, filter: Record<string, unknown> | undefined): void {
+  addMember(
+    clientId: string,
+    role: string,
+    attributes: Record<string, unknown>,
+    filter: Record<string, unknown> | undefined,
+  ): void {
     this.members.set(clientId, { clientId, role, attributes, filter });
     if (this.mode === "auto") {
       this.fifoQueue.push(clientId);
@@ -169,28 +175,9 @@ export class Pool {
     const candidate = this.members.get(candidateId)!;
     for (const existingId of group) {
       const existing = this.members.get(existingId)!;
-      if (!this.filtersMatch(existing, candidate)) {
+      if (!filtersMatch(existing, candidate)) {
         return false;
       }
-    }
-    return true;
-  }
-
-  private filtersMatch(a: PoolMember, b: PoolMember): boolean {
-    return this.evaluateFilter(a.filter, a.attributes, b.attributes) &&
-      this.evaluateFilter(b.filter, b.attributes, a.attributes);
-  }
-
-  private evaluateFilter(
-    filter: Record<string, unknown> | undefined,
-    selfAttrs: Record<string, unknown>,
-    targetAttrs: Record<string, unknown>,
-  ): boolean {
-    if (!filter) return true;
-    for (const [key, value] of Object.entries(filter)) {
-      const resolved = value === "@self" ? selfAttrs[key] : value;
-      if (!(key in targetAttrs)) return false;
-      if (targetAttrs[key] !== resolved) return false;
     }
     return true;
   }

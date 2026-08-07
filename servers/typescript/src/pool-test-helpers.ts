@@ -26,6 +26,10 @@ export function enterPool(
   });
 }
 
-export function findFrames(client: { sent: StarfishFrame[] }, resource: string, method: string): StarfishFrame[] {
+export function findFrames(
+  client: { sent: StarfishFrame[] },
+  resource: string,
+  method: string,
+): StarfishFrame[] {
   return client.sent.filter((f) => f.header.resource === resource && f.header.method === method);
 }

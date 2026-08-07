@@ -46,10 +46,16 @@ export function handleResume(
 
 function restoreClient(client: Client, entry: ResumeEntry): void {
   Object.assign(client, {
-    id: entry.clientId, name: entry.name, role: entry.role, meta: entry.meta,
-    project: entry.project, rtcCapable: entry.rtcCapable,
-    sessions: entry.sessions, topics: entry.topics,
-    authenticated: true, lastActivity: Date.now(),
+    id: entry.clientId,
+    name: entry.name,
+    role: entry.role,
+    meta: entry.meta,
+    project: entry.project,
+    rtcCapable: entry.rtcCapable,
+    sessions: entry.sessions,
+    topics: entry.topics,
+    authenticated: true,
+    lastActivity: Date.now(),
   });
 }
 

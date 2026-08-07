@@ -21,9 +21,6 @@ export function sessionKey(
   return `${project}${SEP}${name}${SEP}${instance}`;
 }
 
-export function poolKey(
-  name: string,
-  project: string = DEFAULT_PROJECT,
-): string {
+export function poolKey(name: string, project: string = DEFAULT_PROJECT): string {
   return `${project}${SEP}${name}`;
 }

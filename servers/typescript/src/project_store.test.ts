@@ -40,7 +40,7 @@ describe("InMemoryProjectStore", () => {
     expect(result.project.policies).toHaveLength(1);
   });
 
-  it("rejects the reserved \"default\" id", () => {
+  it('rejects the reserved "default" id', () => {
     const result = store.create({ id: "default" });
     expect(result).toEqual({ ok: false, reason: "reserved" });
     expect(store.get("default")).toBeUndefined();
@@ -57,7 +57,12 @@ describe("InMemoryProjectStore", () => {
     store.create({ id: "b" });
     expect(store.get("a")?.id).toBe("a");
     expect(store.get("missing")).toBeUndefined();
-    expect(store.list().map((p) => p.id).sort()).toEqual(["a", "b"]);
+    expect(
+      store
+        .list()
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual(["a", "b"]);
   });
 
   it("updates mutable fields but not the id", () => {

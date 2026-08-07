@@ -31,14 +31,26 @@ function unsubscribeState(
   payload: { keys?: string[]; prefixes?: string[] } = {},
 ): void {
   hub.handler.dispatch(client, {
-    header: { id: "unsub", resource: "state", method: "unsubscribe", kind: "request", session: "room" },
+    header: {
+      id: "unsub",
+      resource: "state",
+      method: "unsubscribe",
+      kind: "request",
+      session: "room",
+    },
     payload: { scope: "session", ...payload },
   });
 }
 
 function setState(hub: StarfishServer, client: TestClient, key: string, scope = "session"): void {
   hub.handler.dispatch(client, {
-    header: { id: `set-${key}`, resource: "state", method: "set", kind: "request", session: "room" },
+    header: {
+      id: `set-${key}`,
+      resource: "state",
+      method: "set",
+      kind: "request",
+      session: "room",
+    },
     payload: { key, scope, op: "replace", value: 1 },
   });
 }
@@ -150,7 +162,13 @@ describe("state subscribe/unsubscribe filtering (§12.4)", () => {
   it("clears subscriptions when the client leaves the session", () => {
     subscribeState(hub, c2, { keys: ["score"] });
     hub.handler.dispatch(c2, {
-      header: { id: "leave", resource: "session", method: "leave", kind: "request", session: "room" },
+      header: {
+        id: "leave",
+        resource: "session",
+        method: "leave",
+        kind: "request",
+        session: "room",
+      },
     });
     // Rejoin: a fresh membership has no subscription, so it gets the firehose.
     joinSession(hub, c2, "room");

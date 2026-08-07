@@ -17,7 +17,9 @@ describe("validateFrame", () => {
   });
 
   it("rejects missing header", () => {
-    const result = validateFrame(JSON.stringify({ id: "m1", resource: "heartbeat", method: "ping", kind: "request" }));
+    const result = validateFrame(
+      JSON.stringify({ id: "m1", resource: "heartbeat", method: "ping", kind: "request" }),
+    );
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errorCode).toBe("protocol.invalid_frame");
@@ -25,9 +27,7 @@ describe("validateFrame", () => {
   });
 
   it("rejects header that is not an object", () => {
-    const result = validateFrame(
-      JSON.stringify({ header: "not-an-object" }),
-    );
+    const result = validateFrame(JSON.stringify({ header: "not-an-object" }));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errorCode).toBe("protocol.invalid_frame");
@@ -46,7 +46,9 @@ describe("validateFrame", () => {
 
   it("rejects empty id in header", () => {
     const result = validateFrame(
-      JSON.stringify({ header: { id: "", resource: "heartbeat", method: "ping", kind: "request" } }),
+      JSON.stringify({
+        header: { id: "", resource: "heartbeat", method: "ping", kind: "request" },
+      }),
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {

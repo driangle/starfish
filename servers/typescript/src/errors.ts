@@ -36,7 +36,8 @@ const errorMessages: Record<string, string> = {
   [ERR_PROJECT_NOT_FOUND]: "Referenced Project not found.",
   [ERR_PROJECT_LOCKDOWN]: "Ad-hoc creation is not permitted in a locked-down Project.",
   [ERR_SESSION_NOT_FOUND]: "Session does not exist.",
-  [ERR_SESSION_AMBIGUOUS_INSTANCE]: "Session name already joined with another instance on this connection.",
+  [ERR_SESSION_AMBIGUOUS_INSTANCE]:
+    "Session name already joined with another instance on this connection.",
   [ERR_CLIENT_NOT_FOUND]: "Target client not found.",
   [ERR_TOPIC_INVALID]: "Invalid topic name.",
   [ERR_TOPIC_NOT_SUBSCRIBED]: "Client not subscribed to topic.",

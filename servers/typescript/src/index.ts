@@ -1,9 +1,4 @@
-export type {
-  StarfishFrame,
-  StarfishError,
-  StarfishHeader,
-  DeliveryOptions,
-} from "./types.js";
+export type { StarfishFrame, StarfishError, StarfishHeader, DeliveryOptions } from "./types.js";
 
 export { parseTo, includeSelf, requireAck } from "./types.js";
 
@@ -31,26 +26,12 @@ export {
   createErrorFrame,
 } from "./errors.js";
 
-export {
-  DEFAULT_PROJECT,
-  DEFAULT_INSTANCE,
-  sessionKey,
-  poolKey,
-} from "./keys.js";
+export { DEFAULT_PROJECT, DEFAULT_INSTANCE, sessionKey, poolKey } from "./keys.js";
 
 export { AllowAllAuthenticator, TokenAuthenticator } from "./auth.js";
-export type {
-  Authenticator,
-  AuthRequest,
-  AuthResult,
-  HelloAuth,
-} from "./auth.js";
+export type { Authenticator, AuthRequest, AuthResult, HelloAuth } from "./auth.js";
 
-export {
-  InMemoryProjectStore,
-  defaultPolicy,
-  findPolicy,
-} from "./project_store.js";
+export { InMemoryProjectStore, defaultPolicy, findPolicy } from "./project_store.js";
 export type {
   ProjectStore,
   ProjectConfig,
@@ -89,16 +70,11 @@ export {
   removeClientFromSession,
 } from "./handler_session.js";
 
-export {
-  handleTopicSubscribe,
-  handleTopicUnsubscribe,
-  handleTopicPublish,
-} from "./handler_topic.js";
+export { handleTopicSubscribe, handleTopicUnsubscribe } from "./handler_topic.js";
 
-export {
-  handleClientSend,
-  handleSessionBroadcast,
-} from "./handler_messaging.js";
+export { handleTopicPublish } from "./handler_topic_publish.js";
+
+export { handleClientSend, handleSessionBroadcast } from "./handler_messaging.js";
 
 export { handlePresenceSet } from "./handler_presence.js";
 

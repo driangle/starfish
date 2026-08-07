@@ -46,7 +46,9 @@ describe("Session", () => {
     session.addClient(c1);
     session.addClient(c2);
 
-    const frame: StarfishFrame = { header: { id: "m1", resource: "test", method: "test", kind: "event" } };
+    const frame: StarfishFrame = {
+      header: { id: "m1", resource: "test", method: "test", kind: "event" },
+    };
     session.broadcast(frame, "c1");
 
     expect(c1.sent).toHaveLength(0);
@@ -96,7 +98,11 @@ describe("session.join", () => {
     expect(client.sent[0].header.session).toBe("room1");
     expect(client.sent[0].header.replyTo).toBe("j1");
 
-    const payload = client.sent[0].payload as { status: string; clientId: string; clients: ClientInfo[] };
+    const payload = client.sent[0].payload as {
+      status: string;
+      clientId: string;
+      clients: ClientInfo[];
+    };
     expect(payload.clientId).toBe(client.id);
     expect(payload.clients).toHaveLength(1);
     expect(payload.clients[0].id).toBe(client.id);
@@ -262,7 +268,13 @@ describe("session.leave", () => {
 
   it("rejects leave when not in session", () => {
     hub.handler.dispatch(client, {
-      header: { id: "l1", resource: "session", method: "leave", kind: "request", session: "nonexistent" },
+      header: {
+        id: "l1",
+        resource: "session",
+        method: "leave",
+        kind: "request",
+        session: "nonexistent",
+      },
     });
     expect((client.sent[0].payload as any)?.status).toBe("error");
     expect((client.sent[0].payload as any)?.error?.code).toBe("session.not_found");
@@ -291,7 +303,12 @@ describe("requireSession guard", () => {
 
   it("rejects when client is not in session", () => {
     let called = false;
-    hub.handler.registerAuth("test/guarded", hub.handler.requireSession(() => { called = true; }));
+    hub.handler.registerAuth(
+      "test/guarded",
+      hub.handler.requireSession(() => {
+        called = true;
+      }),
+    );
     hub.handler.dispatch(client, {
       header: { id: "m1", resource: "test", method: "guarded", kind: "request", session: "room1" },
     });
@@ -302,7 +319,12 @@ describe("requireSession guard", () => {
 
   it("allows when client is in session", () => {
     let called = false;
-    hub.handler.registerAuth("test/guarded", hub.handler.requireSession(() => { called = true; }));
+    hub.handler.registerAuth(
+      "test/guarded",
+      hub.handler.requireSession(() => {
+        called = true;
+      }),
+    );
 
     hub.handler.dispatch(client, {
       header: { id: "j1", resource: "session", method: "join", kind: "request", session: "room1" },
@@ -318,7 +340,12 @@ describe("requireSession guard", () => {
 
   it("rejects when session field is missing", () => {
     let called = false;
-    hub.handler.registerAuth("test/guarded", hub.handler.requireSession(() => { called = true; }));
+    hub.handler.registerAuth(
+      "test/guarded",
+      hub.handler.requireSession(() => {
+        called = true;
+      }),
+    );
     hub.handler.dispatch(client, {
       header: { id: "m1", resource: "test", method: "guarded", kind: "request" },
     });

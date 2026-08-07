@@ -26,18 +26,18 @@ type StateGetPayload = {
 
 export function handleStateSet(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const payload = frame.payload as StateSetPayload | undefined;
-  if (
-    !payload ||
-    !payload.key ||
-    (payload.scope !== "session" && payload.scope !== "self")
-  ) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "state", "set"));
+  if (!payload || !payload.key || (payload.scope !== "session" && payload.scope !== "self")) {
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "state", "set"),
+    );
     return;
   }
 
   const valueSize = JSON.stringify(payload.value ?? null).length;
   if (valueSize > MAX_STATE_VALUE_SIZE) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PAYLOAD_TOO_LARGE, "state", "set"));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_PAYLOAD_TOO_LARGE, "state", "set"),
+    );
     return;
   }
 
@@ -65,7 +65,9 @@ export function handleStateSet(hub: StarfishServer, client: Client, frame: Starf
       );
       return;
     }
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_STATE_INVALID_OP, "state", "set"));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_STATE_INVALID_OP, "state", "set"),
+    );
     return;
   }
 
@@ -116,12 +118,10 @@ export function handleStateSet(hub: StarfishServer, client: Client, frame: Starf
 
 export function handleStateGet(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const payload = frame.payload as StateGetPayload | undefined;
-  if (
-    !payload ||
-    !payload.key ||
-    (payload.scope !== "session" && payload.scope !== "self")
-  ) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "state", "get"));
+  if (!payload || !payload.key || (payload.scope !== "session" && payload.scope !== "self")) {
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "state", "get"),
+    );
     return;
   }
 

@@ -25,11 +25,19 @@ export function handleRTCIce(hub: StarfishServer, client: Client, frame: Starfis
   relayRTC(hub, client, frame);
 }
 
-export function handleRTCConnected(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleRTCConnected(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   relayRTC(hub, client, frame);
 }
 
-export function handleRTCDisconnected(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleRTCDisconnected(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   relayRTC(hub, client, frame);
 }
 
@@ -37,7 +45,13 @@ function relayRTC(hub: StarfishServer, client: Client, frame: StarfishFrame): vo
   const targets = parseTo(frame.header.to);
   if (targets.length !== 1) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "rtc", frame.header.method),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_PROTOCOL_INVALID_FRAME,
+        "rtc",
+        frame.header.method,
+      ),
     );
     return;
   }
@@ -47,7 +61,13 @@ function relayRTC(hub: StarfishServer, client: Client, frame: StarfishFrame): vo
   const session = hub.getSessionFor(client, frame.header.session!);
   if (!session) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_SESSION_NOT_FOUND, "rtc", frame.header.method),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_SESSION_NOT_FOUND,
+        "rtc",
+        frame.header.method,
+      ),
     );
     return;
   }
@@ -55,7 +75,13 @@ function relayRTC(hub: StarfishServer, client: Client, frame: StarfishFrame): vo
   const target = session.getClient(targetId);
   if (!target) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_CLIENT_NOT_FOUND, "rtc", frame.header.method),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_CLIENT_NOT_FOUND,
+        "rtc",
+        frame.header.method,
+      ),
     );
     return;
   }

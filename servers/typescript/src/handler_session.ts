@@ -22,14 +22,17 @@ type JoinPayload = {
   snapshot?: { state?: "none" | "manifest" | "values" };
 };
 
-export function requireSession(
-  hub: StarfishServer,
-  fn: HandlerFunc,
-): HandlerFunc {
+export function requireSession(hub: StarfishServer, fn: HandlerFunc): HandlerFunc {
   return (client: Client, frame: StarfishFrame) => {
     if (!frame.header.session || !client.sessions.has(frame.header.session)) {
       client.sendFrame(
-        createErrorFrame(hub.idGen, frame.header.id, ERR_SESSION_NOT_FOUND, frame.header.resource, frame.header.method),
+        createErrorFrame(
+          hub.idGen,
+          frame.header.id,
+          ERR_SESSION_NOT_FOUND,
+          frame.header.resource,
+          frame.header.method,
+        ),
       );
       return;
     }
@@ -54,7 +57,13 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
   const existingInstance = client.sessions.get(name);
   if (existingInstance !== undefined && existingInstance !== instance) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_SESSION_AMBIGUOUS_INSTANCE, "session", "join"),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_SESSION_AMBIGUOUS_INSTANCE,
+        "session",
+        "join",
+      ),
     );
     return;
   }
@@ -127,7 +136,11 @@ export function handleSessionJoin(hub: StarfishServer, client: Client, frame: St
   );
 }
 
-export function handleSessionLeave(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleSessionLeave(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   if (!frame.header.session) {
     client.sendFrame(
       createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, "session", "leave"),

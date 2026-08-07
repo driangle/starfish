@@ -59,9 +59,9 @@ describe("StateStore", () => {
   it("counter.add rejects non-number", () => {
     const ds = new StateStore();
 
-    expect(() =>
-      ds.apply("counter.add", "k", "session", "c1", "bad"),
-    ).toThrow("counter.add requires a number");
+    expect(() => ds.apply("counter.add", "k", "session", "c1", "bad")).toThrow(
+      "counter.add requires a number",
+    );
   });
 
   it("set.add adds unique items", () => {

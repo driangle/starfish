@@ -1,10 +1,7 @@
 import type WebSocket from "ws";
 import type { StarfishFrame } from "./types.js";
 import type { StarfishServer } from "./starfish_server.js";
-import {
-  createErrorFrame,
-  ERR_PROTOCOL_INVALID_FRAME,
-} from "./errors.js";
+import { createErrorFrame, ERR_PROTOCOL_INVALID_FRAME } from "./errors.js";
 import { DEFAULT_PROJECT } from "./keys.js";
 import type { ProjectConfig } from "./project_store.js";
 
@@ -21,8 +18,7 @@ export type ClientInfo = {
 const MAX_SEND_QUEUE = 256;
 
 export type FrameValidation =
-  | { ok: true; frame: StarfishFrame }
-  | { ok: false; errorCode: string; replyTo: string };
+  { ok: true; frame: StarfishFrame } | { ok: false; errorCode: string; replyTo: string };
 
 export function validateFrame(raw: string): FrameValidation {
   let parsed: unknown;
@@ -43,9 +39,12 @@ export function validateFrame(raw: string): FrameValidation {
 
   if (
     !id ||
-    typeof header.resource !== "string" || header.resource === "" ||
-    typeof header.method !== "string" || header.method === "" ||
-    typeof header.kind !== "string" || header.kind === "" ||
+    typeof header.resource !== "string" ||
+    header.resource === "" ||
+    typeof header.method !== "string" ||
+    header.method === "" ||
+    typeof header.kind !== "string" ||
+    header.kind === "" ||
     (header.execAt !== undefined && typeof header.execAt !== "number")
   ) {
     return { ok: false, errorCode: ERR_PROTOCOL_INVALID_FRAME, replyTo: id };
@@ -130,9 +129,7 @@ export class Client {
 
     const result = validateFrame(data.toString());
     if (!result.ok) {
-      this.sendFrame(
-        createErrorFrame(this.hub.idGen, result.replyTo, result.errorCode),
-      );
+      this.sendFrame(createErrorFrame(this.hub.idGen, result.replyTo, result.errorCode));
       return;
     }
 

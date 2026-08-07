@@ -4,7 +4,11 @@ import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { createTestHub, createTestClient, authenticate } from "./test-helpers.js";
 
-function joinSession(hub: StarfishServer, client: Client & { sent: StarfishFrame[] }, session: string): void {
+function joinSession(
+  hub: StarfishServer,
+  client: Client & { sent: StarfishFrame[] },
+  session: string,
+): void {
   hub.handler.dispatch(client, {
     header: { id: "join", resource: "session", method: "join", kind: "request", session },
     payload: { create: true },
@@ -87,7 +91,14 @@ describe("resume", () => {
 
     joinSession(hub, c1, "room1");
     hub.handler.dispatch(c1, {
-      header: { id: "sub", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic: "cursor" },
+      header: {
+        id: "sub",
+        resource: "topic",
+        method: "subscribe",
+        kind: "request",
+        session: "room1",
+        topic: "cursor",
+      },
       payload: {},
     });
     c1.sent.length = 0;
