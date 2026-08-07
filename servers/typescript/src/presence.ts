@@ -34,19 +34,17 @@ export class PresenceThrottle {
     this.pending = new Map();
 
     for (const [clientId, payload] of batch) {
-      this.session.broadcast(
-        {
-          header: {
-            id: this.hub.idGen.messageId(),
-            resource: "presence",
-            method: "updated",
-            kind: "event",
-            session: this.session.name,
-            from: clientId,
-          },
-          payload: payload as Record<string, unknown> | undefined,
+      this.session.broadcast({
+        header: {
+          id: this.hub.idGen.messageId(),
+          resource: "presence",
+          method: "updated",
+          kind: "event",
+          session: this.session.name,
+          from: clientId,
         },
-      );
+        payload: payload as Record<string, unknown> | undefined,
+      });
     }
   }
 }

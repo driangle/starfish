@@ -101,13 +101,7 @@ describe("createErrorFrame", () => {
 
   it("uses custom resource and method when provided", () => {
     const gen = new IDGenerator();
-    const frame = createErrorFrame(
-      gen,
-      "msg_1",
-      ERR_AUTH_REQUIRED,
-      "session",
-      "join",
-    );
+    const frame = createErrorFrame(gen, "msg_1", ERR_AUTH_REQUIRED, "session", "join");
 
     expect(frame.header.resource).toBe("session");
     expect(frame.header.method).toBe("join");

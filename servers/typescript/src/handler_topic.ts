@@ -2,14 +2,14 @@ import type { StarfishFrame } from "./types.js";
 import type { Client } from "./client.js";
 import type { Session } from "./session.js";
 import type { StarfishServer } from "./starfish_server.js";
-import {
-  createErrorFrame,
-  ERR_TOPIC_INVALID,
-  ERR_TOPIC_NOT_SUBSCRIBED,
-} from "./errors.js";
+import { createErrorFrame, ERR_TOPIC_INVALID, ERR_TOPIC_NOT_SUBSCRIBED } from "./errors.js";
 import { MAX_TOPIC_NAME_LENGTH } from "./limits.js";
 
-function validateTopic(hub: StarfishServer, client: Client, frame: StarfishFrame): string | null {
+export function validateTopic(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): string | null {
   if (!frame.header.topic || frame.header.topic.length > MAX_TOPIC_NAME_LENGTH) {
     client.sendFrame(
       createErrorFrame(hub.idGen, frame.header.id, ERR_TOPIC_INVALID, "topic", frame.header.method),
@@ -19,7 +19,11 @@ function validateTopic(hub: StarfishServer, client: Client, frame: StarfishFrame
   return frame.header.topic;
 }
 
-export function handleTopicSubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleTopicSubscribe(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
@@ -69,7 +73,11 @@ export function handleTopicSubscribe(hub: StarfishServer, client: Client, frame:
   sendTopicPeers(hub, session, topic);
 }
 
-export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleTopicUnsubscribe(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   const topic = validateTopic(hub, client, frame);
   if (!topic) return;
 
@@ -79,7 +87,13 @@ export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, fram
   const sessionTopics = client.topics.get(frame.header.session!);
   if (!sessionTopics || !sessionTopics.has(topic)) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_TOPIC_NOT_SUBSCRIBED, "topic", "unsubscribe"),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_TOPIC_NOT_SUBSCRIBED,
+        "topic",
+        "unsubscribe",
+      ),
     );
     return;
   }
@@ -107,62 +121,7 @@ export function handleTopicUnsubscribe(hub: StarfishServer, client: Client, fram
   sendTopicPeers(hub, session, topic);
 }
 
-/** Record the client as a publisher for a topic (§17.2) and immediately deliver
- * the current subscriber map so it can start sending without subscribing. */
-export function handleTopicRegister(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
-  const topic = validateTopic(hub, client, frame);
-  if (!topic) return;
-
-  const session = hub.getSessionFor(client, frame.header.session!)!;
-  session.register(topic, client);
-
-  sendTopicPeers(hub, session, topic);
-}
-
-/** Withdraw the client's publisher interest for a topic. */
-export function handleTopicUnregister(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
-  const topic = validateTopic(hub, client, frame);
-  if (!topic) return;
-
-  const session = hub.getSessionFor(client, frame.header.session!)!;
-  session.unregister(topic, client.id);
-}
-
-export function handleTopicPublish(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
-  const topic = validateTopic(hub, client, frame);
-  if (!topic) return;
-
-  const session = hub.getSessionFor(client, frame.header.session!)!;
-
-  // Retention (§8.4) is orthogonal to live delivery: cache (or clear, on a null
-  // payload) before fanning out, then deliver to current subscribers as usual.
-  if (frame.header.retain === true) {
-    if (frame.payload == null) {
-      session.clearRetained(topic);
-    } else {
-      session.setRetained(topic, frame.payload, client.id);
-    }
-  }
-
-  const subscribers = session.getSubscribers(topic);
-  for (const sub of subscribers) {
-    sub.sendFrame({
-      header: {
-        id: frame.header.id,
-        resource: "topic",
-        method: "message",
-        kind: "event",
-        session: frame.header.session,
-        topic,
-        from: client.id,
-        ...(frame.header.execAt !== undefined ? { execAt: frame.header.execAt } : {}),
-      },
-      payload: frame.payload,
-    });
-  }
-}
-
-function sendTopicPeers(hub: StarfishServer, session: Session, topic: string): void {
+export function sendTopicPeers(hub: StarfishServer, session: Session, topic: string): void {
   const subscriberIds = session.getTopicSubscriberIds(topic);
 
   const frame: StarfishFrame = {

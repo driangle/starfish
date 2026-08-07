@@ -51,7 +51,13 @@ describe("pool.enter", () => {
   });
 
   it("includes members list in claim-based modes", () => {
-    enterPool(hub, c1, { pool: "lobby", create: true, mode: "claim", groupSize: 2, attributes: { name: "alice" } });
+    enterPool(hub, c1, {
+      pool: "lobby",
+      create: true,
+      mode: "claim",
+      groupSize: 2,
+      attributes: { name: "alice" },
+    });
     c1.sent.length = 0;
 
     const c2 = createTestClient(hub);
@@ -144,12 +150,17 @@ describe("auto mode matching", () => {
 
   it("matches with compatible filters", () => {
     enterPool(hub, c1, {
-      pool: "filtered", create: true, mode: "auto", groupSize: 2,
-      attributes: { language: "en" }, filter: { language: "@self" },
+      pool: "filtered",
+      create: true,
+      mode: "auto",
+      groupSize: 2,
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
     enterPool(hub, c2, {
       pool: "filtered",
-      attributes: { language: "en" }, filter: { language: "@self" },
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
 
     expect(findFrames(c1, "pool", "matched")).toHaveLength(1);
@@ -158,12 +169,17 @@ describe("auto mode matching", () => {
 
   it("does not match when filters are incompatible", () => {
     enterPool(hub, c1, {
-      pool: "filtered", create: true, mode: "auto", groupSize: 2,
-      attributes: { language: "en" }, filter: { language: "@self" },
+      pool: "filtered",
+      create: true,
+      mode: "auto",
+      groupSize: 2,
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
     enterPool(hub, c2, {
       pool: "filtered",
-      attributes: { language: "fr" }, filter: { language: "@self" },
+      attributes: { language: "fr" },
+      filter: { language: "@self" },
     });
 
     expect(findFrames(c1, "pool", "matched")).toHaveLength(0);
@@ -172,8 +188,12 @@ describe("auto mode matching", () => {
 
   it("does not match when target missing filter attribute", () => {
     enterPool(hub, c1, {
-      pool: "filtered", create: true, mode: "auto", groupSize: 2,
-      attributes: { language: "en" }, filter: { language: "@self" },
+      pool: "filtered",
+      create: true,
+      mode: "auto",
+      groupSize: 2,
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
     enterPool(hub, c2, { pool: "filtered", attributes: {} });
 
@@ -182,8 +202,12 @@ describe("auto mode matching", () => {
 
   it("matches with literal filter values", () => {
     enterPool(hub, c1, {
-      pool: "filtered", create: true, mode: "auto", groupSize: 2,
-      attributes: { rank: "gold" }, filter: { rank: "gold" },
+      pool: "filtered",
+      create: true,
+      mode: "auto",
+      groupSize: 2,
+      attributes: { rank: "gold" },
+      filter: { rank: "gold" },
     });
     enterPool(hub, c2, { pool: "filtered", attributes: { rank: "gold" } });
 
@@ -195,12 +219,17 @@ describe("auto mode matching", () => {
     authenticate(hub, c3);
 
     enterPool(hub, c1, {
-      pool: "filtered", create: true, mode: "auto", groupSize: 2,
-      attributes: { language: "en" }, filter: { language: "@self" },
+      pool: "filtered",
+      create: true,
+      mode: "auto",
+      groupSize: 2,
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
     enterPool(hub, c2, {
       pool: "filtered",
-      attributes: { language: "fr" }, filter: { language: "@self" },
+      attributes: { language: "fr" },
+      filter: { language: "@self" },
     });
 
     expect(findFrames(c1, "pool", "matched")).toHaveLength(0);
@@ -208,7 +237,8 @@ describe("auto mode matching", () => {
 
     enterPool(hub, c3, {
       pool: "filtered",
-      attributes: { language: "en" }, filter: { language: "@self" },
+      attributes: { language: "en" },
+      filter: { language: "@self" },
     });
 
     expect(findFrames(c1, "pool", "matched")).toHaveLength(1);

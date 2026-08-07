@@ -9,10 +9,7 @@ export class HeartbeatChecker {
   }
 
   start(): void {
-    this.timer = setInterval(
-      () => this.check(),
-      this.hub.config.heartbeatIntervalMs,
-    );
+    this.timer = setInterval(() => this.check(), this.hub.config.heartbeatIntervalMs);
   }
 
   stop(): void {

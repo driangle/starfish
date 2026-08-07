@@ -97,7 +97,12 @@ function readProject(res: http.ServerResponse, store: ProjectStore, id: string):
   sendJson(res, 200, project);
 }
 
-function updateProject(res: http.ServerResponse, store: ProjectStore, id: string, body: unknown): void {
+function updateProject(
+  res: http.ServerResponse,
+  store: ProjectStore,
+  id: string,
+  body: unknown,
+): void {
   if (body === null || typeof body !== "object") {
     sendJson(res, 400, { error: "invalid_body" });
     return;

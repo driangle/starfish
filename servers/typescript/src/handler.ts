@@ -2,22 +2,14 @@ import type { StarfishFrame } from "./types.js";
 import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { createErrorFrame, ERR_AUTH_REQUIRED, ERR_PROTOCOL_INVALID_FRAME } from "./errors.js";
+import { requireSession, handleSessionJoin, handleSessionLeave } from "./handler_session.js";
+import { handleTopicSubscribe, handleTopicUnsubscribe } from "./handler_topic.js";
 import {
-  requireSession,
-  handleSessionJoin,
-  handleSessionLeave,
-} from "./handler_session.js";
-import {
-  handleTopicSubscribe,
-  handleTopicUnsubscribe,
   handleTopicPublish,
   handleTopicRegister,
   handleTopicUnregister,
-} from "./handler_topic.js";
-import {
-  handleClientSend,
-  handleSessionBroadcast,
-} from "./handler_messaging.js";
+} from "./handler_topic_publish.js";
+import { handleClientSend, handleSessionBroadcast } from "./handler_messaging.js";
 import { handlePresenceSet } from "./handler_presence.js";
 import { handleStateSet, handleStateGet } from "./handler_state.js";
 import { handleStateSubscribe, handleStateUnsubscribe } from "./handler_state_subscription.js";
@@ -32,7 +24,8 @@ import {
   handleRTCDisconnected,
 } from "./handler_rtc.js";
 import { handlePoolEnter, handlePoolLeave } from "./handler_pool.js";
-import { handlePoolClaim, handlePoolAccept, handlePoolReject, handlePoolAssign } from "./handler_pool_match.js";
+import { handlePoolClaim, handlePoolAccept, handlePoolReject } from "./handler_pool_match.js";
+import { handlePoolAssign } from "./handler_pool_assign.js";
 
 type HandlerFunc = (client: Client, frame: StarfishFrame) => void;
 
@@ -92,7 +85,13 @@ export class Handler {
     const handler = this.handlers.get(key);
     if (!handler) {
       client.sendFrame(
-        createErrorFrame(this.hub.idGen, frame.header.id, ERR_PROTOCOL_INVALID_FRAME, frame.header.resource, frame.header.method),
+        createErrorFrame(
+          this.hub.idGen,
+          frame.header.id,
+          ERR_PROTOCOL_INVALID_FRAME,
+          frame.header.resource,
+          frame.header.method,
+        ),
       );
       return;
     }
@@ -103,7 +102,13 @@ export class Handler {
     return (client: Client, frame: StarfishFrame) => {
       if (!client.authenticated) {
         client.sendFrame(
-          createErrorFrame(this.hub.idGen, frame.header.id, ERR_AUTH_REQUIRED, frame.header.resource, frame.header.method),
+          createErrorFrame(
+            this.hub.idGen,
+            frame.header.id,
+            ERR_AUTH_REQUIRED,
+            frame.header.resource,
+            frame.header.method,
+          ),
         );
         return;
       }

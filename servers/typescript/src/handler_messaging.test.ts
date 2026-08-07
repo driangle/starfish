@@ -4,7 +4,11 @@ import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { createTestHub, createTestClient, authenticate } from "./test-helpers.js";
 
-function joinSession(hub: StarfishServer, client: Client & { sent: StarfishFrame[] }, session: string): void {
+function joinSession(
+  hub: StarfishServer,
+  client: Client & { sent: StarfishFrame[] },
+  session: string,
+): void {
   hub.handler.dispatch(client, {
     header: { id: "join", resource: "session", method: "join", kind: "request", session },
     payload: { create: true },
@@ -31,7 +35,14 @@ describe("client.send", () => {
 
   it("delivers client.message to target", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "m1", resource: "message", method: "send", kind: "request", session: "room1", to: c2.id },
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "room1",
+        to: c2.id,
+      },
       payload: { text: "hi" },
     });
 
@@ -56,7 +67,14 @@ describe("client.send", () => {
     c2.sent.length = 0;
 
     hub.handler.dispatch(c1, {
-      header: { id: "m1", resource: "message", method: "send", kind: "request", session: "room1", to: [c2.id, c3.id] },
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "room1",
+        to: [c2.id, c3.id],
+      },
       payload: { text: "hi all" },
     });
 
@@ -87,7 +105,14 @@ describe("client.send", () => {
 
   it("returns error for nonexistent target", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "m1", resource: "message", method: "send", kind: "request", session: "room1", to: "nonexistent" },
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "room1",
+        to: "nonexistent",
+      },
       payload: { text: "hi" },
     });
 
@@ -98,7 +123,14 @@ describe("client.send", () => {
 
   it("requires session membership", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "m1", resource: "message", method: "send", kind: "request", session: "nonexistent", to: c2.id },
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "nonexistent",
+        to: c2.id,
+      },
       payload: {},
     });
 
@@ -109,7 +141,14 @@ describe("client.send", () => {
   it("requires authentication", () => {
     const unauth = createTestClient(hub);
     hub.handler.dispatch(unauth, {
-      header: { id: "m1", resource: "message", method: "send", kind: "request", session: "room1", to: c2.id },
+      header: {
+        id: "m1",
+        resource: "message",
+        method: "send",
+        kind: "request",
+        session: "room1",
+        to: c2.id,
+      },
       payload: {},
     });
 
@@ -142,7 +181,13 @@ describe("session.broadcast", () => {
 
   it("broadcasts to all members except sender", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "b1", resource: "session", method: "broadcast", kind: "request", session: "room1" },
+      header: {
+        id: "b1",
+        resource: "session",
+        method: "broadcast",
+        kind: "request",
+        session: "room1",
+      },
       payload: { text: "hello all" },
     });
 
@@ -163,7 +208,14 @@ describe("session.broadcast", () => {
 
   it("includes sender when includeSelf is true", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "b1", resource: "session", method: "broadcast", kind: "request", session: "room1", delivery: { includeSelf: true } },
+      header: {
+        id: "b1",
+        resource: "session",
+        method: "broadcast",
+        kind: "request",
+        session: "room1",
+        delivery: { includeSelf: true },
+      },
       payload: { text: "echo" },
     });
 
@@ -193,7 +245,13 @@ describe("session.broadcast", () => {
 
   it("requires session membership", () => {
     hub.handler.dispatch(c1, {
-      header: { id: "b1", resource: "session", method: "broadcast", kind: "request", session: "nonexistent" },
+      header: {
+        id: "b1",
+        resource: "session",
+        method: "broadcast",
+        kind: "request",
+        session: "nonexistent",
+      },
       payload: {},
     });
 

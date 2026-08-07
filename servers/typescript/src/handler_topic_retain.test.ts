@@ -22,14 +22,29 @@ function publish(
   retain: boolean,
 ): void {
   hub.handler.dispatch(client, {
-    header: { id: "p", resource: "topic", method: "publish", kind: "request", session: "room1", topic, retain },
+    header: {
+      id: "p",
+      resource: "topic",
+      method: "publish",
+      kind: "request",
+      session: "room1",
+      topic,
+      retain,
+    },
     payload: payload ?? undefined,
   });
 }
 
 function subscribe(hub: StarfishServer, client: TC, topic: string): void {
   hub.handler.dispatch(client, {
-    header: { id: "s", resource: "topic", method: "subscribe", kind: "request", session: "room1", topic },
+    header: {
+      id: "s",
+      resource: "topic",
+      method: "subscribe",
+      kind: "request",
+      session: "room1",
+      topic,
+    },
   });
 }
 

@@ -55,7 +55,7 @@ describe("multi-client: welcome project", () => {
     expect(c.project).toBe("studio-42");
   });
 
-  it("defaults to \"default\" when project is omitted", () => {
+  it('defaults to "default" when project is omitted', () => {
     const c = createTestClient(hub);
     hello(hub, c);
     expect((c.sent[0].payload as { project: string }).project).toBe("default");

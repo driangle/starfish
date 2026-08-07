@@ -6,7 +6,12 @@ import { createTestHub, createTestClient, authenticate } from "./test-helpers.js
 
 type TC = Client & { sent: StarfishFrame[] };
 
-function join(hub: StarfishServer, client: TC, session: string, payload: Record<string, unknown> = {}): StarfishFrame {
+function join(
+  hub: StarfishServer,
+  client: TC,
+  session: string,
+  payload: Record<string, unknown> = {},
+): StarfishFrame {
   hub.handler.dispatch(client, {
     header: { id: "join", resource: "session", method: "join", kind: "request", session },
     payload: { create: true, ...payload },
@@ -21,7 +26,13 @@ function setPresence(hub: StarfishServer, client: TC, payload: Record<string, un
   });
 }
 
-function setState(hub: StarfishServer, client: TC, key: string, scope: string, value: unknown): void {
+function setState(
+  hub: StarfishServer,
+  client: TC,
+  key: string,
+  scope: string,
+  value: unknown,
+): void {
   hub.handler.dispatch(client, {
     header: { id: "sv", resource: "state", method: "set", kind: "request", session: "room1" },
     payload: { key, scope, op: "replace", value },

@@ -4,18 +4,37 @@ import type { Client } from "./client.js";
 import type { Pool, MatchResult } from "./pool.js";
 import { createErrorFrame, ERR_POOL_NOT_FOUND, ERR_POOL_NOT_MEMBER } from "./errors.js";
 
-export function resolvePool(hub: StarfishServer, client: Client, frame: StarfishFrame): Pool | undefined {
+export function resolvePool(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): Pool | undefined {
   const payload = frame.payload as { pool?: string } | undefined;
   const pool = payload?.pool ? hub.getPool(payload.pool, client.project) : undefined;
   if (!pool) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", frame.header.method));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", frame.header.method),
+    );
   }
   return pool;
 }
 
-export function requirePoolMember(pool: Pool, hub: StarfishServer, client: Client, frame: StarfishFrame): boolean {
+export function requirePoolMember(
+  pool: Pool,
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): boolean {
   if (!pool.hasMember(client.id)) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_MEMBER, "pool", frame.header.method));
+    client.sendFrame(
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_POOL_NOT_MEMBER,
+        "pool",
+        frame.header.method,
+      ),
+    );
     return false;
   }
   return true;

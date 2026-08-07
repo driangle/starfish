@@ -39,18 +39,20 @@ function negotiateVersion(clientVersions: number[]): number | undefined {
   return undefined;
 }
 
-export function handleClientHello(
-  hub: StarfishServer,
-  client: Client,
-  frame: StarfishFrame,
-): void {
+export function handleClientHello(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
   const payload = (frame.payload ?? {}) as HelloPayload;
 
   const clientVersions = payload.versions ?? [];
   const negotiated = negotiateVersion(clientVersions);
   if (negotiated === undefined) {
     client.sendFrame(
-      createErrorFrame(hub.idGen, frame.header.id, ERR_PROTOCOL_UNSUPPORTED_VERSION, "client", "welcome"),
+      createErrorFrame(
+        hub.idGen,
+        frame.header.id,
+        ERR_PROTOCOL_UNSUPPORTED_VERSION,
+        "client",
+        "welcome",
+      ),
     );
     return;
   }
@@ -86,7 +88,10 @@ function handleFreshHello(
     // than tearing down the connection.
     void result.then(
       (authResult) => completeFreshHello(hub, client, frame, payload, version, authResult),
-      () => client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_AUTH_FAILED, "client", "welcome")),
+      () =>
+        client.sendFrame(
+          createErrorFrame(hub.idGen, frame.header.id, ERR_AUTH_FAILED, "client", "welcome"),
+        ),
     );
     return;
   }
@@ -103,7 +108,9 @@ function completeFreshHello(
   authResult: AuthResult,
 ): void {
   if (!authResult.ok) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, authResult.code, "client", "welcome"));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, authResult.code, "client", "welcome"),
+    );
     return;
   }
 
@@ -117,7 +124,9 @@ function completeFreshHello(
   const bound = hub.store.findByKey(payload.auth);
   if (bound) {
     if (declaredExplicit && declaredProject !== bound.id) {
-      client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PROJECT_FORBIDDEN, "client", "welcome"));
+      client.sendFrame(
+        createErrorFrame(hub.idGen, frame.header.id, ERR_PROJECT_FORBIDDEN, "client", "welcome"),
+      );
       return;
     }
     effectiveProject = bound.id;
@@ -134,7 +143,9 @@ function completeFreshHello(
     if (payload.client.meta !== undefined) {
       const metaSize = JSON.stringify(payload.client.meta).length;
       if (metaSize > MAX_CLIENT_META_SIZE) {
-        client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PAYLOAD_TOO_LARGE, "client", "welcome"));
+        client.sendFrame(
+          createErrorFrame(hub.idGen, frame.header.id, ERR_PAYLOAD_TOO_LARGE, "client", "welcome"),
+        );
         return;
       }
     }

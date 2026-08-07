@@ -4,7 +4,11 @@ import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 import { createTestHub, createTestClient, authenticate } from "./test-helpers.js";
 
-function joinSession(hub: StarfishServer, client: Client & { sent: StarfishFrame[] }, session: string): void {
+function joinSession(
+  hub: StarfishServer,
+  client: Client & { sent: StarfishFrame[] },
+  session: string,
+): void {
   hub.handler.dispatch(client, {
     header: {
       id: "join",
@@ -48,12 +52,18 @@ describe("state.set handler", () => {
     });
 
     const saved = c1.sent.find(
-      (f) => f.header.resource === "state" && f.header.method === "set" && f.header.kind === "response",
+      (f) =>
+        f.header.resource === "state" && f.header.method === "set" && f.header.kind === "response",
     )!;
     expect(saved).toBeDefined();
     expect(saved.header.replyTo).toBe("ds1");
 
-    const payload = saved.payload as { key: string; scope: string; value: unknown; version: number };
+    const payload = saved.payload as {
+      key: string;
+      scope: string;
+      value: unknown;
+      version: number;
+    };
     expect(payload.key).toBe("score");
     expect(payload.scope).toBe("session");
     expect(payload.value).toBe(42);
@@ -73,12 +83,17 @@ describe("state.set handler", () => {
     });
 
     const c2Changed = c2.sent.filter(
-      (f) => f.header.resource === "state" && f.header.method === "changed" && f.header.kind === "event",
+      (f) =>
+        f.header.resource === "state" && f.header.method === "changed" && f.header.kind === "event",
     );
     expect(c2Changed).toHaveLength(1);
 
     const changedPayload = c2Changed[0].payload as {
-      key: string; op: string; value: unknown; version: number; updatedBy: string;
+      key: string;
+      op: string;
+      value: unknown;
+      version: number;
+      updatedBy: string;
     };
     expect(changedPayload.key).toBe("score");
     expect(changedPayload.op).toBe("replace");
@@ -140,7 +155,10 @@ describe("state.set handler", () => {
     expect((c1.sent[0].payload as any)?.error?.code).toBe("state.conflict");
 
     const details = (c1.sent[0].payload as any)?.details as {
-      key: string; expectedVersion: number; actualVersion: number; currentValue: unknown;
+      key: string;
+      expectedVersion: number;
+      actualVersion: number;
+      currentValue: unknown;
     };
     expect(details.key).toBe("x");
     expect(details.expectedVersion).toBe(0);
@@ -356,7 +374,8 @@ describe("state.get handler", () => {
       payload: { key: "secret", scope: "self" },
     });
     const c2Frames = c2.sent.filter(
-      (f) => f.header.resource === "state" && f.header.method === "get" && f.header.kind === "response",
+      (f) =>
+        f.header.resource === "state" && f.header.method === "get" && f.header.kind === "response",
     );
     const c2Payload = c2Frames[0].payload as { value: unknown; version: number };
     expect(c2Payload.value).toBeNull();

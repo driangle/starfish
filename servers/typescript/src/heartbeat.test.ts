@@ -24,7 +24,9 @@ describe("HeartbeatChecker", () => {
     authenticate(hub, c);
 
     let closed = false;
-    c.close = () => { closed = true; };
+    c.close = () => {
+      closed = true;
+    };
 
     // Set lastActivity to be older than timeout
     c.lastActivity = Date.now() - hub.config.heartbeatTimeoutMs - 1;
@@ -39,7 +41,9 @@ describe("HeartbeatChecker", () => {
     authenticate(hub, c);
 
     let closed = false;
-    c.close = () => { closed = true; };
+    c.close = () => {
+      closed = true;
+    };
 
     // lastActivity is recent (set during authenticate)
     vi.advanceTimersByTime(hub.config.heartbeatIntervalMs);
@@ -53,7 +57,9 @@ describe("HeartbeatChecker", () => {
     c.lastActivity = Date.now() - hub.config.heartbeatTimeoutMs - 1;
 
     let closed = false;
-    c.close = () => { closed = true; };
+    c.close = () => {
+      closed = true;
+    };
 
     // Register so getClients() returns it
     c.id = "test";
@@ -69,7 +75,9 @@ describe("HeartbeatChecker", () => {
     authenticate(hub, c);
 
     let closeCount = 0;
-    c.close = () => { closeCount++; };
+    c.close = () => {
+      closeCount++;
+    };
 
     c.lastActivity = Date.now() - hub.config.heartbeatTimeoutMs - 1;
 

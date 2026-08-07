@@ -55,8 +55,7 @@ export type ProjectInput = {
 export type ProjectPatch = Partial<Omit<ProjectInput, "id">>;
 
 export type CreateResult =
-  | { ok: true; project: ProjectConfig }
-  | { ok: false; reason: "reserved" | "conflict" };
+  { ok: true; project: ProjectConfig } | { ok: false; reason: "reserved" | "conflict" };
 
 export interface ProjectStore {
   create(input: ProjectInput): CreateResult;

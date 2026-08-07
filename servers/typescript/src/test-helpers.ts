@@ -102,9 +102,7 @@ type TestClient = {
   close(): void;
 };
 
-export function createTestClient(
-  _hub: StarfishServer,
-): Client & { sent: StarfishFrame[] } {
+export function createTestClient(_hub: StarfishServer): Client & { sent: StarfishFrame[] } {
   const sent: StarfishFrame[] = [];
   const client: TestClient = {
     id: "",

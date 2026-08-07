@@ -32,7 +32,11 @@ export function handleClientSend(hub: StarfishServer, client: Client, frame: Sta
   }
 }
 
-export function handleSessionBroadcast(hub: StarfishServer, client: Client, frame: StarfishFrame): void {
+export function handleSessionBroadcast(
+  hub: StarfishServer,
+  client: Client,
+  frame: StarfishFrame,
+): void {
   const session = hub.getSessionFor(client, frame.header.session!)!;
   const excludeId = includeSelf(frame) ? undefined : client.id;
 

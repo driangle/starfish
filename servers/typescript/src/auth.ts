@@ -27,7 +27,10 @@ export type AuthRequest = {
 
 export type AuthResult =
   | { ok: true; project: string }
-  | { ok: false; code: typeof ERR_AUTH_REQUIRED | typeof ERR_AUTH_FAILED | typeof ERR_PROJECT_FORBIDDEN };
+  | {
+      ok: false;
+      code: typeof ERR_AUTH_REQUIRED | typeof ERR_AUTH_FAILED | typeof ERR_PROJECT_FORBIDDEN;
+    };
 
 export interface Authenticator {
   /**

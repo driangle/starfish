@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
 import type { StarfishFrame } from "./types.js";
 import { createTestHub, createTestClient } from "./test-helpers.js";
-import { AllowAllAuthenticator, TokenAuthenticator, type AuthRequest, type AuthResult, type Authenticator } from "./auth.js";
+import {
+  AllowAllAuthenticator,
+  TokenAuthenticator,
+  type AuthRequest,
+  type AuthResult,
+  type Authenticator,
+} from "./auth.js";
 import type { Client } from "./client.js";
 import type { StarfishServer } from "./starfish_server.js";
 
@@ -48,9 +54,7 @@ describe("client.hello meta size limit", () => {
 
     expect(client.sent).toHaveLength(1);
     expect(client.sent[0].payload?.status).toBe("error");
-    expect(
-      (client.sent[0].payload?.error as { code: string })?.code,
-    ).toBe("payload.too_large");
+    expect((client.sent[0].payload?.error as { code: string })?.code).toBe("payload.too_large");
     expect(client.authenticated).toBe(false);
   });
 
@@ -161,7 +165,9 @@ describe("client.hello auth handshake (§3.4)", () => {
 
   describe("async authenticator", () => {
     it("accepts a correct token resolved on a Promise", async () => {
-      const hub = createTestHub({ authenticator: new AsyncTokenAuthenticator(new TokenAuthenticator("s3cret")) });
+      const hub = createTestHub({
+        authenticator: new AsyncTokenAuthenticator(new TokenAuthenticator("s3cret")),
+      });
       const client = createTestClient(hub);
 
       sendHello(hub, client, { auth: tokenEnvelope("s3cret") });
@@ -175,7 +181,9 @@ describe("client.hello auth handshake (§3.4)", () => {
     });
 
     it("rejects a wrong token resolved on a Promise", async () => {
-      const hub = createTestHub({ authenticator: new AsyncTokenAuthenticator(new TokenAuthenticator("s3cret")) });
+      const hub = createTestHub({
+        authenticator: new AsyncTokenAuthenticator(new TokenAuthenticator("s3cret")),
+      });
       const client = createTestClient(hub);
 
       sendHello(hub, client, { auth: tokenEnvelope("wrong") });

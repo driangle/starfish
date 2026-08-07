@@ -80,23 +80,34 @@ function enterAdHoc(
   payload: PoolEnterPayload,
 ): void {
   if (client.projectConfig?.lockdown) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_PROJECT_LOCKDOWN, "pool", "enter"));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_PROJECT_LOCKDOWN, "pool", "enter"),
+    );
     return;
   }
 
   const poolName = payload.pool;
   if (!poolName) {
-    client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", "enter"));
+    client.sendFrame(
+      createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", "enter"),
+    );
     return;
   }
 
   let pool = hub.getPool(poolName, client.project);
   if (!pool) {
     if (!(payload.create ?? false)) {
-      client.sendFrame(createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", "enter"));
+      client.sendFrame(
+        createErrorFrame(hub.idGen, frame.header.id, ERR_POOL_NOT_FOUND, "pool", "enter"),
+      );
       return;
     }
-    pool = hub.getOrCreatePool(poolName, payload.mode ?? "auto", payload.groupSize ?? 2, client.project);
+    pool = hub.getOrCreatePool(
+      poolName,
+      payload.mode ?? "auto",
+      payload.groupSize ?? 2,
+      client.project,
+    );
   }
 
   admitMember(hub, client, frame, pool, {

@@ -38,14 +38,14 @@ server.start();
 
 `defaultConfig()` returns a `StarfishConfig` with these defaults:
 
-| Option | Default | Description |
-|---|---|---|
-| `port` | `8080` | HTTP/WebSocket server port |
-| `heartbeatIntervalMs` | `15000` | Heartbeat ping interval (ms) |
-| `heartbeatTimeoutMs` | `30000` | Time before disconnecting an unresponsive client (ms) |
-| `resumeTimeoutMs` | `30000` | Window for a disconnected client to resume its session (ms) |
-| `maxWsMessageSize` | `65536` | Maximum WebSocket message size (bytes) |
-| `iceServers` | `[{ urls: "stun:stun.l.google.com:19302" }]` | ICE servers for WebRTC signaling |
+| Option                | Default                                      | Description                                                 |
+| --------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| `port`                | `8080`                                       | HTTP/WebSocket server port                                  |
+| `heartbeatIntervalMs` | `15000`                                      | Heartbeat ping interval (ms)                                |
+| `heartbeatTimeoutMs`  | `30000`                                      | Time before disconnecting an unresponsive client (ms)       |
+| `resumeTimeoutMs`     | `30000`                                      | Window for a disconnected client to resume its session (ms) |
+| `maxWsMessageSize`    | `65536`                                      | Maximum WebSocket message size (bytes)                      |
+| `iceServers`          | `[{ urls: "stun:stun.l.google.com:19302" }]` | ICE servers for WebRTC signaling                            |
 
 ## API
 

@@ -21,7 +21,11 @@ describe("control-plane /admin/projects", () => {
     await server.shutdown();
   });
 
-  function admin(path: string, init: RequestInit = {}, key: string | null = MGMT_KEY): Promise<Response> {
+  function admin(
+    path: string,
+    init: RequestInit = {},
+    key: string | null = MGMT_KEY,
+  ): Promise<Response> {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(init.headers as Record<string, string>),
@@ -46,11 +50,16 @@ describe("control-plane /admin/projects", () => {
     });
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body).toMatchObject({ id: "studio-42", displayName: "Studio 42", lockdown: false, keys: [] });
+    expect(body).toMatchObject({
+      id: "studio-42",
+      displayName: "Studio 42",
+      lockdown: false,
+      keys: [],
+    });
     expect(body.policies).toHaveLength(1);
   });
 
-  it("rejects the reserved \"default\" id with 400", async () => {
+  it('rejects the reserved "default" id with 400', async () => {
     const res = await admin("/admin/projects", {
       method: "POST",
       body: JSON.stringify({ id: "default" }),
@@ -60,7 +69,10 @@ describe("control-plane /admin/projects", () => {
 
   it("returns 409 on a duplicate id", async () => {
     await admin("/admin/projects", { method: "POST", body: JSON.stringify({ id: "dup" }) });
-    const res = await admin("/admin/projects", { method: "POST", body: JSON.stringify({ id: "dup" }) });
+    const res = await admin("/admin/projects", {
+      method: "POST",
+      body: JSON.stringify({ id: "dup" }),
+    });
     expect(res.status).toBe(409);
   });
 
@@ -89,12 +101,17 @@ describe("control-plane /admin/projects", () => {
 
   it("returns 404 for unknown ids on read/patch/delete", async () => {
     expect((await admin("/admin/projects/missing")).status).toBe(404);
-    expect((await admin("/admin/projects/missing", { method: "PATCH", body: "{}" })).status).toBe(404);
+    expect((await admin("/admin/projects/missing", { method: "PATCH", body: "{}" })).status).toBe(
+      404,
+    );
     expect((await admin("/admin/projects/missing", { method: "DELETE" })).status).toBe(404);
   });
 
   it("returns 400 for a body without an id", async () => {
-    const res = await admin("/admin/projects", { method: "POST", body: JSON.stringify({ displayName: "x" }) });
+    const res = await admin("/admin/projects", {
+      method: "POST",
+      body: JSON.stringify({ displayName: "x" }),
+    });
     expect(res.status).toBe(400);
   });
 });
