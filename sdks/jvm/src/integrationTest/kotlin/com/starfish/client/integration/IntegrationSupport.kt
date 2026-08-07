@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicLong
  * `./gradlew integrationTest` is a no-op without a server (mirrors the other SDKs).
  *
  * Clients use `role=test`, `auth=none`, and reconnect disabled; session and
- * namespace names are made unique so a long-lived shared server won't collide.
+ * Project names are made unique so a long-lived shared server won't collide.
  */
 object IntegrationSupport {
     private val counter = AtomicLong(0)
@@ -30,11 +30,11 @@ object IntegrationSupport {
 
     fun uniqueName(prefix: String): String = "$prefix-${System.nanoTime()}-${counter.incrementAndGet()}"
 
-    fun newClient(namespace: String? = null): StarfishClient =
+    fun newClient(project: String? = null): StarfishClient =
         StarfishClient(
             StarfishClientOptions(
                 server = requireServer(),
-                namespace = namespace,
+                project = project,
                 client = ClientIdentity(name = "jvm-test", role = "test"),
                 auth = AuthConfig(type = "none"),
                 reconnect = ReconnectOptions(enabled = false),

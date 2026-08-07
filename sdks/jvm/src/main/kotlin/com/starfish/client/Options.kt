@@ -55,7 +55,16 @@ data class ReconnectOptions(
 /** Top-level client configuration. `webSocketFactory` is the transport seam. */
 data class StarfishClientOptions(
     val server: String,
-    val namespace: String? = null,
+    /**
+     * The Project this connection is scoped to (§3.5). All sessions and pools
+     * resolve within it. Omit for the reserved `"default"` Project. The effective
+     * Project assigned by the server is exposed on [StarfishClient.project].
+     *
+     * A Project provisioned through the control-plane API is *declared* (it owns
+     * matchmaking policies and may be locked down); one that has not is *implicit*
+     * and behaves permissively (§3.5.2).
+     */
+    val project: String? = null,
     val client: ClientIdentity? = null,
     val auth: AuthConfig? = null,
     val reconnect: ReconnectOptions = ReconnectOptions(),

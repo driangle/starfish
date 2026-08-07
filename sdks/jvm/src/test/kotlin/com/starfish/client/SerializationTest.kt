@@ -101,20 +101,20 @@ class SerializationTest {
     fun `initial hello payload declares identity and version`() {
         val payload =
             buildHelloPayload(
-                StarfishClientOptions(server = "ws://x", namespace = "ns", client = ClientIdentity(name = "app", role = "user")),
+                StarfishClientOptions(server = "ws://x", project = "proj", client = ClientIdentity(name = "app", role = "user")),
                 resumeToken = null,
             )
         assertEquals(1, (payload["versions"] as JsonArray).first().jsonPrimitive.int())
-        assertEquals("ns", payload["namespace"]?.jsonPrimitive?.content)
+        assertEquals("proj", payload["project"]?.jsonPrimitive?.content)
         assertNull(payload["resumeToken"])
     }
 
     @Test
     fun `resume hello carries only the token`() {
-        val payload = buildHelloPayload(StarfishClientOptions(server = "ws://x", namespace = "ns"), resumeToken = "rt_9")
+        val payload = buildHelloPayload(StarfishClientOptions(server = "ws://x", project = "proj"), resumeToken = "rt_9")
         assertEquals("rt_9", payload["resumeToken"]?.jsonPrimitive?.content)
         assertNull(payload["client"])
-        assertNull(payload["namespace"])
+        assertNull(payload["project"])
     }
 }
 

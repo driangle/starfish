@@ -24,7 +24,9 @@ class Connection(
 
     var clientId: String? = null
         private set
-    var namespace: String? = null
+
+    /** Effective Project bound by the server (§3.5), echoed from the welcome. */
+    var project: String? = null
         private set
     var heartbeatIntervalMs: Long = 15_000
         private set
@@ -37,9 +39,14 @@ class Connection(
     private var everConnected = false
     private var closedByUser = false
 
+    // The Project to declare at the next handshake (§3.5.1). Seeded from options
+    // and overridable via connect(project) until the connection is established.
+    private var requestedProject: String? = options.project
+
     val defaultTimeoutMs = 10_000L
 
-    suspend fun connect(): StarfishFrame {
+    suspend fun connect(project: String? = null): StarfishFrame {
+        if (project != null) requestedProject = project
         closedByUser = false
         return openAndHandshake(reconnecting = false)
     }
@@ -105,13 +112,13 @@ class Connection(
                     method = "hello",
                     kind = FrameKind.REQUEST,
                 ),
-            payload = buildHelloPayload(options, resumeToken),
+            payload = buildHelloPayload(options, resumeToken, requestedProject),
         )
 
     private fun applyWelcome(frame: StarfishFrame) {
         val p = frame.payload ?: return
         clientId = p.str("clientId") ?: clientId
-        namespace = p.str("namespace") ?: namespace
+        project = p.str("project") ?: project
         resumeToken = p.str("resumeToken") ?: resumeToken
         p.long("heartbeatInterval")?.let { heartbeatIntervalMs = it }
     }

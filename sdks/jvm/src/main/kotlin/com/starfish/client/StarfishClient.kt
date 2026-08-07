@@ -30,6 +30,7 @@ class StarfishClient(
     private val messaging = Messaging(connection, session)
     private val presenceModule = Presence(connection, session)
     private val stateModule = StateModule(connection, session, scope)
+    private val poolModule = Pool(connection)
     private val heartbeat = Heartbeat(connection, scope)
     private val eventsModule = Events(scope)
 
@@ -55,6 +56,7 @@ class StarfishClient(
                         scheduledDelivery.clear()
                         session.clear()
                         presenceModule.clear()
+                        poolModule.clear()
                     }
                     else -> heartbeat.stop()
                 }
@@ -66,11 +68,28 @@ class StarfishClient(
 
     val connectionState: StateFlow<ConnectionState> get() = connection.state.flow
     val clientId: String? get() = connection.clientId
-    val namespace: String? get() = connection.namespace
 
-    suspend fun connect(): StarfishFrame = connection.connect()
+    /** The effective Project bound by the server (§3.5), or null before connect. */
+    val project: String? get() = connection.project
+
+    /** Connects, optionally declaring [project] to bind at the handshake (§3.5.1). */
+    suspend fun connect(project: String? = null): StarfishFrame = connection.connect(project)
 
     fun disconnect() = connection.disconnect()
+
+    // --- Pool matchmaking -----------------------------------------------------
+
+    val pool: Pool get() = poolModule
+
+    /**
+     * Joins a Project and lands in a session in one call: connect + match + join.
+     * A policy-less join uses the Project's default policy. Meant for `auto`
+     * policies (§7.12).
+     */
+    suspend fun joinProject(
+        project: String,
+        options: JoinProjectOptions? = null,
+    ): StarfishFrame = joinProject(this, project, options)
 
     // --- Session --------------------------------------------------------------
 
@@ -89,7 +108,10 @@ class StarfishClient(
         return response
     }
 
-    fun leave() = session.leave()
+    fun leave() {
+        poolModule.clear()
+        session.leave()
+    }
 
     // --- Topics ---------------------------------------------------------------
 
@@ -159,5 +181,6 @@ class StarfishClient(
         messaging.handleFrame(frame)
         presenceModule.handleFrame(frame)
         stateModule.handleFrame(frame)
+        poolModule.handleFrame(frame)
     }
 }

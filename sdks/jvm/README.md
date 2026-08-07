@@ -62,10 +62,11 @@ client.disconnect()
 
 ```kotlin
 client.connect()                       // suspend: handshake, returns welcome frame
+client.connect("my-project")           // declare the Project to bind at the handshake
 client.disconnect()
 client.connectionState                 // StateFlow<ConnectionState>
 client.clientId                        // assigned by the server
-client.namespace
+client.project                         // effective Project, echoed from the welcome
 ```
 
 Auto-reconnect with exponential backoff is on by default; configure via
@@ -81,9 +82,37 @@ client.clients                         // StateFlow<List<ClientInfo>>
 client.peers                           // excludes self
 ```
 
-A **namespace** (set once at construction) isolates your sessions from others'.
-An **instance** lets a stable session name be reused for distinct rooms over
-time. Both default to `"default"`.
+A **Project** (declared via `StarfishClientOptions(project = …)` or `connect(project)`)
+scopes your sessions and pools; the server binds it at the handshake and echoes it
+back on `client.project`. An **instance** lets a stable session name be reused for
+distinct rooms over time. Both default to `"default"`.
+
+A Project provisioned through the control-plane API is *declared* (it owns
+matchmaking policies and may be locked down); one that has not is *implicit* and
+behaves permissively. The client SDK only references a Project — provisioning is a
+separate control-plane (HTTP) surface the SDK never touches.
+
+### Pool Matchmaking
+
+Enter a pool to be matched into a session (§7). Two forms: **policy-based** (the
+Project owns the matchmaking policy) and **ad-hoc** (the client supplies the config;
+implicit / non-lockdown Projects only).
+
+```kotlin
+// Policy-based: reference a declared policy, or omit it for the Project default
+client.pool.enter(PoolPolicyEnterOptions(policy = "duos"))
+client.pool.enter()                    // default policy
+
+// Ad-hoc: name the pool and its config
+client.pool.enter("lobby", PoolEnterOptions(groupSize = 2))
+
+client.pool.matched                    // SharedFlow<PoolMatchedEvent>
+client.pool.members                    // StateFlow<List<PoolMember>>
+client.pool.leave("duos")
+
+// One call: connect + match + join the minted session (auto policies)
+client.joinProject("my-project", JoinProjectOptions(policy = "duos"))
+```
 
 ### Topics (Pub/Sub)
 
