@@ -87,7 +87,11 @@ func (t *topicManager) unsubscribe(ctx context.Context, topic string) error {
 
 // PublishOptions configures a topic publish.
 type PublishOptions struct {
+	// Delivery selects the reliability/ordering guarantee and transport preference
+	// for this publish. Nil uses the defaults (reliable, ordered).
 	Delivery *DeliveryOptions
+	// Priority sets the message's scheduling priority. The zero value is
+	// PriorityNormal.
 	Priority Priority
 	// ExecAt is the synchronized server-clock time at which receivers should
 	// surface the message (§22.3). Nil omits scheduled delivery.

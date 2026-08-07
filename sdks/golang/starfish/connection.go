@@ -143,8 +143,11 @@ func (c *connection) sendAndWait(ctx context.Context, f *Frame, timeout time.Dur
 	}
 }
 
-// close shuts down the WebSocket connection and read loop.
-func (c *connection) close() {
+// close shuts down the WebSocket connection and read loop. It sends a
+// normal-closure handshake and returns any error from it. ctx bounds the wait
+// for that handshake: if ctx is cancelled first, the socket is forced down with
+// CloseNow and ctx's error is returned.
+func (c *connection) close(ctx context.Context) error {
 	c.mu.Lock()
 	cancel := c.cancel
 	ws := c.ws
@@ -156,7 +159,17 @@ func (c *connection) close() {
 		cancel()
 	}
 	c.pend.rejectAll()
-	if ws != nil {
-		ws.Close(websocket.StatusNormalClosure, "")
+	if ws == nil {
+		return nil
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- ws.Close(websocket.StatusNormalClosure, "") }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		ws.CloseNow()
+		return ctx.Err()
 	}
 }

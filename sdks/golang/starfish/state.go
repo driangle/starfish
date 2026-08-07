@@ -12,7 +12,9 @@ import (
 type StateScope string
 
 const (
-	ScopeSelf    StateScope = "self"
+	// ScopeSelf keeps a state key private to the writing client.
+	ScopeSelf StateScope = "self"
+	// ScopeSession shares a state key with every client in the session.
 	ScopeSession StateScope = "session"
 )
 
@@ -20,14 +22,22 @@ const (
 type StateOp string
 
 const (
-	OpReplace    StateOp = "replace"
-	OpMerge      StateOp = "merge"
-	OpSetAdd     StateOp = "set.add"
-	OpSetRemove  StateOp = "set.remove"
-	OpListAdd    StateOp = "list.add"
+	// OpReplace overwrites the key's value outright.
+	OpReplace StateOp = "replace"
+	// OpMerge shallow-merges an object value into the existing one.
+	OpMerge StateOp = "merge"
+	// OpSetAdd adds an element to a set-valued key.
+	OpSetAdd StateOp = "set.add"
+	// OpSetRemove removes an element from a set-valued key.
+	OpSetRemove StateOp = "set.remove"
+	// OpListAdd appends an element to a list-valued key.
+	OpListAdd StateOp = "list.add"
+	// OpListRemove removes an element from a list-valued key.
 	OpListRemove StateOp = "list.remove"
+	// OpCounterAdd atomically increments a numeric counter key by the given delta.
 	OpCounterAdd StateOp = "counter.add"
-	OpDelete     StateOp = "delete"
+	// OpDelete removes the key entirely.
+	OpDelete StateOp = "delete"
 )
 
 // SetOptions configures a state/set request.

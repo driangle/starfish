@@ -19,16 +19,22 @@ var defaultChannels = []string{"control", "stream", "state"}
 
 // RTCPeerInfo is a snapshot of a peer connection's state.
 type RTCPeerInfo struct {
-	PeerID   string
-	State    RTCPeerState
+	// PeerID is the remote peer's client ID.
+	PeerID string
+	// State is the peer connection's current lifecycle state.
+	State RTCPeerState
+	// Channels lists the labels of the peer's currently open data channels.
 	Channels []string
 }
 
 // ICEServer describes a STUN/TURN server for ICE negotiation.
 type ICEServer struct {
-	URLs       []string `json:"urls"`
-	Username   string   `json:"username,omitempty"`
-	Credential string   `json:"credential,omitempty"`
+	// URLs are the STUN/TURN server URLs (e.g. "stun:stun.example.org:3478").
+	URLs []string `json:"urls"`
+	// Username is the credential username for a TURN server. Empty for STUN.
+	Username string `json:"username,omitempty"`
+	// Credential is the credential secret for a TURN server. Empty for STUN.
+	Credential string `json:"credential,omitempty"`
 }
 
 // RTCOptions configures the RTC data plane. Providing it on ClientOptions
@@ -45,15 +51,22 @@ type RTCOptions struct {
 
 // SessionDescription is a transport-neutral SDP offer/answer.
 type SessionDescription struct {
+	// Type is the SDP type, "offer" or "answer".
 	Type string
-	SDP  string
+	// SDP is the session description payload.
+	SDP string
 }
 
 // ICECandidateInit mirrors the browser RTCIceCandidateInit dictionary and is
 // the wire shape carried in rtc/ice signaling payloads.
 type ICECandidateInit struct {
-	Candidate     string  `json:"candidate"`
-	SDPMid        *string `json:"sdpMid,omitempty"`
+	// Candidate is the SDP candidate attribute line.
+	Candidate string `json:"candidate"`
+	// SDPMid is the media stream identification of the candidate's m-line. Nil
+	// when not specified.
+	SDPMid *string `json:"sdpMid,omitempty"`
+	// SDPMLineIndex is the zero-based index of the m-line the candidate belongs to.
+	// Nil when not specified.
 	SDPMLineIndex *uint16 `json:"sdpMLineIndex,omitempty"`
 }
 
@@ -114,8 +127,12 @@ type TrackLocal interface {
 // adapter wraps *webrtc.TrackRemote; pass a RemoteTrack to RawRemoteTrack to
 // reach the raw pion track for reading RTP.
 type RemoteTrack interface {
+	// ID is the track's identifier, carried in the SDP msid and used as the
+	// track↔topic correlation key in the media.map tag (spec §18.4).
 	ID() string
+	// Kind is the track's media kind, "audio" or "video".
 	Kind() string
+	// StreamID is the identifier of the media stream the track belongs to.
 	StreamID() string
 }
 

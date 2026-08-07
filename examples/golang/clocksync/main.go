@@ -36,8 +36,8 @@ func main() {
 
 	mustConnectAndJoin(ctx, a, session)
 	mustConnectAndJoin(ctx, b, session)
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 	log.Println("both clients connected")
 
 	// Before an explicit sync, ClockNow already returns a coarse estimate seeded

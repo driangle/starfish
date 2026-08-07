@@ -224,11 +224,11 @@ func (d *pionDataChannel) OnMessage(f func([]byte)) {
 // PeerConnection returns the underlying pion peer connection for a peer, or nil
 // if RTC is disabled or there is no such peer. It is an escape hatch for
 // advanced use (e.g. adding media tracks) not covered by the SDK surface.
-func (c *Client) PeerConnection(peerID string) *webrtc.PeerConnection {
-	if c.rtc == nil {
+func (r RTC) PeerConnection(peerID string) *webrtc.PeerConnection {
+	if r.c.rtc == nil {
 		return nil
 	}
-	if pion, ok := c.rtc.getPeerConnection(peerID).(*pionPeerConnection); ok {
+	if pion, ok := r.c.rtc.getPeerConnection(peerID).(*pionPeerConnection); ok {
 		return pion.pc
 	}
 	return nil

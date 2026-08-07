@@ -91,7 +91,7 @@ func Connect(ctx context.Context, cfg CommonConfig) (*Bridge, error) {
 		Client:  identity(cfg),
 	})
 	if err := land(ctx, client, cfg); err != nil {
-		client.Disconnect()
+		client.Disconnect(context.Background())
 		return nil, describeConnectError(cfg, err)
 	}
 
@@ -164,7 +164,7 @@ func (b *Bridge) Close() {
 	if b.unsub != nil {
 		b.unsub()
 	}
-	b.client.Disconnect()
+	b.client.Disconnect(context.Background())
 }
 
 // buildDelivery maps the reliability/transport flags to delivery options,

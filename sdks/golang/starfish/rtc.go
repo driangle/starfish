@@ -28,9 +28,14 @@ var (
 
 // Standard data-channel labels.
 const (
+	// RTCControlChannel is the reliable, ordered channel for control and
+	// direct-message traffic.
 	RTCControlChannel = "starfish.control"
-	RTCStreamChannel  = "starfish.stream"
-	RTCStateChannel   = "starfish.state"
+	// RTCStreamChannel is the unreliable, unordered channel for high-rate stream
+	// traffic where the latest value matters more than every value.
+	RTCStreamChannel = "starfish.stream"
+	// RTCStateChannel is the reliable, ordered channel for shared-state traffic.
+	RTCStateChannel = "starfish.state"
 )
 
 // frameSender is the subset of the connection used to relay signaling frames.

@@ -31,8 +31,8 @@ func main() {
 
 	mustConnectAndJoin(ctx, a, session)
 	mustConnectAndJoin(ctx, b, session)
-	defer a.Disconnect()
-	defer b.Disconnect()
+	defer a.Disconnect(context.Background())
+	defer b.Disconnect(context.Background())
 	log.Println("both clients joined the session")
 
 	// Client-B watches every state change in the session. Change notifications

@@ -50,10 +50,10 @@ func NewSDKClient(t *testing.T, ctx context.Context, url, session string) *starf
 		t.Fatalf("peer connect: %v", err)
 	}
 	if _, err := c.Join(ctx, session, &starfish.JoinOptions{Create: true}); err != nil {
-		c.Disconnect()
+		c.Disconnect(context.Background())
 		t.Fatalf("peer join: %v", err)
 	}
-	t.Cleanup(c.Disconnect)
+	t.Cleanup(func() { c.Disconnect(context.Background()) })
 	return c
 }
 

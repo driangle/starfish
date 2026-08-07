@@ -17,7 +17,7 @@ func TestClockSync(t *testing.T) {
 	if err := client.Connect(ctx); err != nil {
 		t.Fatalf("connect failed: %v", err)
 	}
-	defer client.Disconnect()
+	defer client.Disconnect(context.Background())
 
 	if err := client.ClockSync(ctx); err != nil {
 		t.Fatalf("clock sync failed: %v", err)

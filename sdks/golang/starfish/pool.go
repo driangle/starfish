@@ -63,7 +63,8 @@ func (p *Pool) EnterPolicy(ctx context.Context, opts *PoolPolicyEnterOptions) (*
 
 // enter sends a pool/enter request. It sets currentPool optimistically before
 // awaiting so an immediate matched event (which handleFrame drops unless it
-// matches currentPool) is not lost, and rolls back on failure (M7).
+// matches currentPool) is not lost, and rolls back to the previous pool on
+// failure.
 func (p *Pool) enter(ctx context.Context, payload map[string]any, optimisticPool string) (*PoolEnterResult, error) {
 	frame := &Frame{
 		Header: Header{
@@ -120,7 +121,7 @@ func (p *Pool) enter(ctx context.Context, payload map[string]any, optimisticPool
 
 // Leave leaves a pool. If it is the current pool, local roster state is cleared.
 func (p *Pool) Leave(ctx context.Context, poolName string) error {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return err
 	}
 	frame := p.request("leave", map[string]any{"pool": poolName})
@@ -136,10 +137,10 @@ func (p *Pool) Leave(ctx context.Context, poolName string) error {
 
 // Claim claims a target member from the roster (claim/mutual modes).
 func (p *Pool) Claim(ctx context.Context, poolName, targetID string) error {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return err
 	}
-	if err := validateIdentifier(targetID, "Target id"); err != nil {
+	if err := validateIdentifier(targetID, "target ID"); err != nil {
 		return err
 	}
 	return p.conn.send(ctx, p.request("claim", map[string]any{"pool": poolName, "target": targetID}))
@@ -147,10 +148,10 @@ func (p *Pool) Claim(ctx context.Context, poolName, targetID string) error {
 
 // Accept accepts a proposal from another member (propose mode).
 func (p *Pool) Accept(ctx context.Context, poolName, fromID string) error {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return err
 	}
-	if err := validateIdentifier(fromID, "From id"); err != nil {
+	if err := validateIdentifier(fromID, "from ID"); err != nil {
 		return err
 	}
 	return p.conn.send(ctx, p.request("accept", map[string]any{"pool": poolName, "from": fromID}))
@@ -158,10 +159,10 @@ func (p *Pool) Accept(ctx context.Context, poolName, fromID string) error {
 
 // Reject rejects a proposal from another member (propose mode).
 func (p *Pool) Reject(ctx context.Context, poolName, fromID string) error {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return err
 	}
-	if err := validateIdentifier(fromID, "From id"); err != nil {
+	if err := validateIdentifier(fromID, "from ID"); err != nil {
 		return err
 	}
 	return p.conn.send(ctx, p.request("reject", map[string]any{"pool": poolName, "from": fromID}))
@@ -170,7 +171,7 @@ func (p *Pool) Reject(ctx context.Context, poolName, fromID string) error {
 // Assign groups members into sessions as a matchmaker (delegated mode). Each
 // group is a list of member ids. The server acknowledges but returns no data.
 func (p *Pool) Assign(ctx context.Context, poolName string, groups [][]string) error {
-	if err := validateIdentifier(poolName, "Pool name"); err != nil {
+	if err := validateIdentifier(poolName, "pool name"); err != nil {
 		return err
 	}
 	if len(groups) == 0 {

@@ -30,8 +30,8 @@ func main() {
 
 	mustConnectAndJoin(ctx, alice, session)
 	mustConnectAndJoin(ctx, bob, session)
-	defer alice.Disconnect()
-	defer bob.Disconnect()
+	defer alice.Disconnect(context.Background())
+	defer bob.Disconnect(context.Background())
 	log.Println("Alice and Bob joined the session")
 
 	// Alice reacts to any presence update. OnPresence fires for every peer's

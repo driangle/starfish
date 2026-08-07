@@ -3,11 +3,16 @@ package starfish
 import "fmt"
 
 const (
-	MaxWSMessageSize   = 64 * 1024
-	MaxPresenceSize    = 8 * 1024
-	MaxStateValueSize  = 256 * 1024
+	// MaxWSMessageSize is the maximum serialized size of a single WebSocket frame.
+	MaxWSMessageSize = 64 * 1024
+	// MaxPresenceSize bounds a client's serialized presence payload.
+	MaxPresenceSize = 8 * 1024
+	// MaxStateValueSize bounds a single serialized shared-state value.
+	MaxStateValueSize = 256 * 1024
+	// MaxTopicNameLength is the maximum length, in bytes, of a topic name.
 	MaxTopicNameLength = 128
-	MaxClientMetaSize  = 16 * 1024
+	// MaxClientMetaSize bounds a client's serialized identity metadata.
+	MaxClientMetaSize = 16 * 1024
 
 	// MaxRTCControlSize bounds frames on the reliable control and state
 	// data channels.
