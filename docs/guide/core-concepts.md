@@ -1,8 +1,17 @@
 # Core Concepts
 
+## Projects
+
+A **Project** is the isolation scope every connection is bound to at the handshake:
+all session and pool names resolve *within* a Project, never globally. Omit it and
+you get the reserved `"default"` Project — the zero-config path that behaves as a
+single global keyspace. Provision a Project through the control plane and it also
+carries declared configuration (matchmaking policies, credential bindings). Projects
+are covered in depth on their own page — see [Projects](./projects).
+
 ## Sessions
 
-A **session** is a named room that groups clients together. All communication — topics, presence, state, and direct messaging — happens within a session. A client must join a session before using any of these features.
+A **session** is a named room that groups clients together. All communication — topics, presence, state, and direct messaging — happens within a session (and within the connection's [Project](./projects)). A client must join a session before using any of these features.
 
 ::: code-group
 
@@ -105,19 +114,16 @@ The mode is chosen when the pool is created and determines how matches form:
 | `delegated` | A `matchmaker`-role client forms groups explicitly with `assign()`. |
 
 The common case is `auto` mode: enter the pool, wait for a match, then join the session
-the server hands back. Matched clients are **not** auto-joined — this gives you a moment
-to show a "matched" screen or load assets first.
+the server hands back. Matchmaking precedes session membership — you don't join a lobby
+first — and matched clients are **not** auto-joined, which gives you a moment to show a
+"matched" screen or load assets before joining.
 
 ::: code-group
 
 ```ts [TypeScript]
-// Must be in a session before entering a pool.
-await client.join("lobby");
-
 // React to being matched: join the session the server created.
 client.pool.matched$.subscribe(async ({ session, peers }) => {
   console.log("Matched with", peers.map((p) => p.id));
-  await client.leave();       // leave the lobby
   await client.join(session); // join the matched session
 });
 
@@ -128,13 +134,9 @@ await client.pool.enter("duets", { groupSize: 2, mode: "auto", create: true });
 ```python [Python]
 from starfish import PoolEnterOptions
 
-# Must be in a session before entering a pool.
-await client.join("lobby")
-
 # React to being matched: join the session the server created.
 async def on_match(result):
     print("Matched with", [p.id for p in result.peers])
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
@@ -144,6 +146,13 @@ await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto"
 ```
 
 :::
+
+The example above is the **ad-hoc** form, where the client supplies the pool config —
+ideal for local development in an [implicit Project](./projects#implicit-vs-declared). In
+production you typically move that config server-side as a
+[**matchmaking policy**](../reference/projects#matchmakingpolicy-schema) and have clients
+join by name with `client.joinProject(project, { policy })`, so the server owns the
+rules. See [Matchmaking as a Policy](../cookbook/matchmaking-as-policy).
 
 In claim-based modes (`claim`, `mutual`, `propose`), the member list is visible, so you
 can present partners and let a client choose. Observe it with `pool.members$` in

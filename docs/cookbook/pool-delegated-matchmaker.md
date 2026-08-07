@@ -18,11 +18,10 @@ stays in the pool and can assign again.
 ::: code-group
 
 ```typescript [TypeScript]
-import { StarfishClient } from "@starfish/sdk";
+import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({ server: "ws://localhost:4000" });
 await client.connect();
-await client.join("lobby");
 
 // Watch members arrive and assign groups of two once four are waiting.
 client.pool.members$.subscribe((members) => {
@@ -49,7 +48,6 @@ from starfish import StarfishClient, StarfishClientOptions, PoolEnterOptions
 
 client = StarfishClient(StarfishClientOptions(server="ws://localhost:4000"))
 await client.connect()
-await client.join("lobby")
 
 # Watch members arrive and assign groups of two once four are waiting.
 async def on_members(members):
@@ -75,19 +73,14 @@ Regular members just enter the pool and wait for `matched` — they never call `
 ::: code-group
 
 ```typescript [TypeScript]
-await client.join("lobby");
 client.pool.matched$.subscribe(async ({ session }) => {
-  await client.leave();
   await client.join(session);
 });
 await client.pool.enter("teams", { groupSize: 2, mode: "delegated" });
 ```
 
 ```python [Python]
-await client.join("lobby")
-
 async def on_match(result):
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
@@ -120,8 +113,8 @@ members.)
 
 ```typescript
 // Pair each "healer" with a "tank" from the member list.
-const healers = members.filter((m) => m.attributes?.role === "healer");
-const tanks = members.filter((m) => m.attributes?.role === "tank");
+const healers = members.filter((m) => m.meta?.role === "healer");
+const tanks = members.filter((m) => m.meta?.role === "tank");
 
 const groups = healers
   .map((h, i) => (tanks[i] ? [h.id, tanks[i].id] : null))

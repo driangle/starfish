@@ -6,16 +6,18 @@
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `connect()` | `Promise<void>` | Connect to the server |
+| `connect(project?)` | `Promise<void>` | Connect to the server, optionally declaring the [Project](./projects) |
 | `disconnect()` | `Promise<void>` | Disconnect and clean up |
 | `connection$` | `Observable<ConnectionState>` | Connection state changes |
 | `clientId` | `string \| null` | Your assigned client ID |
+| `project` | `string \| null` | The effective [Project](./projects) the server bound you to |
 
 ### Sessions
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `join(session, options?)` | `Promise<StarfishFrame>` | Join a session |
+| `join(session, options?)` | `Promise<JoinResult>` | Join a session by name |
+| `joinProject(project, options?)` | `Promise<JoinResult>` | [Join a Project by policy](../cookbook/matchmaking-as-policy): connect, enter the named-or-default policy, and land in the matched session in one call |
 | `leave()` | `Promise<void>` | Leave the current session |
 | `clients$` | `Observable<ClientInfo[]>` | All clients in the session |
 | `peers$` | `Observable<ClientInfo[]>` | All clients except yourself |
@@ -105,7 +107,8 @@ full API.
 
 | TypeScript | Python | Returns | Description |
 |-----------|--------|---------|-------------|
-| `pool.enter(name, options)` | `pool_enter(options)` | `Promise<StarfishFrame>` / `PoolEnteredResult` | Enter a pool |
+| `pool.enter(name, options)` | `pool_enter(options)` | `Promise<PoolEnterResult>` / `PoolEnteredResult` | Enter a pool — **ad-hoc** form (client supplies config) |
+| `pool.enter({ policy })` | `pool_enter(PoolPolicyEnterOptions(...))` | `Promise<PoolEnterResult>` / `PoolEnteredResult` | Enter by **declared policy** (config is server-owned). See [Matchmaking as a Policy](../cookbook/matchmaking-as-policy) |
 | `pool.leave(name)` | `pool_leave(pool)` | `void` / `None` | Leave a pool |
 | `pool.claim(name, targetId)` | `pool_claim(pool, target)` | `void` / `None` | Claim a specific member (claim/mutual modes) |
 | `pool.accept(name, fromId)` | `pool_accept(pool, from_)` | `void` / `None` | Accept a proposal (propose mode) |
@@ -117,8 +120,13 @@ full API.
 | `pool.claimRejected$` | — | `EventStream<...>` | Emitted when a claim you made is rejected (TypeScript only) |
 
 Pool `mode` is one of `"auto"` (server pairs by group size), `"claim"`, `"mutual"`,
-`"propose"`, or `"delegated"`. Pass `create: true` to open the pool if it does not
-exist yet.
+`"propose"`, or `"delegated"`. In the **ad-hoc** form you supply `mode`/`groupSize`
+and pass `create: true` to open the pool if it does not exist yet — this works in
+[implicit and non-lockdown Projects](./projects#implicit-vs-declared). In the
+**policy** form you name a [declared policy](../reference/projects#matchmakingpolicy-schema)
+and the server owns `mode`/`groupSize`/`filter`. Matchmaking precedes session
+membership: you don't join a session before entering — on `matched` you join the
+server-minted session.
 
 ## Language-Specific API Differences
 
@@ -276,18 +284,26 @@ class StarfishError extends Error {
 ### Pool Types
 
 ```ts
+// Ad-hoc form: the client supplies the pool config.
 interface PoolEnterOptions {
   groupSize: number;
   mode?: "auto" | "claim" | "mutual" | "propose" | "delegated"; // default "auto"
   role?: "member" | "matchmaker";                               // default "member"
-  attributes?: Record<string, unknown>;
+  meta?: Record<string, unknown>;                               // member metadata
   filter?: Record<string, string>;
   create?: boolean;
 }
 
+// Policy form: the client references a declared policy; the Project owns the config.
+interface PoolPolicyEnterOptions {
+  policy?: string;                 // omit to use the Project's default policy
+  role?: "member" | "matchmaker";
+  meta?: Record<string, unknown>;
+}
+
 interface PoolMember {
   id: string;
-  attributes?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
 }
 
 interface PoolMatchedEvent {
@@ -297,8 +313,8 @@ interface PoolMatchedEvent {
 }
 ```
 
-In Python these correspond to the `PoolEnterOptions`, `PoolMember`, and
-`PoolMatchResult` dataclasses. See the [Pool reference](../reference/pool#types) for the
-Python field definitions.
+In Python these correspond to the `PoolEnterOptions`, `PoolPolicyEnterOptions`,
+`PoolMember`, and `PoolMatchResult` dataclasses. See the
+[Pool reference](../reference/pool#types) for the Python field definitions.
 
 See [Troubleshooting](./troubleshooting) for a list of all error codes.

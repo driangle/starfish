@@ -108,6 +108,14 @@ try client.topics.publish(topic: "chat", payload: ["text": "Hello, Starfish!"])
 
 :::
 
+::: tip Zero-config by default
+This example declares no [Project](./core-concepts#projects), so the connection binds to
+the reserved `"default"` Project — a single global keyspace that needs no setup. When
+you're ready to isolate tenants or move matchmaking server-side, declare one with
+`new StarfishClient({ server, project })` (or `connect("my-project")`). See
+[Projects](./projects).
+:::
+
 ## What Just Happened?
 
 1. **Create a client** with your server URL (and a WebSocket factory for Node.js).
@@ -119,6 +127,7 @@ try client.topics.publish(topic: "chat", payload: ["text": "Hello, Starfish!"])
 ## Next Steps
 
 - Learn about [Core Concepts](./core-concepts) like sessions, topics, presence, and shared state
-- Let strangers find each other with [Pool Matchmaking](./workflows#pool-matchmaking) before they join a session
+- Understand [Projects](./projects) — the isolation scope every connection binds to
+- Let strangers find each other with [Pool Matchmaking](./workflows#pool-matchmaking), or [join a Project by policy](../cookbook/matchmaking-as-policy)
 - See all available options in [Configuration](./configuration)
 - Explore [Common Workflows](./workflows) for real-world patterns

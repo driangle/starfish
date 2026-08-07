@@ -9,25 +9,27 @@ negotiation. Whoever is waiting should be matched with the next person to arrive
 
 Enter a pool with `mode: "auto"`. The server pairs waiting members in FIFO order once
 `groupSize` clients are available and sends each a `matched` event carrying a new session
-name. Listen for that event, then call `join()` with the returned session.
+name. Listen for that event, then call `join()` with the returned session. Matchmaking
+precedes session membership — there's no lobby to join first.
+
+This recipe shows the **ad-hoc** form (the client supplies the pool config), which works
+in an [implicit Project](../guide/projects#implicit-vs-declared) — ideal for local
+development. To move the config server-side so clients join by name, see
+[Matchmaking as a Policy](./matchmaking-as-policy).
 
 ## Code
 
 ::: code-group
 
 ```typescript [TypeScript]
-import { StarfishClient } from "@starfish/sdk";
+import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({ server: "ws://localhost:4000" });
 await client.connect();
 
-// You must be in a session before entering a pool.
-await client.join("lobby");
-
 // When the server matches you, join the session it created.
 client.pool.matched$.subscribe(async ({ session, peers }) => {
   console.log("Matched with", peers.map((p) => p.id));
-  await client.leave();       // leave the lobby
   await client.join(session); // join the matched session
 });
 
@@ -41,19 +43,15 @@ from starfish import StarfishClient, StarfishClientOptions, PoolEnterOptions
 client = StarfishClient(StarfishClientOptions(server="ws://localhost:4000"))
 await client.connect()
 
-# You must be in a session before entering a pool.
-await client.join("lobby")
-
 # When the server matches you, join the session it created.
 async def on_match(result):
     print("Matched with", [p.id for p in result.peers])
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
 
-# Enter the pool. create=True (the default) opens it if it doesn't exist yet.
-await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto"))
+# Enter the pool. create=True opens it if it doesn't exist yet.
+await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto", create=True))
 ```
 
 :::
@@ -66,15 +64,17 @@ await client.pool_enter(PoolEnterOptions(pool="duets", group_size=2, mode="auto"
   pool and notified together, so there are no partial matches.
 - Matched clients are **not** auto-joined. You receive the session name and call `join()`
   yourself — this gives you a moment to show a "matched" screen or load assets first.
-- `create: true` opens the pool on first entry. In TypeScript, omitting `create` means
-  the pool is only used if it already exists; in Python, `create` defaults to `True`.
+- `create: true` opens the pool on first entry. Omitting `create` (in both SDKs) means
+  the pool is only used if it already exists — entering a missing pool returns
+  `pool.not_found`.
 
 ## Variations
 
-### Attach attributes to your entry
+### Attach metadata to your entry
 
-Attributes are opaque metadata carried with your pool membership — useful for filtering
-or for display in claim-based modes.
+Member metadata is opaque data carried with your pool membership — useful for filtering
+or for display in claim-based modes. The TypeScript SDK names it `meta`; the Python SDK
+names it `attributes` (both map to the wire field `attributes`).
 
 ::: code-group
 
@@ -83,7 +83,7 @@ await client.pool.enter("duets", {
   groupSize: 2,
   mode: "auto",
   create: true,
-  attributes: { skill: "intermediate", region: "eu" },
+  meta: { skill: "intermediate", region: "eu" },
 });
 ```
 
@@ -111,7 +111,7 @@ await client.pool.enter("duets", {
   groupSize: 2,
   mode: "auto",
   create: true,
-  attributes: { region: "eu" },
+  meta: { region: "eu" },
   filter: { region: "@self" }, // only match same-region members
 });
 ```

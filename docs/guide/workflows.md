@@ -66,8 +66,14 @@ try client.leave()
 ## Pool Matchmaking
 
 Pools pair clients into a server-created session. A client enters a pool, waits to be
-matched, and then joins the returned session. See [Core Concepts](./core-concepts#pools)
-for the mode overview and the [Pool reference](../reference/pool) for the full API.
+matched, and then joins the returned session — matchmaking precedes session membership,
+so there's no lobby to join first. See [Core Concepts](./core-concepts#pools) for the
+mode overview and the [Pool reference](../reference/pool) for the full API.
+
+The examples below use the **ad-hoc** form (the client supplies the pool config), which
+works in an [implicit Project](./projects#implicit-vs-declared). In production you
+typically declare the config as a [matchmaking policy](../reference/projects#matchmakingpolicy-schema)
+and join by name — see [Matchmaking as a Policy](../cookbook/matchmaking-as-policy).
 
 ### Auto-pairing
 
@@ -76,10 +82,7 @@ The simplest flow: enter an `auto` pool, await the match, join the session.
 ::: code-group
 
 ```ts [TypeScript]
-await client.join("lobby");
-
 client.pool.matched$.subscribe(async ({ session }) => {
-  await client.leave();
   await client.join(session);
   // ...you're now in the matched session with your partner.
 });
@@ -90,10 +93,7 @@ await client.pool.enter("duets", { groupSize: 2, mode: "auto", create: true });
 ```python [Python]
 from starfish import PoolEnterOptions
 
-await client.join("lobby")
-
 async def on_match(result):
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
@@ -111,14 +111,11 @@ the match fires immediately and both clients receive `matched`.
 ::: code-group
 
 ```ts [TypeScript]
-await client.join("lobby");
-
 client.pool.members$.subscribe((members) => {
   renderCandidates(members); // show who's waiting
 });
 
 client.pool.matched$.subscribe(async ({ session }) => {
-  await client.leave();
   await client.join(session);
 });
 
@@ -133,12 +130,9 @@ function onPick(targetId: string) {
 ```python [Python]
 from starfish import PoolEnterOptions
 
-await client.join("lobby")
-
 client.pool_members("arena").subscribe(lambda members: render_candidates(members))
 
 async def on_match(result):
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
@@ -158,8 +152,6 @@ In `propose` mode, one side proposes with `claim` and the other accepts or rejec
 TypeScript, incoming proposals arrive on `pool.proposal$`.
 
 ```ts
-await client.join("lobby");
-
 client.pool.proposal$.subscribe(({ from }) => {
   if (wantToPairWith(from)) {
     client.pool.accept("arena", from);
@@ -169,7 +161,6 @@ client.pool.proposal$.subscribe(({ from }) => {
 });
 
 client.pool.matched$.subscribe(async ({ session }) => {
-  await client.leave();
   await client.join(session);
 });
 
@@ -188,8 +179,6 @@ matching and can assign repeatedly.
 ::: code-group
 
 ```ts [TypeScript]
-await client.join("lobby");
-
 client.pool.members$.subscribe((members) => {
   if (members.length >= 4) {
     const ids = members.map((m) => m.id);
@@ -211,8 +200,6 @@ await client.pool.enter("teams", {
 
 ```python [Python]
 from starfish import PoolEnterOptions
-
-await client.join("lobby")
 
 async def on_members(members):
     if len(members) >= 4:

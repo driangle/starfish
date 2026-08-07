@@ -8,24 +8,28 @@ be waiting.
 
 ## Solution
 
-When entering an `auto` pool, pass `attributes` describing yourself and a `filter` that
-constrains who you'll accept. The server pairs two members only when the filters on
-**both** sides are satisfied. A literal filter value matches exactly; the special value
-`"@self"` matches members whose attribute equals your own.
+When entering an `auto` pool, pass member metadata describing yourself (`meta` in
+TypeScript, `attributes` in Python) and a `filter` that constrains who you'll accept. The
+server pairs two members only when the filters on **both** sides are satisfied. A literal
+filter value matches exactly; the special value `"@self"` matches members whose attribute
+equals your own.
+
+This recipe shows the **ad-hoc** form. When you provision a
+[matchmaking policy](../reference/projects#matchmakingpolicy-schema), the `filter` lives
+on the policy server-side and clients just supply their metadata — see
+[Matchmaking as a Policy](./matchmaking-as-policy).
 
 ## Code
 
 ::: code-group
 
 ```typescript [TypeScript]
-import { StarfishClient } from "@starfish/sdk";
+import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({ server: "ws://localhost:4000" });
 await client.connect();
-await client.join("lobby");
 
 client.pool.matched$.subscribe(async ({ session }) => {
-  await client.leave();
   await client.join(session);
 });
 
@@ -34,7 +38,7 @@ await client.pool.enter("ranked", {
   groupSize: 2,
   mode: "auto",
   create: true,
-  attributes: { skill: "intermediate" },
+  meta: { skill: "intermediate" },
   filter: { skill: "@self" },
 });
 ```
@@ -44,10 +48,8 @@ from starfish import StarfishClient, StarfishClientOptions, PoolEnterOptions
 
 client = StarfishClient(StarfishClientOptions(server="ws://localhost:4000"))
 await client.connect()
-await client.join("lobby")
 
 async def on_match(result):
-    await client.leave()
     await client.join(result.session)
 
 client.pool_matched.subscribe(on_match)
@@ -92,7 +94,7 @@ await client.pool.enter("ranked", {
   groupSize: 2,
   mode: "auto",
   create: true,
-  attributes: { language: "en", region: "europe" },
+  meta: { language: "en", region: "europe" },
   filter: { language: "@self", region: "@self" },
 });
 ```
@@ -122,7 +124,7 @@ await client.pool.enter("ranked", {
   groupSize: 2,
   mode: "auto",
   create: true,
-  attributes: { skill: "beginner" },
+  meta: { skill: "beginner" },
   filter: { skill: "@self" },
 });
 ```

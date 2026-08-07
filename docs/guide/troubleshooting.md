@@ -102,6 +102,64 @@ Attempted an operation that requires a session without joining one first.
 
 **Fix:** Call `await client.join("session-name")` before using session features.
 
+### Project & Matchmaking Errors
+
+These arise from the [Project](./projects) model: credential/Project binding, the
+`lockdown` flag, and [declared matchmaking policies](../cookbook/matchmaking-as-policy).
+
+#### `project.forbidden` {#project-forbidden}
+
+The credential is valid but binds to a different Project than the one the client
+declared.
+
+**Causes:**
+- Your credential maps to Project `A` (via its `keys`) but you declared `project: "B"`
+- You requested a Project the authenticator does not grant
+
+**Fix:** Declare the Project your credential grants, or omit `project` and let the
+authenticator assign it. A credential `keys` binding is authoritative — see
+[Projects and authentication](./authentication#projects-and-authentication).
+
+#### `project.not_found` {#project-not-found}
+
+A referenced Project was not found where a declared one is required.
+
+**Fix:** Provision the Project through the [control plane](../reference/projects), or
+reference an existing one. Unprovisioned Projects are otherwise
+[implicit](./projects#implicit-vs-declared) and permissive.
+
+#### `project.lockdown` {#project-lockdown}
+
+Ad-hoc creation (`create: true` on a session or pool) was attempted in a
+locked-down Project.
+
+**Causes:**
+- The Project was provisioned with `lockdown: true`, which permits only declared policies
+
+**Fix:** Enter a [declared policy](../cookbook/matchmaking-as-policy) by name instead
+of creating a pool/session ad-hoc, or clear `lockdown` on the Project config.
+
+#### `pool.policy_not_found` {#pool-policy-not-found}
+
+The referenced matchmaking policy is not declared on the connection's Project.
+
+**Causes:**
+- Typo in the policy name
+- The Project is implicit (has no declared policies)
+
+**Fix:** Reference a policy that exists on the Project (see its
+[config](../reference/projects#matchmakingpolicy-schema)), or provision one.
+
+#### `pool.policy_required` {#pool-policy-required}
+
+No policy was named and the Project declares no default policy.
+
+**Fix:** Name a policy explicitly — `joinProject(project, { policy })` — or declare a
+`default: true` policy on the Project.
+
+> The runtime pool errors (`pool.not_found`, `pool.mode_mismatch`, and the other
+> `pool.*` codes) are documented in the [Pool Matchmaking API reference](../reference/pool#error-codes).
+
 ### Data Errors
 
 #### `PAYLOAD_TOO_LARGE`

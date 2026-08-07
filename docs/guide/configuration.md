@@ -11,6 +11,7 @@ import { StarfishClient } from "@starfish/client";
 
 const client = new StarfishClient({
   server: "ws://localhost:4000",
+  project: "studio-42",
   webSocketFactory: (url) => new WebSocket(url),
   client: {
     name: "my-app",
@@ -42,6 +43,7 @@ from starfish import (
 
 client = StarfishClient(StarfishClientOptions(
     server="ws://localhost:4000",
+    project="studio-42",
     client=ClientIdentity(
         name="my-app",
         role="performer",
@@ -89,6 +91,21 @@ The WebSocket URL of the Starfish server.
 |-|-----------|--------|-------|
 | **Type** | `string` | `str` | `URL` |
 | **Required** | Yes | Yes | Yes |
+
+### `project`
+
+The [Project](./projects) to bind the connection to, declared once at the handshake.
+
+| | TypeScript | Python |
+|-|-----------|--------|
+| **Type** | `string?` | `str \| None` |
+| **Default** | `"default"` (when omitted) | `"default"` (when omitted) |
+
+Omitting it — or passing an empty string — binds the connection to the reserved
+`"default"` Project, which is always [implicit](./projects#implicit-vs-declared) and
+keeps the zero-config local-development behavior. You can also declare it when
+connecting: `await client.connect("studio-42")`. The **effective** Project the server
+bound you to is exposed on `client.project` after connecting.
 
 ### `webSocketFactory` / `ws_factory`
 
@@ -217,6 +234,25 @@ Use the built-in constant-time `TokenAuthenticator` for a single shared token,
 or implement the `Authenticator` seam for custom schemes (JWT, HMAC, database
 lookup). See the [Authentication guide](./authentication#configuring-a-server-validator)
 for the validator signature and worked examples.
+
+### Server `managementKey`
+
+The admin key that guards the [control plane](../reference/projects) — the HTTP API
+for provisioning [declared Projects](./projects#implicit-vs-declared). The control
+plane is **off by default**: `/admin/projects` is mounted only when a management key
+is set. Without one, every referenced Project is implicit and the server runs
+zero-config.
+
+| | TypeScript | Go | Python |
+|-|-----------|----|--------|
+| **Field** | `StarfishConfig.managementKey` | `Config.ManagementKey` | management key + port |
+| **CLI flag** | `--mgmt-key <key>` | `-mgmt-key <key>` | `--management-key <key> --management-port <port>` |
+| **Env var** | `STARFISH_MGMT_KEY` | — | — |
+
+Clients present the key as `Authorization: Bearer <key>` on every control-plane
+request. The Go and TypeScript servers mount `/admin` on the data-plane port; the
+Python server serves it on a separate management port. See the
+[Project Provisioning API](../reference/projects) for the endpoints and schemas.
 
 ## Join Options
 

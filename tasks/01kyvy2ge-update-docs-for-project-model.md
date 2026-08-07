@@ -2,12 +2,13 @@
 id: "01kyvy2ge"
 phase: mvp
 title: "Update documentation for the Project control-plane model"
-status: pending
+status: completed
 priority: medium
 type: feature
 dependencies: ["01kyvh0we", "01kyvxzp6", "01kyvxzp4"]
 tags: ["docs", "protocol", "control-plane"]
 created_at: 2026-07-31
+completed_at: 2026-08-07
 ---
 
 # Update documentation for the Project control-plane model
@@ -24,20 +25,20 @@ API. Mirrors the earlier envelope-refactor docs update (`[[01kxrcs3y]]`).
 
 ## Tasks
 
-- [ ] Add/replace the **Projects** concept page (folds the former Namespaces
+- [x] Add/replace the **Projects** concept page (folds the former Namespaces
       page): isolation + declared configuration, implicit vs declared modes,
       zero-config local-dev story.
-- [ ] Add a **Control Plane (Project Provisioning API)** reference page:
+- [x] Add a **Control Plane (Project Provisioning API)** reference page:
       `/admin/projects` CRUD, management-key auth, Project config +
       MatchmakingPolicy schemas.
-- [ ] Add a **matchmaking-as-policy** guide and update the existing pool docs
+- [x] Add a **matchmaking-as-policy** guide and update the existing pool docs
       (`[[01kxkvkkf]]`, `[[01kxkvkw3]]`) to show `join(project, { policy })` and
       declared policies instead of client-supplied pool config.
-- [ ] Update the user guide, cookbook recipes, and API reference to `project`
+- [x] Update the user guide, cookbook recipes, and API reference to `project`
       (not `namespace`) and the new join ergonomics.
-- [ ] Update the error reference with `project.forbidden`, `project.not_found`,
+- [x] Update the error reference with `project.forbidden`, `project.not_found`,
       `project.lockdown`, `pool.policy_not_found`, `pool.policy_required`.
-- [ ] Sweep all docs for stray "namespace" references.
+- [x] Sweep all docs for stray "namespace" references.
 
 ## Acceptance Criteria
 

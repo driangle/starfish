@@ -35,6 +35,7 @@ export default defineConfig({
         {
           text: "Essentials",
           items: [
+            { text: "Projects", link: "/guide/projects" },
             { text: "Core Concepts", link: "/guide/core-concepts" },
             { text: "Configuration", link: "/guide/configuration" },
             { text: "Authentication", link: "/guide/authentication" },
@@ -83,6 +84,7 @@ export default defineConfig({
         {
           text: "Matchmaking",
           items: [
+            { text: "Matchmaking as a Policy", link: "/cookbook/matchmaking-as-policy" },
             { text: "Auto Pairing", link: "/cookbook/pool-auto-pairing" },
             { text: "Attribute Filtering", link: "/cookbook/pool-filtered-matching" },
             { text: "Delegated Matchmaker", link: "/cookbook/pool-delegated-matchmaker" },
@@ -122,6 +124,7 @@ export default defineConfig({
           text: "Reference",
           items: [
             { text: "Overview", link: "/reference/" },
+            { text: "Project Provisioning API", link: "/reference/projects" },
             { text: "Pool Matchmaking API", link: "/reference/pool" },
             { text: "Realtime Media API", link: "/reference/media" },
           ],

@@ -302,7 +302,7 @@ it the server reports auth as not required. In TypeScript and Python, set the
 
 ### Projects and authentication
 
-Authentication and [Project](./core-concepts) isolation are separate concerns
+Authentication and [Project](./projects) isolation are separate concerns
 but compose: your authenticator may **derive or constrain** the effective
 Project from the credential by returning a different `project` in the
 `AuthResult`. A credential that resolves to one Project but declares a different
@@ -418,4 +418,4 @@ gap before relying on auth from a JVM client.
 
 - [Configuration → server `authenticator`](./configuration#server-authenticator) — the config field reference.
 - [Configuration → client `auth`](./configuration#auth) — the client option reference.
-- [Core Concepts → Projects](./core-concepts) — isolation scopes that compose with auth.
+- [Projects](./projects) — isolation scopes that compose with auth.
