@@ -51,7 +51,7 @@ const sdks = [
     mode: "exhaustive",
     codes: () => {
       const block = sliceBetween(
-        read("sdks/typescript/src/types.ts"),
+        read("sdks/typescript/src/error-types.ts"),
         "export type ServerErrorCode =",
         ";",
       );
